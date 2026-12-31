@@ -123,7 +123,7 @@
           hero: e.hero || null,
           role: this.gameData.roles[e.id],
           maxHp: e.hp, hp: e.hp,
-          atk: e.atk, def: e.def, spd: e.spd || 48, crit: e.crit || 10,
+          atk: e.atk, def: e.def, spd: e.spd ?? 48, crit: e.crit ?? 10,rec:e.rec||0,nativeMonsterId:e.nativeMonsterId||null,
           nativeBuffs:[],baseMaxHp:e.hp,
           rage: 35,
           homeX: pos[0], homeY: pos[1],
@@ -541,7 +541,7 @@
         return;
       }
 
-      const useUlt = (actor.side === 1 && actor.rage >= 100 && actor.silence <= 0 && actor.hero) ||
+      const useUlt = (actor.side === 1 && actor.rage >= 100 && actor.silence <= 0 && actor.hero && (!actor.hero.nativeEnemy||actor.hero.nativeUltimate)) ||
                      (actor.side === 0 && this.autoBattle && actor.rage >= 100 && actor.silence <= 0);
       this._beginAction(actor, useUlt);
     }
@@ -884,7 +884,7 @@
 
         t.hp = Math.max(0, t.hp - dmg);
         u.damageDealt = (u.damageDealt || 0) + dmg;
-        if (u.side === 0) {
+        if (u.side === 0 && this.mode!=='native_campaign') {
           this.lootGold += Math.round(50 + dmg * 0.04);
           this.lootFood += Math.round(35 + dmg * 0.025);
           if (t.hp <= 0) {

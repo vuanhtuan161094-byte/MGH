@@ -68,6 +68,7 @@
       const S = global.MHGH_State;
       const gd = this.app.gameData;
       const UI = global.MHGH_UI;
+      if(S.campaignNativeMode())return this.renderNativeCampaign();
       const ch = gd.chapters[this.chapterIdx] || gd.chapters[0];
       if (!ch) return;
 
@@ -133,6 +134,7 @@
     claimChapterChest() {
       const S = global.MHGH_State;
       const UI = global.MHGH_UI;
+      if(S.campaignNativeMode())return UI.toast('Rương sao nhận tại từng hồi mục native!');
       const ch = this.app.gameData.chapters[this.chapterIdx];
       if (!ch) return;
       if (S.data.campaign.chestClaimed[ch.id]) return UI.toast('Bạn đã nhận Rương Chương này rồi!');
@@ -147,6 +149,53 @@
       this.app.refreshHeader();
       this.renderCampaignMap();
       UI.toast(`Nhận Rương Chương ${ch.id}: +1.500 KNB, +3 Thiếp, +2 Rương!`);
+    },
+
+    renderNativeCampaign(){
+      const S=global.MHGH_State,UI=global.MHGH_UI,gd=this.app.gameData,n=gd.nativeCampaignR10,p=S.data.nativeCampaign;
+      const c=n.chapters[this.chapterIdx]||n.chapters[0],old=gd.chapters[this.chapterIdx];
+      document.getElementById('map-title').textContent='Giang Hồ · Chương '+c.id;
+      document.getElementById('map-chapter-label').textContent=c.id+'. '+c.name;
+      document.getElementById('map-canvas-wrap').style.backgroundImage="url('./"+old.mapBg+"')";
+      document.getElementById('map-path-svg').innerHTML='<polyline points="'+c.pos.map(v=>v.join(',')).join(' ')+'" fill="none" stroke="rgba(255,232,140,0.88)" stroke-width="5" stroke-dasharray="10 8" stroke-linecap="round"/>';
+      const layer=document.getElementById('map-nodes-layer');
+      let stars=0,total=0;
+      layer.innerHTML=c.part.map((hid,i)=>{
+        const h=n.hubs[hid],completed=h.missions.filter(mid=>p.stars[mid]>0).length;
+        stars+=h.missions.reduce((a,mid)=>a+(p.stars[mid]||0),0);total+=h.missions.length*3;
+        const open=h.missions.some(mid=>p.stars[mid]>0||!S.nativeMissionAccess(mid));
+        const mission=n.missions[h.missions[h.missions.length-1]];
+        const boss=n.monsters[mission.waves.at(-1)[0].monster],role=gd.roles[boss.resID];
+        const pos=c.pos[i];
+        return `<button type="button" class="map-node ${open?'':'locked'} ${completed===h.missions.length?'boss':''}" style="left:${pos[0]/640*100}%;top:${pos[1]/960*100}%" data-native-hub="${hid}"><div class="map-node-ring"><img class="map-node-icon" src="./${role.p3||role.p1}" alt=""></div><span class="map-node-label">${UI.esc(h.name)}</span><span class="map-node-stars">${completed}/${h.missions.length}</span></button>`;
+      }).join('');
+      layer.querySelectorAll('[data-native-hub]').forEach(b=>b.onclick=()=>this.openNativeHub(Number(b.dataset.nativeHub)));
+      document.getElementById('map-star-sum').textContent='⭐ Chương '+c.id+': '+stars+' / '+total;
+      const chest=document.getElementById('btn-claim-ch-chest');if(chest)chest.textContent='Rương sao: từng hồi mục';
+    },
+    openNativeHub(hid){
+      const S=global.MHGH_State,UI=global.MHGH_UI,n=this.app.gameData.nativeCampaignR10,p=S.data.nativeCampaign,h=n.hubs[hid];
+      if(!h)return;
+      const rewardText=r=>Object.entries(r||{}).map(([id,v])=>UI.esc(n.items[id]?.name||id)+' ×'+UI.fmtNum(v.value)).join(' · ');
+      UI.openModal(h.name,`<div class="info-panel">Hoàn thành: ${h.missions.filter(id=>p.stars[id]>0).length}/${h.missions.length}<div>Thưởng hoàn thành: ${rewardText(h.completeReward)}</div><div>Thưởng đủ 3 sao: ${rewardText(h.starReward)}</div><button id="btn-native-hub-stars" class="btn-gold btn-sm" ${p.starClaimed[hid]||!h.missions.every(id=>p.stars[id]===3)?'disabled':''}>${p.starClaimed[hid]?'Đã nhận / kế thừa':'Nhận thưởng sao'}</button></div>`+
+        h.missions.map(mid=>{
+          const m=n.missions[mid],err=S.nativeMissionAccess(mid),rare=[...new Set(m.waves.flatMap(w=>w.flatMap(e=>n.monsters[e.monster].rareDropItem)))];
+          const boss=n.monsters[m.waves.at(-1)[0].monster],role=this.app.gameData.roles[boss.resID];
+          return `<div class="h-card"><img class="hc-ico" src="./${role.p3||role.p1}" alt=""><div class="hc-body"><strong>${UI.esc(m.name)} · ${'★'.repeat(p.stars[mid]||0)}</strong><div>${m.energy} Lương · ${m.waves.length} đợt · Lv.${m.requireLevel} · lượt/ngày ${m.attackLimit===99999?'∞':m.attackLimit}</div><div>${rewardText(m.rewards)}</div>${rare.length?'<div>Vật phẩm nguồn: '+rare.map(id=>UI.esc(n.items[id]?.name||id)).join(' · ')+'</div>':''}<small>${UI.esc(err||'Có thể xuất chiến')}</small></div><button class="btn-gold btn-sm" data-native-mission="${mid}" ${err?'disabled':''}>Đánh</button></div>`;
+        }).join(''));
+      document.querySelectorAll('[data-native-mission]').forEach(b=>b.onclick=()=>{UI.closeModal();this.launchNativeMission(Number(b.dataset.nativeMission));});
+      const star=document.getElementById('btn-native-hub-stars');if(star)star.onclick=()=>{const r=S.claimNativeHubStars(hid);if(r===null)return UI.toast('Chưa đủ sao hoặc đã nhận!');this.app.refreshHeader();this.openNativeHub(hid);UI.toast(r);};
+    },
+    launchNativeMission(mid){
+      const S=global.MHGH_State,gd=this.app.gameData,n=gd.nativeCampaignR10,m=n.missions[mid];
+      if(!m||S.nativeMissionAccess(mid))return global.MHGH_UI.toast('Nhiệm vụ chưa mở!');
+      const supported=row=>row&&[1,2,3].includes(row.effectType)&&(row.effectType!==1||[1,6,41,42,43,44,45,73,83].includes(row.targetNum))&&(row.effectType!==2||[1,6,51,52,53,54,55].includes(row.targetNum))?row:null;
+      const waves=m.waves.map(w=>w.map(e=>{
+        const z=n.monsters[e.monster],normal=supported(e.normal),ultimate=supported(e.ultimate);
+        return {id:z.resID,name:z.displayName,elem:'dark',hp:z.hp,atk:z.attack,def:z.defense,spd:z.speed||48,crit:(z.critRate||0)/10,rec:z.resume||0,isBoss:z.enemyType===3,nativeMonsterId:z.id,
+          hero:{id:z.resID,skillName:ultimate?.name||'Tuyệt kỹ chưa phục hồi',skillKind:'single',skillMult:1,nativeNormal:normal,nativeUltimate:ultimate,nativeEnemy:true}};
+      }));
+      this.startBattleWithConfig({mode:'native_campaign',stage:{id:mid,num:String(mid),name:m.name,boss:m.type===3},bgKey:m.bgPic.replace('.png',''),waves});
     },
 
     openStagePopup(st) {
@@ -671,6 +720,11 @@
     // 8. LAUNCH BATTLE & RENDER 2ndGenUI HUD (WITH BUFF ICONS + 6 ORBS + WHITE BẠCH KỲ LÂN)
     startBattleWithConfig(cfg) {
       const S = global.MHGH_State;
+      if(cfg.mode==='native_campaign'){
+        if(!S.campaignNativeMode())return false;
+        const err=S.spendNativeMission(cfg.stage?.id);if(err){global.MHGH_UI.toast(err);this.app.refreshHeader();return false;}
+        this.app.refreshHeader();
+      }
       if (cfg.mode === 'campaign') {
         const stage = cfg.stage;
         if (!stage || stage.id > S.data.campaign.maxStage) { global.MHGH_UI.toast('Ải chưa mở!'); return false; }
@@ -825,7 +879,10 @@
       if (res.mode !== 'sandbox' && this.r8Settled) return;
       if (res.mode !== 'sandbox') this.r8Settled = true;
       let bonusText = '';
-      if(res.victory&&res.mode==='lunjian'&&S.heroNativeMode()){
+      if(res.mode==='native_campaign'){
+        if(res.victory)bonusText=S.settleNativeMission(st.id,res.stars);
+        this.app.refreshHeader();
+      }else if(res.victory&&res.mode==='lunjian'&&S.heroNativeMode()){
         const floor=st.nativeFloor,row=S.gameData.nativeHeroesR82.map_lunjian[floor];
         if(row&&S.data.nativeLunjianFloor===floor){
           S.data.stats.battlesWon=(S.data.stats.battlesWon||0)+1;

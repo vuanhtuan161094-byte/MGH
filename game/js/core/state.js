@@ -207,6 +207,95 @@
     heroNativeMode() { return this.isNormal() && !!this.gameData.nativeHeroesR82; },
     heroChain(id) { return this.heroNativeMode() ? this.gameData.nativeHeroesR82.heroes[id] : null; },
     combatNativeMode() {return this.heroNativeMode()&&!!this.gameData.nativeCombatR9;},
+    campaignNativeMode(){return this.combatNativeMode()&&this.nativeMode()&&!!this.gameData.nativeCampaignR10;},
+    campaignMigrate(){
+      if(!this.campaignNativeMode())return;
+      const d=this.data,n=this.gameData.nativeCampaignR10;
+      if(d.nativeCampaign?.version===1)return;
+      const p={version:1,stars:{},attempts:{},completeClaimed:{},starClaimed:{},rareClaimed:{},loot:{},migrated:[]};
+      // Previously cleared compressed hubs become credited mission progress, never fresh reward grants.
+      // Include earlier extra native hubs only as compatibility credit up to the last completed legacy node.
+      let last=-1;const ordered=n.chapters.flatMap(c=>c.part);
+      ordered.forEach((hid,i)=>{const h=n.hubs[hid];if(h.legacyStage&&(d.campaign.stageStars[h.legacyStage]>0||h.legacyStage<d.campaign.maxStage))last=i;});
+      for(let i=0;i<=last;i++){
+        const h=n.hubs[ordered[i]],stars=Math.min(3,Math.max(1,d.campaign.stageStars[h.legacyStage]||1));
+        for(const id of h.missions){p.stars[id]=stars;p.rareClaimed[id]=true;p.migrated.push(id);}
+        p.completeClaimed[h.id]=true;
+        // Prior compressed rewards do not correspond exactly to star chest: no duplicated migration reward.
+        p.starClaimed[h.id]=true;
+      }
+      d.nativeCampaign=p;
+    },
+    nativeMissionAccess(id,now=Date.now()){
+      if(!this.campaignNativeMode())return 'Chưa có dữ liệu native';
+      const d=this.data,p=d.nativeCampaign,m=this.gameData.nativeCampaignR10.missions[id];
+      if(!m)return 'Không có nhiệm vụ';
+      if(m.preMission>0&&!(p.stars[m.preMission]>0))return 'Cần vượt nhiệm vụ '+m.preMission;
+      if(d.playerLv<m.requireLevel)return 'Yêu cầu cấp '+m.requireLevel;
+      const day=new Date(now).toISOString().slice(0,10);
+      const a=p.attempts[id];if(a?.day===day&&a.count>=m.attackLimit)return 'Hết lượt hôm nay (UTC)';
+      return '';
+    },
+    spendNativeMission(id){
+      const d=this.data,n=this.gameData.nativeCampaignR10,m=n.missions[id],err=this.nativeMissionAccess(id);
+      if(err)return err;
+      this.refreshFood();
+      if(d.food<m.energy){this.save();return 'Cần '+m.energy+' Lương';}
+      if(d.food>=d.maxFood)d.foodClock=Date.now();
+      const day=new Date().toISOString().slice(0,10),old=d.nativeCampaign.attempts[id];
+      d.nativeCampaign.attempts[id]={day,count:(old?.day===day?old.count:0)+1};
+      d.food-=m.energy;this.save();return '';
+    },
+    grantMissionItem(id,count){
+      id=String(id);if(!Number.isInteger(count)||count<=0)return '';
+      const d=this.data,n=this.gameData.nativeCampaignR10,ni=this.gameData.nativeItemsR81,nh=this.gameData.nativeHeroesR82;
+      if(id==='1')d.gold+=count;
+      else if(id==='11')d.heroRice+=count;
+      else if(id==='21')d.knb+=count;
+      else if(id==='31')this.addExp(count);
+      else if(id==='5003')d.trainDan+=count;
+      else if(id==='5004')d.breakStone+=count;
+      else if(ni.materials[id])d.nativeMaterials[id]=(d.nativeMaterials[id]||0)+count;
+      else if(nh.materials[id])this.addHeroMaterial(id,count);
+      else{
+        const e=ni.equipment.find(x=>String(x.rawId)===id);
+        if(e&&!d.ownedEquip.includes(e.id)){d.ownedEquip.push(e.id);d.nativeGearLevels[e.id]=0;count=1;}
+        else if(e)return ''; // existing one-per-ID inventory rule, no invented conversion
+        else if(n.items[id])d.nativeCampaign.loot[id]=(d.nativeCampaign.loot[id]||0)+count;
+        else return '';
+      }
+      return '+'+count.toLocaleString('vi-VN')+' '+(n.items[id]?.name||id);
+    },
+    grantMissionRewards(rewards){return Object.entries(rewards||{}).map(([k,v])=>this.grantMissionItem(k,v.value)).filter(Boolean);},
+    settleNativeMission(id,stars){
+      if(!this.campaignNativeMode()||!(stars>0))return '';
+      const d=this.data,n=this.gameData.nativeCampaignR10,p=d.nativeCampaign,m=n.missions[id];if(!m)return '';
+      const first=!(p.stars[id]>0),h=n.hubs[m.HuiMuID];
+      p.stars[id]=Math.max(p.stars[id]||0,Math.min(3,stars));
+      const rewards=this.grantMissionRewards(m.rewards);
+      if(first)rewards.push(...this.grantMissionRewards(m.firstRewards));
+      // No server probability claim: exact rare candidates awarded once per mission;
+      // repeatable upgrade material candidates may be earned once per win (R8.1 adapter).
+      const candidates=new Set(m.waves.flatMap(w=>w.flatMap(e=>n.monsters[e.monster].rareDropItem)));
+      for(const item of candidates)if(!p.rareClaimed[id]||this.gameData.nativeItemsR81.materials[item]){
+        const t=this.grantMissionItem(item,1);if(t)rewards.push(t);
+      }
+      p.rareClaimed[id]=true;
+      if(h.missions.every(mid=>p.stars[mid]>0)){
+        if(!p.completeClaimed[h.id]){p.completeClaimed[h.id]=true;rewards.push(...this.grantMissionRewards(h.completeReward));}
+        if(h.legacyStage){
+          d.campaign.stageStars[h.legacyStage]=Math.max(d.campaign.stageStars[h.legacyStage]||0,Math.min(...h.missions.map(mid=>p.stars[mid])));
+          d.campaign.maxStage=Math.max(d.campaign.maxStage,Math.min(49,h.legacyStage+1));
+        }
+      }
+      d.stats.battlesWon=(d.stats.battlesWon||0)+1;this.save();return rewards.join(' · ');
+    },
+    claimNativeHubStars(hid){
+      if(!this.campaignNativeMode())return null;
+      const p=this.data.nativeCampaign,h=this.gameData.nativeCampaignR10.hubs[hid];
+      if(!h||p.starClaimed[hid]||!h.missions.every(id=>p.stars[id]===3))return null;
+      p.starClaimed[hid]=true;const r=this.grantMissionRewards(h.starReward);this.save();return r.join(' · ');
+    },
     nativeSkill(id,ultimate=true) {
       if(!this.combatNativeMode())return null;
       const c=this.heroCard(id),n=this.gameData.nativeCombatR9;if(!c)return null;
@@ -594,6 +683,7 @@
       });
       this.nativeMigrate();
       this.heroMigrate();
+      this.campaignMigrate();
     },
 
     save() {

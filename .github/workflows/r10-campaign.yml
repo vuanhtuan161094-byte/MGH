@@ -1,0 +1,56 @@
+name: R10 targeted native campaign transfer and acceptance
+on:
+  push:
+    branches: [development]
+    paths: ['.github/workflows/r10-campaign.yml']
+permissions:
+  contents: read
+jobs:
+  transfer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    outputs:
+      imported: ${{ steps.transfer.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: development
+      - name: Transfer campaign subset and exact missing sprite atlases
+        id: transfer
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          curl -fL --http1.1 --retry 1 --retry-all-errors --connect-timeout 15 --max-time 180 -A 'APKPure/3.20.51 (Linux; Android 12)' 'https://d.apkpure.net/b/XAPK/mobi.mgh.mong.daihiep?version=latest' -o "$RUNNER_TEMP/mgh.xapk"
+          echo "8c4f7974a301fed31694fe891866686aa05dee7b9873472ac6d15961856f068d  $RUNNER_TEMP/mgh.xapk" | sha256sum -c -
+          python3 -m pip install pillow
+          python3 tools/build_native_campaign_r10.py "$RUNNER_TEMP/mgh.xapk"
+          python3 game/tools/build_sw.py
+          find game/js -name '*.js' -print0 | xargs -0 -r -n1 node --check
+          git add game/assets/data/native_campaign_r10.json game/assets/roles/native_r10/ game/sw.js
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Import verified native campaign graph and missing role atlases'
+          git push origin HEAD:refs/heads/development
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+  acceptance:
+    needs: transfer
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.transfer.outputs.imported }}
+          fetch-depth: 0
+          persist-credentials: false
+      - run: |
+          git diff --exit-code f29f1a33a1cc91c01d76bb26b3152e6a81ff21e5 HEAD -- game/assets/data/native_items_r81.json game/assets/data/native_heroes_r82.json game/assets/data/native_combat_r9.json game/assets/data/roles_meta.json game/assets/orig_ui game/assets/audio game/assets/particles game/assets/items/native game/css
+          python3 -m pip install playwright
+          python3 -m playwright install --with-deps chromium
+      - run: python3 tools/r10_acceptance.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r10-acceptance
+          path: |
+            r10-receipt.json
+            r10-hub.png
+            r10-battle.png

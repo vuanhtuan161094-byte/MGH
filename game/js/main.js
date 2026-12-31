@@ -18,13 +18,14 @@
 
       try {
         setLoad(22, 'Đang nạp dữ liệu 146 võ hiệp, 7 chương bản đồ & 268 duyên phận...');
-        const [gdRes, rmRes, ptRes, ni, nh, nc] = await Promise.all([
+        const [gdRes, rmRes, ptRes, ni, nh, nc, camp] = await Promise.all([
           fetch('./assets/data/game_data.json'),
           fetch('./assets/data/roles_meta.json'),
           fetch('./assets/data/particles.json'),
           fetch('./assets/data/native_items_r81.json').then(r=>r.ok?r.json():null).catch(()=>null),
           fetch('./assets/data/native_heroes_r82.json').then(r=>r.ok?r.json():null).catch(()=>null),
           fetch('./assets/data/native_combat_r9.json').then(r=>r.ok?r.json():null).catch(()=>null),
+          fetch('./assets/data/native_campaign_r10.json').then(r=>r.ok?r.json():null).catch(()=>null),
         ]);
         setLoad(68, 'Đang khởi tạo bộ máy đồ họa WebGL & dữ liệu lưu trữ...');
         const [gd, rm, pt] = await Promise.all([gdRes.json(), rmRes.json(), ptRes.json()]);
@@ -32,6 +33,8 @@
         gd.nativeItemsR81 = ni && ni.schema === 1 ? ni : null;
         gd.nativeHeroesR82 = nh && nh.schema === 1 ? nh : null;
         gd.nativeCombatR9 = nc && nc.schema === 1 ? nc : null;
+        gd.nativeCampaignR10 = camp && camp.schema === 1 ? camp : null;
+        if(gd.nativeCampaignR10)Object.assign(gd.roles,gd.nativeCampaignR10.roles);
         this.gameData = gd;
         this.particleDefs = pt;
 
