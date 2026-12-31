@@ -80,7 +80,7 @@
         detail=title+`<div>Ngọc đã khảm: ${UI.esc(gd.gems.find(g=>g.id===p.eqGems[slot])?.name||'Trống')}</div><button id="btn-native-unsocket" class="btn-imperial btn-sm">Tháo ngọc</button>`+
           gems.map(g=>`<button data-native-gem="${g.id}" class="btn-blue btn-sm"><img src="./${g.icon}" style="width:22px;height:22px" alt="">${UI.esc(g.name)}</button>`).join('');
       }else{
-        detail=title+'<p>Phụ Linh: 25 phù gốc đã phục hồi. Chưa áp dụng hiệu ứng bộ và nguồn kiếm; không trừ nguyên liệu khi chưa có cơ chế xác nhận.</p>';
+        detail=title+`<p>Phụ Linh hiện tại: ${UI.esc(n.magic.find(x=>x.id===S.data.nativeMagic?.[item?.id])?.name||'Chưa gắn')}</p>`+n.magic.filter(x=>S.lootCount(x.rawId)>0).map(x=>`<div class="h-card"><img class="hc-ico" src="./${x.icon}" alt=""><div class="hc-body">${UI.esc(x.name)}<div>${S.lootCount(x.rawId)}/${x.raw.needCount} phù · ${UI.fmtNum(x.raw.silver)} Bạc</div><small>${UI.esc(x.description)}</small></div><button class="btn-gold btn-sm" data-r11-magic="${x.id}" ${!item||S.data.nativeMagic?.[item.id]===x.id?'disabled':''}>Phụ Linh</button></div>`).join('')+'<small>Kiếm phù từ nhiệm vụ; thay phù sẽ tiêu hao phù mới.</small>';
       }
       root.innerHTML=`<div class="equip-hero-col">${heroList}</div><div class="equip-slot-col">${slotList}</div><div class="equip-detail-pane">${detail}</div>`;
       const refresh=()=>{this.app.refreshHeader();this.renderNativeEquip();};
@@ -98,6 +98,7 @@
         const id=b.dataset.nativeGem;if(!item||!S.canAccess('gem')||(S.data.nativeGemCounts[id]||0)<=S.nativeGemUsed(id,hero,slot))return UI.toast('Cần trang bị và ngọc có sẵn!');
         p.eqGems[slot]=id;S.save();refresh();
       });
+      root.querySelectorAll('[data-r11-magic]').forEach(b=>b.onclick=()=>{if(!S.attachNativeMagic(hero,slot,b.dataset.r11Magic))return UI.toast('Thiếu phù/Bạc, trang bị hoặc cấp mở khóa!');refresh();});
       const uns=root.querySelector('#btn-native-unsocket');if(uns)uns.onclick=()=>{delete p.eqGems[slot];S.save();refresh();};
     },
 
@@ -334,7 +335,7 @@
         </div>
         ${gd.trumps.map(t => {
           const owned = S.data.ownedTrumps.includes(t.id);
-          const equipped = prog.trump === t.id;
+          const equipped = prog.trump === t.id,q=S.campaignNativeMode()?S.nativeCollectibleQuote('trump',t.id):null;
           return `
             <div class="h-card" style="${owned ? '' : 'opacity:0.75;'}">
               <img class="hc-ico" src="./${t.icon}" alt="">
@@ -343,7 +344,7 @@
                 <div class="hc-desc">HP +${UI.fmtNum(t.hp)} · Công +${UI.fmtNum(t.atk)} · Thủ +${UI.fmtNum(t.def)}<br>${UI.esc(t.desc)}</div>
               </div>
               <button class="btn-sm ${equipped ? 'btn-jade' : (owned ? 'btn-gold' : 'btn-imperial')}" data-act-trump="${t.id}" type="button">
-                ${equipped ? 'Đang Đeo' : (owned ? 'Trang Bị' : 'Đúc (200 KNB)')}
+                ${equipped?'Đang Đeo':owned?'Trang Bị':S.campaignNativeMode()&&q?'Ghép '+S.lootCount(q.piece)+'/'+q.count+' mảnh':t.legacyDirect||!S.campaignNativeMode()?'Đúc (200 KNB)':'HOLD'}
               </button>
             </div>
           `;
@@ -358,9 +359,12 @@
           const id = b.dataset.actTrump;
           if (!S.isDemo() && S.usedByOther('trump',id,this.selectedHeroId)) return UI.toast('Bảo vật đang được sử dụng!');
           if (!S.data.ownedTrumps.includes(id)) {
-            if (S.data.knb < 200) return UI.toast('Cần 200 KNB để đúc Bảo Vật!');
-            S.data.knb -= 200;
-            S.data.ownedTrumps.push(id);
+            if(S.campaignNativeMode()){
+              const item=gd.trumps.find(x=>x.id===id),q=S.nativeCollectibleQuote('trump',id);
+              if(q){if(!S.assembleNativeCollectible('trump',id))return UI.toast('Chưa đủ mảnh bảo vật!');}
+              else if(!item?.legacyDirect)return UI.toast('Chưa có nguồn kiếm xác minh!');
+              else {if(S.data.knb<200)return UI.toast('Cần 200 KNB (offline)!');S.data.knb-=200;S.data.ownedTrumps.push(id);}
+            }else{if(S.data.knb<200)return UI.toast('Cần 200 KNB!');S.data.knb-=200;S.data.ownedTrumps.push(id);}
           }
           prog.trump = id;
           S.save();
@@ -400,7 +404,7 @@
             ${gd.petSkins.map(sk => `
               <button class="btn-sm ${sk.id === curSkin.id ? 'btn-gold' : 'btn-imperial'}" data-pet-skin="${sk.id}" type="button" style="flex-direction:column;padding:4px;">
                 <img src="./${gd.roles[sk.id] ? gd.roles[sk.id].p3 : ''}" style="width:34px;height:34px;border-radius:6px;object-fit:cover;" alt="">
-                <span style="font-size:9px;margin-top:2px;">${UI.esc(sk.name)}</span>
+                <span style="font-size:9px;margin-top:2px;">${UI.esc(sk.name)}${S.campaignNativeMode()&&!S.data.petUnlocked.includes(sk.id)&&S.nativeCollectibleQuote('pet',sk.id)?' '+S.lootCount(S.nativeCollectibleQuote('pet',sk.id).piece)+'/'+S.nativeCollectibleQuote('pet',sk.id).count:''}</span>
               </button>
             `).join('')}
           </div>
@@ -410,7 +414,7 @@
         <div style="font-size:12.5px;font-weight:900;color:#ffe891;margin:8px 0 6px;">🐾 Linh Thú Hộ Vệ cho ${UI.esc(heroDef.name)} (${gd.lingshou.length} loài):</div>
         ${gd.lingshou.map(ls => {
           const owned = S.data.ownedLingshou.includes(ls.id);
-          const equipped = prog.lingshou === ls.id;
+          const equipped = prog.lingshou === ls.id,q=S.campaignNativeMode()?S.nativeCollectibleQuote('lingshou',ls.id):null;
           return `
             <div class="h-card" style="${owned ? '' : 'opacity:0.75;'}">
               <img class="hc-ico" src="./${ls.icon}" alt="">
@@ -419,7 +423,7 @@
                 <div class="hc-desc">HP +${UI.fmtNum(ls.hp)} · Công +${UI.fmtNum(ls.atk)} · Thủ +${UI.fmtNum(ls.def)}</div>
               </div>
               <button class="btn-sm ${equipped ? 'btn-jade' : (owned ? 'btn-gold' : 'btn-imperial')}" data-act-ls="${ls.id}" type="button">
-                ${equipped ? 'Đang Mang' : (owned ? 'Trang Bị' : 'Thuần (200 KNB)')}
+                ${equipped?'Đang Mang':owned?'Trang Bị':S.campaignNativeMode()&&q?'Ghép '+S.lootCount(q.piece)+'/'+q.count+' mảnh':ls.legacyDirect||!S.campaignNativeMode()?'Thuần (200 KNB)':'HOLD'}
               </button>
             </div>
           `;
@@ -428,7 +432,7 @@
 
       body.querySelectorAll('[data-pet-skin]').forEach(b => {
         b.onclick = () => {
-          if (!S.isDemo() && !S.data.petUnlocked.includes(b.dataset.petSkin)) return UI.toast('Thần thú chưa mở khóa!');
+          if (!S.isDemo() && !S.data.petUnlocked.includes(b.dataset.petSkin)&&!S.assembleNativeCollectible('pet',b.dataset.petSkin)) return UI.toast('Chưa đủ mảnh thần thú hoặc chưa có tài nguyên!');
           S.data.petSkinId = b.dataset.petSkin;
           S.save();
           global.MHGH_Audio.playSfx('cf_star');
@@ -454,9 +458,12 @@
           if (!S.canAccess('ling')) return;
           if (!S.isDemo() && S.usedByOther('lingshou',id,this.selectedHeroId)) return UI.toast('Linh thú đang được sử dụng!');
           if (!S.data.ownedLingshou.includes(id)) {
-            if (S.data.knb < 200) return UI.toast('Cần 200 KNB!');
-            S.data.knb -= 200;
-            S.data.ownedLingshou.push(id);
+            if(S.campaignNativeMode()){
+              const item=gd.lingshou.find(x=>x.id===id),q=S.nativeCollectibleQuote('lingshou',id);
+              if(q){if(!S.assembleNativeCollectible('lingshou',id))return UI.toast('Chưa đủ mảnh linh thú!');}
+              else if(!item?.legacyDirect)return UI.toast('Chưa có nguồn kiếm xác minh!');
+              else {if(S.data.knb<200)return UI.toast('Cần 200 KNB!');S.data.knb-=200;S.data.ownedLingshou.push(id);}
+            }else{if(S.data.knb<200)return UI.toast('Cần 200 KNB!');S.data.knb-=200;S.data.ownedLingshou.push(id);}
           }
           prog.lingshou = id;
           S.save();
@@ -628,7 +635,7 @@
         cells.push({key:'native_hero_rice',name:'Gạo',cnt:S.data.heroRice,icon:null,desc:'Dùng tăng cấp và tăng sao võ hiệp (native; khác Lương xuất chiến).',act:()=>this.app.navigate('heroes'),actLbl:'Tới võ hiệp'});
         for(const [k,v] of Object.entries(S.data.heroMaterials))if(v>0){const n=gd.nativeHeroesR82.materials[k];if(n)cells.push({key:'hero_mat_'+k,name:n.name,cnt:v,icon:null,desc:n.source,act:()=>this.app.navigate('heroes'),actLbl:'Tới võ hiệp'});}
       }
-      if(S.campaignNativeMode()&&this.bagTab==='items')for(const [id,v] of Object.entries(S.data.nativeCampaign.loot))if(v>0){const item=gd.nativeCampaignR10.items[id];if(item)cells.push({key:'campaign_loot_'+id,name:item.name,cnt:v,icon:null,desc:item.source+' · Chưa có cơ chế tiêu hao native',act:null});}
+      if(S.campaignNativeMode()&&this.bagTab==='items')for(const [id,v] of Object.entries(S.data.nativeCampaign.loot))if(v>0){const item=gd.nativeCampaignR10.items[id];if(item)cells.push({key:'campaign_loot_'+id,name:item.name,cnt:v,icon:gd.nativeItemsR81.magic.find(x=>String(x.rawId)===id)?.icon||null,desc:item.source+' · Dùng ở chức năng tương ứng nếu đã hỗ trợ',act:gd.nativeItemsR81.magic.some(x=>String(x.rawId)===id)?()=>{this.eqTab='soul';this.app.navigate('equip');}:null,actLbl:gd.nativeItemsR81.magic.some(x=>String(x.rawId)===id)?'Tới Phụ Linh':'Xem nguồn'});}
       const cur = cells.find(c => c.key === this.selectedBagKey) || cells[0];
       if (cur) this.selectedBagKey = cur.key;
 
@@ -646,7 +653,7 @@
             <div style="font-weight:900;color:#ffe891;font-size:14px;">${UI.esc(cur.name)} (×${UI.fmtNum(cur.cnt)})</div>
             <div style="font-size:12px;color:#e3c89a;margin:5px 0 10px;">${UI.esc(cur.desc)}</div>
             <div style="display:flex;gap:8px;">
-              <button id="btn-bag-use" class="btn-gold" style="flex:1;" type="button">${cur.actLbl}</button>
+              <button id="btn-bag-use" class="btn-gold" style="flex:1;" type="button" ${cur.act?"":"disabled"}>${cur.actLbl||"Chưa có thao tác"}</button>
               ${S.nativeMode()&&this.bagTab==='gems'?'<button id="btn-native-compose" class="btn-gold" type="button">Ghép 3 ngọc</button>':'<button id="btn-bag-sell" class="btn-imperial" type="button">Luyện Hóa (+5K Bạc)</button>'}
             </div>
           </div>
@@ -664,7 +671,7 @@
         if (!cur || cur.cnt <= 0) return UI.toast('Không có vật phẩm để luyện hóa!');
         if (S.data.gemBag.includes(cur.key)) {
           if (S.usedByOther('eqGems',cur.key,null,null)) return UI.toast('Ngọc đang được khảm!');
-          S.data.gemBag = S.data.gemBag.filter(id=>id!==cur.key);
+          if(S.nativeMode()){if((S.data.nativeGemCounts[cur.key]||0)<=S.nativeGemUsed(cur.key))return UI.toast('Không có ngọc rời!');S.data.nativeGemCounts[cur.key]--;if(!S.data.nativeGemCounts[cur.key])S.data.gemBag=S.data.gemBag.filter(id=>id!==cur.key);}else S.data.gemBag = S.data.gemBag.filter(id=>id!==cur.key);
         } else if (['trainDan','breakStone','skillBook','summonTicket','essence','soulDust','chests'].includes(cur.key) && S.data[cur.key] > 0) {
           S.data[cur.key]--;
         } else return UI.toast('Không có vật phẩm để luyện hóa!');

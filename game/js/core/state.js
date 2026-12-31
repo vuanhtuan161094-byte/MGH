@@ -226,6 +226,95 @@
       }
       d.nativeCampaign=p;
     },
+    chooseJourneyStarter(cardId){
+      const d=this.data,n=this.gameData.nativeCampaignR10;
+      if(!this.campaignNativeMode()||d.journeyStarter||d.playerLv!==1||Object.keys(d.nativeCampaign.stars).length||Object.keys(d.nativeCampaign.attempts).length)return false;
+      const card=n.starters.find(x=>x.id===cardId),id=card&&this.gameData.heroes.find(x=>x.cid===card.cid)?.id;
+      if(!id||!this.gameData.roles[card.resID]?.actions?.standby)return false;
+      if(!d.ownedHeroes.includes(id)){d.ownedHeroes.push(id);d.heroes[id]=makeHeroProg(id,false);}
+      const p=d.heroes[id];p.stars=1;p.lv=1;p.nativeAnchorStar=4;p.nativeCardId=cardId;p.nativeXP=0;
+      d.journeyStarter={id,cardId,role:card.resID};d.squad=[id,...d.squad.filter(x=>x!==id)].slice(0,this.teamCapacity());
+      this.save();return true;
+    },
+    teamCapacity(){
+      if(!this.campaignNativeMode()||!this.data.journeyStarter)return 5;
+      return Math.max(1,Math.min(5,this.gameData.nativeHeroesR82.user_level[this.data.playerLv]?.cardLimit||3));
+    },
+    fillJourneyTeam(){
+      const d=this.data,cap=this.teamCapacity();if(!d.journeyStarter)return;
+      d.squad=d.squad.slice(0,cap);
+      while(d.squad.length<cap){const id=d.ownedHeroes.find(x=>!d.squad.includes(x));if(!id)break;d.squad.push(id);}
+    },
+    xpThreshold(level) {
+      const rows=this.gameData.nativeHeroesR82?.user_level;
+      if(!rows||!Number.isInteger(level)||level<1||level>150)return Infinity;
+      let xp=0;
+      for(let i=1;i<=level;i++){
+        const v=rows[i]?.xp;if(!Number.isFinite(v))return Infinity;
+        xp=i===1?v:Math.max(xp+1,v);
+      }
+      return xp;
+    },
+    missionRepeatableMaterial(id,mid) {
+      const n=this.gameData.nativeHeroesR82,ni=this.gameData.nativeItemsR81;
+      return !!(ni.materials[id]||n.card_piece[id]||ni.equipment2_piece[id]||ni.lingshou_piece[id]||ni.magic.some(x=>String(x.rawId)===String(id))||ni.pets.some(x=>String(x.pieceId)===String(id)));
+    },
+    sweepNativeMission(id,count=10) {
+      if(!this.campaignNativeMode()||!Number.isInteger(count)||count<1||count>10)return {count:0,reward:'',error:'Lượt càn quét không hợp lệ'};
+      if(this.data.nativeCampaign.stars[id]!==3)return {count:0,reward:'',error:'Cần thắng 3 sao trước'};
+      const old={gold:this.data.gold,rice:this.data.heroRice,xp:this.data.playerExp};
+      let done=0,error='';
+      for(;done<count;done++){
+        error=this.spendNativeMission(id);if(error)break;
+        this.settleNativeMission(id,3,true);
+      }
+      return {count:done,error,reward:'+'+(this.data.gold-old.gold)+' Bạc · +'+(this.data.heroRice-old.rice)+' Gạo · +'+(this.data.playerExp-old.xp)+' EXP'};
+    },
+    lootCount(id){return this.data.nativeCampaign?.loot?.[String(id)]||0;},
+    consumeLoot(id,count){
+      if(!Number.isInteger(count)||count<=0||this.lootCount(id)<count)return false;
+      this.data.nativeCampaign.loot[String(id)]-=count;return true;
+    },
+    heroPieceExchange(id){
+      if(!this.campaignNativeMode()||!this.heroChain(id))return false;
+      const piece=this.heroPieceQuote(id)?.piece,n=this.gameData.nativeHeroesR82;
+      const price=n.materials[piece]?.buySoulNum;
+      if(!Number.isInteger(price)||price<=0||this.data.essence<price)return false;
+      this.data.essence-=price;this.addHeroMaterial(piece,1);this.save();return true;
+    },
+    nativeCollectibleQuote(kind,id){
+      const n=this.gameData.nativeItemsR81;if(!this.campaignNativeMode())return null;
+      if(kind==='pet'){
+        const p=n.pets.find(x=>x.resID2===id);
+        if(!p||!this.gameData.petSkins.some(x=>x.id===id)||!this.gameData.roles[id]?.actions?.standby||!p.pieceId||!p.pieceCount)return null;
+        return {piece:p.pieceId,count:p.pieceCount};
+      }
+      const list=kind==='trump'?n.equipment2_piece:kind==='lingshou'?n.lingshou_piece:null;
+      if(!list)return null;
+      const item=this.gameData[kind==='trump'?'trumps':'lingshou'].find(x=>x.id===id);
+      const raw=item&&Number(id.split('_')[1]),key=kind==='trump'?'equipment2Id':'lingshouId';
+      const row=Object.values(list).find(x=>x[key]===raw&&x.requireNum>0);
+      return row?{piece:row.id,count:row.requireNum}:null;
+    },
+    assembleNativeCollectible(kind,id){
+      if(!this.campaignNativeMode())return false;
+      if(kind==='lingshou'&&!this.canAccess('ling'))return false;
+      const bag={trump:'ownedTrumps',lingshou:'ownedLingshou',pet:'petUnlocked'}[kind];
+      const q=this.nativeCollectibleQuote(kind,id);
+      if(!bag||!q||this.data[bag].includes(id)||!this.consumeLoot(q.piece,q.count))return false;
+      this.data[bag].push(id);this.save();return true;
+    },
+    attachNativeMagic(hero,slot,id){
+      if(!this.campaignNativeMode()||!this.canAccess('soul')||!this.data.ownedHeroes.includes(hero))return false;
+      const p=this.getHeroProg(hero),eq=this.findEquipment(p.equip?.[slot]),item=this.gameData.nativeItemsR81.magic.find(x=>x.id===id);
+      if(!eq||eq.slot!==slot||!this.data.ownedEquip.includes(eq.id)||!item)return false;
+      const r=item.raw,part=this.equipmentSlots().indexOf(slot)+1;
+      const effect=r['magicEffect'+part];
+      if(!effect?.length||effect.some(a=>![1,2,3,4,6].includes(a[0]))||!(r.needCount>0)||!(r.silver>=0))return false;
+      this.data.nativeMagic=this.data.nativeMagic||{};
+      if(this.data.nativeMagic[eq.id]===id||this.data.gold<r.silver||!this.consumeLoot(item.rawId,r.needCount))return false;
+      this.data.gold-=r.silver;this.data.nativeMagic[eq.id]=id;this.save();return true;
+    },
     nativeMissionAccess(id,now=Date.now()){
       if(!this.campaignNativeMode())return 'Chưa có dữ liệu native';
       const d=this.data,p=d.nativeCampaign,m=this.gameData.nativeCampaignR10.missions[id];
@@ -261,13 +350,16 @@
         const e=ni.equipment.find(x=>String(x.rawId)===id);
         if(e&&!d.ownedEquip.includes(e.id)){d.ownedEquip.push(e.id);d.nativeGearLevels[e.id]=0;count=1;}
         else if(e)return ''; // existing one-per-ID inventory rule, no invented conversion
-        else if(n.items[id])d.nativeCampaign.loot[id]=(d.nativeCampaign.loot[id]||0)+count;
+        else if(ni.gems.some(x=>String(x.rawId)===id)){for(let j=0;j<count;j++)this.addNativeGem('gem_'+id);}
+        else if(this.gameData.trumps.some(x=>x.id==='tr_'+id)){if(!d.ownedTrumps.includes('tr_'+id))d.ownedTrumps.push('tr_'+id);else return '';}
+        else if(this.gameData.lingshou.some(x=>x.id==='ls_'+id)){if(!d.ownedLingshou.includes('ls_'+id))d.ownedLingshou.push('ls_'+id);else return '';}
+        else if(n.items[id]||ni.magic.some(x=>String(x.rawId)===id)||ni.equipment2_piece[id]||ni.lingshou_piece[id]||ni.pets.some(x=>String(x.pieceId)===id))d.nativeCampaign.loot[id]=(d.nativeCampaign.loot[id]||0)+count;
         else return '';
       }
       return '+'+count.toLocaleString('vi-VN')+' '+(n.items[id]?.name||id);
     },
     grantMissionRewards(rewards){return Object.entries(rewards||{}).map(([k,v])=>this.grantMissionItem(k,v.value)).filter(Boolean);},
-    settleNativeMission(id,stars){
+    settleNativeMission(id,stars,sweep=false){
       if(!this.campaignNativeMode()||!(stars>0))return '';
       const d=this.data,n=this.gameData.nativeCampaignR10,p=d.nativeCampaign,m=n.missions[id];if(!m)return '';
       const first=!(p.stars[id]>0),h=n.hubs[m.HuiMuID];
@@ -277,10 +369,21 @@
       // No server probability claim: exact rare candidates awarded once per mission;
       // repeatable upgrade material candidates may be earned once per win (R8.1 adapter).
       const candidates=new Set(m.waves.flatMap(w=>w.flatMap(e=>n.monsters[e.monster].rareDropItem)));
-      for(const item of candidates)if(!p.rareClaimed[id]||this.gameData.nativeItemsR81.materials[item]){
+      for(const item of candidates)if(!p.rareClaimed[id]||this.missionRepeatableMaterial(item,id)){
         const t=this.grantMissionItem(item,1);if(t)rewards.push(t);
       }
       p.rareClaimed[id]=true;
+      // Item 4200 getWay explicitly names mission 1201, but no drop quantity.
+      // Offline route: one Huyen Ngoc per paid successful mission/sweep.
+      if(Number(id)===1201&&this.gameData.nativeHeroesR82.materials[4200]?.getWay?.some(x=>x[0]===1&&x[1]===1201))rewards.push(this.grantMissionItem(4200,1));
+      // Earned milestone supplement: if next native prerequisite requires a
+      // higher player level, one reward on victory closes that level gate.
+      p.levelMilestones=p.levelMilestones||{};
+      if(!p.levelMilestones[id]){
+        const next=Object.values(n.missions).filter(x=>x.preMission===Number(id)&&x.requireLevel>d.playerLv).sort((a,b)=>a.requireLevel-b.requireLevel)[0];
+        if(next){const delta=this.xpThreshold(next.requireLevel)-d.playerExp;if(Number.isFinite(delta)&&delta>0){this.addExp(delta);rewards.push('+'+delta+' EXP mốc Giang Hồ (offline)');}}
+        p.levelMilestones[id]=true;
+      }
       if(h.missions.every(mid=>p.stars[mid]>0)){
         if(!p.completeClaimed[h.id]){p.completeClaimed[h.id]=true;rewards.push(...this.grantMissionRewards(h.completeReward));}
         if(h.legacyStage){
@@ -296,13 +399,13 @@
       if(!h||p.starClaimed[hid]||!h.missions.every(id=>p.stars[id]===3))return null;
       p.starClaimed[hid]=true;const r=this.grantMissionRewards(h.starReward);this.save();return r.join(' · ');
     },
-    nativeSkill(id,ultimate=true) {
+    nativeSkill(id,ultimate=true,desiredLevel=null) {
       if(!this.combatNativeMode())return null;
       const c=this.heroCard(id),n=this.gameData.nativeCombatR9;if(!c)return null;
       let row=n.skills[ultimate?c.bigSkillId:c.skillId];
       if(!row||![1,2,3].includes(row.effectType))return null;
       if(ultimate){
-        const desired=Math.max(1,Math.min(6,this.getHeroProg(id).skillLv||1));
+        const desired=Math.max(1,Math.min(6,desiredLevel??(this.getHeroProg(id).skillLv||1)));
         while(row.level<desired){
           const next=n.skills[row.nextLevelId];
           if(!next||next.level!==row.level+1||next.name!==row.name||![1,2,3].includes(next.effectType))break;
@@ -412,6 +515,10 @@
       if(!this.heroNativeMode()||!this.data.ownedHeroes.includes(id))return null;
       const p=this.getHeroProg(id),r=this.gameData.nativeHeroesR82.skill_upgrade[p.skillLv];
       if(!r||r.chance<0||p.skillLv>=6)return null;
+      if(this.combatNativeMode()){
+        const before=this.nativeSkill(id,true,p.skillLv),after=this.nativeSkill(id,true,p.skillLv+1);
+        if(!before||!after||before.id===after.id||after.level!==p.skillLv+1)return null;
+      }
       return {materials:r.material,chance:Math.min(100,r.chance+Math.max(0,p.nativeSkillFails||0)*this.gameData.nativeHeroesR82.settings.upgradeSkillFailAddChance*100)};
     },
     heroSkillNative(id) {
@@ -465,12 +572,8 @@
       // Existing V4 acquisition routes retained for these supported IDs only. Exact
       // flat native values replace synthetic stats; remaining effect codes are HOLD.
       for(const [key,field] of [['trumps','baseEffectID'],['lingshou','baseEffect']]) {
-        gd[key]=gd[key].map(old=>{
-          const item=n[key].find(x=>x.id===old.id);
-          return item ? {...old,...this.nativeFlat(item.raw[field]),name:item.name,icon:item.icon,
-            nativeRaw:item.raw,desc:item.description+' · '+item.sourceHint+' · Hiệu ứng đặc biệt chưa phục hồi',
-            specialHeroes:[]} : old;
-        });
+        const previous=gd[key];
+        gd[key]=n[key].map(item=>{const old=previous.find(x=>x.id===item.id);return {...old,id:item.id,...this.nativeFlat(item.raw[field]),name:item.name,icon:item.icon,rarity:old?.rarity||'Native',legacyDirect:!!old,nativeRaw:item.raw,desc:item.description+' · '+item.sourceHint+' · Hiệu ứng đặc biệt chưa phục hồi',specialHeroes:[]};});
       }
       gd.gems=n.gems.map(item=>({...item,...this.nativeFlat([[item.raw.effectType,item.raw.effectValue]]),desc:item.description}));
       gd.petSkins=gd.petSkins.map(old=>{
@@ -482,6 +585,7 @@
       if (!this.nativeMode()) return;
       const d=this.data, n=this.gameData.nativeItemsR81;
       if (!d.nativeGearLevels) d.nativeGearLevels={};
+      if (!d.nativeMagic) d.nativeMagic={};
       if (!d.nativeMaterials) d.nativeMaterials={};
       if (!d.nativeGearClaimed) d.nativeGearClaimed={};
       if (!d.nativeGemCounts) d.nativeGemCounts=Object.fromEntries(d.gemBag.map(id=>[id,1]));
@@ -538,6 +642,7 @@
       for(const [k,v] of Object.entries(r.materials))d.nativeMaterials[k]-=v.value;
       d.gold-=r.silver;
       d.nativeGearLevels[next.id]=this.nativeLevel(id);delete d.nativeGearLevels[id];
+      if(d.nativeMagic?.[id]){d.nativeMagic[next.id]=d.nativeMagic[id];delete d.nativeMagic[id];}
       d.ownedEquip=d.ownedEquip.filter(x=>x!==id);d.ownedEquip.push(next.id);
       p.equip[slot]=next.id;p.eqLv[slot]=this.nativeLevel(next.id);this.save();return true;
     },
@@ -684,6 +789,7 @@
       this.nativeMigrate();
       this.heroMigrate();
       this.campaignMigrate();
+      this.fillJourneyTeam();
     },
 
     save() {
@@ -725,6 +831,7 @@
         return { isNew: true, essence: 0 };
       }
       const ess = grantDupEssence ? 80 : 0;
+      // Existing local gacha earns legacy Hồn; exact source price exchange is now available.
       s.essence += ess;
       this.save();
       return { isNew: false, essence: ess };
@@ -767,12 +874,15 @@
       }
 
       // Equipment + Cường Hóa + Phụ Linh + Ngọc
+      const magicCounts={};
       this.equipmentSlots().forEach(slot => {
         const eqId = p.equip && p.equip[slot];
         const eq = eqId && this.findEquipment(eqId);
         if (eq && this.nativeMode()) {
           const v=this.nativeFlat([[eq.effectType,this.nativeValue(eq)]]);
           hp+=v.hp;atk+=v.atk;df+=v.def;spd+=v.spd;rec+=v.rec;
+          const magic=this.gameData.nativeItemsR81.magic.find(x=>x.id===this.data.nativeMagic?.[eqId]);
+          if(magic){const part=this.equipmentSlots().indexOf(slot)+1,mv=this.nativeFlat(magic.raw['magicEffect'+part]);hp+=mv.hp;atk+=mv.atk;df+=mv.def;spd+=mv.spd;rec+=mv.rec;magicCounts[magic.id]=(magicCounts[magic.id]||0)+1;}
         } else if (eq) {
           const elv = (p.eqLv && p.eqLv[slot]) || 1;
           const soul = (p.eqSoul && p.eqSoul[slot]) || 0;
@@ -784,7 +894,7 @@
         }
         const gemId = p.eqGems && p.eqGems[slot];
         const gem = gemId && (gd.gems || []).find(g => g.id === gemId);
-        if (gem) {
+        if (gem && (!this.nativeMode()||eq)) {
           hp += gem.hp || 0;
           atk += gem.atk || 0;
           df += gem.def || 0;
@@ -792,6 +902,11 @@
         }
       });
 
+      if(this.nativeMode()){
+        const pct={16:0,17:0,18:0,19:0};
+        for(const [id,count] of Object.entries(magicCounts)){const r=gd.nativeItemsR81.magic.find(x=>x.id===id).raw;for(let j=2;j<=Math.min(5,count);j++)for(const [code,val] of r['addition'+j]||[])if(code in pct)pct[code]+=val;}
+        hp=Math.round(hp*(1+pct[16]));atk=Math.round(atk*(1+pct[17]));df=Math.round(df*(1+pct[18]));rec=Math.round(rec*(1+pct[19]));
+      }
       // Bảo Vật (Trump)
       const tr = p.trump && (gd.trumps || []).find(t => t.id === p.trump);
       if (tr) {
@@ -850,6 +965,7 @@
         const prog = this.getHeroProg(id);
         return {
           id: def.id,
+          roleId:this.data.journeyStarter?.id===id&&prog.stars===1?this.data.journeyStarter.role:id,
           name: def.name,
           elem: def.elem,
           hp: st.hp,
@@ -872,14 +988,13 @@
       if(this.heroNativeMode()){
         const n=this.gameData.nativeHeroesR82;
         s.playerExp+=Math.max(0,amt);
-        // Cumulative native thresholds; HOLD at 82->83 nonmonotonic source.
-        // Existing higher-level saves are not downgraded.
+        // Offline monotonic envelope of source thresholds; raw table unchanged.
         while(s.playerLv<150){
-          const cur=n.user_level[s.playerLv]?.xp,next=n.user_level[s.playerLv+1]?.xp;
-          if(!Number.isFinite(next)||next<=cur||s.playerExp<next)break;
+          const next=this.xpThreshold(s.playerLv+1);
+          if(!Number.isFinite(next)||s.playerExp<next)break;
           s.playerLv++;s.food=Math.min(1000,s.food+10);
         }
-        this.save();return;
+        this.fillJourneyTeam();this.save();return;
       }
       s.playerExp += amt;
       let need = s.playerLv * 180;

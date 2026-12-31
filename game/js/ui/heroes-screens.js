@@ -126,7 +126,7 @@
       const UI = global.MHGH_UI;
       const def = S.getHeroDef(this.selectedHeroId) || gd.heroes[0];
       this.selectedHeroId = def.id;
-      const role = gd.roles[def.id];
+      const role = gd.roles[S.data.journeyStarter?.id===def.id&&S.getHeroProg(def.id).stars===1?S.data.journeyStarter.role:def.id];
       const owned = S.data.ownedHeroes.includes(def.id);
       const prog = S.getHeroProg(def.id);
       const st = S.computeHeroStats(def.id, true);
@@ -320,6 +320,7 @@
         UI.toast(`Chiêu mộ thành công ${def.name}!`);
       };
 
+      if(S.campaignNativeMode()&&np){const price=gd.nativeHeroesR82.materials[np.piece]?.buySoulNum;if(price>0){const btn=document.createElement("button");btn.className="btn-blue btn-sm";btn.type="button";btn.id="btn-r11-piece-exchange";btn.textContent="Đổi 1 mảnh · "+price+" Hồn";body.appendChild(btn);btn.onclick=()=>{if(!S.heroPieceExchange(def.id))return UI.toast("Không đủ Hồn!");this.app.refreshHeader();this.renderHeroDetail(def.id);};}}
       const awake=body.querySelector('#btn-native-awake');
       if(awake)awake.onclick=()=>{
         const n=gd.nativeHeroesR82,c=S.heroCard(def.id);
@@ -383,6 +384,8 @@
           </div>
         </div>
 
+        ${S.campaignNativeMode()&&!S.data.journeyStarter&&S.data.playerLv===1&&!Object.keys(S.data.nativeCampaign.attempts).length?`<div class="info-panel"><strong>Chọn võ hiệp khởi đầu</strong><div>1 sao native; hai đồng đội từ đội hình R10 hỗ trợ, mở thêm ô theo cấp. Có thể giữ đội hình hiện tại.</div>${gd.nativeCampaignR10.starters.map(c=>`<button class="btn-gold btn-sm" data-journey-starter="${c.id}">${UI.esc(c.name)}</button>`).join("")}</div>`:""}
+        ${S.data.journeyStarter?`<div class="info-panel">Đội hình: ${S.data.squad.length}/${S.teamCapacity()} · mở ô tiếp theo theo cấp native</div>`:""}
         <div class="form-cols">
           ${S.data.squad.map((id, idx) => {
             const def = S.getHeroDef(id);
@@ -427,6 +430,7 @@
         </div>
       `;
 
+      body.querySelectorAll('[data-journey-starter]').forEach(b=>b.onclick=()=>{if(S.chooseJourneyStarter(Number(b.dataset.journeyStarter))){this.formationSlot=0;this.app.refreshHeader();this.renderFormation();}else UI.toast('Không thể đổi lựa chọn sau khi bắt đầu!');});
       body.querySelectorAll('[data-fslot]').forEach(b => {
         b.onclick = () => {
           this.formationSlot = Number(b.dataset.fslot);
@@ -434,6 +438,7 @@
           this.renderFormation();
         };
       });
+      this.formationSlot=Math.min(this.formationSlot,S.data.squad.length-1);
       body.querySelectorAll('[data-pick-squad]').forEach(b => {
         b.onclick = () => {
           const id = b.dataset.pickSquad;

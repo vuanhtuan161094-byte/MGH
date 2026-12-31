@@ -204,7 +204,7 @@
           name: h.name,
           elem: h.elem,
           hero: h.hero,
-          role: this.gameData.roles[h.id],
+          role: this.gameData.roles[h.roleId||h.id],
           maxHp: h.hp, hp: h.hp,
           atk: h.atk, def: h.def, spd: h.spd, crit: h.crit,rec:h.rec||0,critDmg:h.critDmg||0,
           nativeBuffs:[],baseMaxHp:h.hp,
