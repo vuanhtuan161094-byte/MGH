@@ -1,0 +1,31 @@
+name: R11.1 earned activity acceptance
+on:
+  push:
+    branches: [development]
+    paths: ['.github/workflows/r111-acceptance.yml','tools/r111_acceptance.py']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  acceptance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: |
+          git diff --exit-code 9ba00089cdcbb6c7c5f10a69c64765b489ad1eea HEAD -- game/assets game/css
+          find game/js -name '*.js' -print0 | xargs -0 -r -n1 node --check
+          node --check game/sw.js
+          python3 -m pip install playwright
+          python3 -m playwright install --with-deps chromium
+      - run: python3 tools/r111_acceptance.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r111-acceptance
+          path: |
+            r111-receipt.json
+            r111-shop.png
