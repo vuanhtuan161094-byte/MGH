@@ -1,0 +1,28 @@
+name: R14 native runtime visual review
+on:
+  push:
+    branches: [development]
+    paths: ['tools/r14_visual_review.py','.github/workflows/r14-visual-review.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: |
+          git diff --exit-code 1b8cd5a50ca00a06ef13fcade35a7e965aedeaec HEAD -- game
+          python -m pip install playwright pillow
+          python -m playwright install --with-deps chromium
+      - run: python tools/r14_visual_review.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: MGH_R14_native_visual_evidence
+          path: r14-evidence/
+          if-no-files-found: error
