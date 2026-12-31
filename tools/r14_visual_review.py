@@ -5,6 +5,8 @@ from functools import partial
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from playwright.sync_api import sync_playwright
 from PIL import Image, ImageDraw
+import imageio_ffmpeg
+FFMPEG=imageio_ffmpeg.get_ffmpeg_exe()
 OUT=Path("r16-evidence");OUT.mkdir(exist_ok=True)
 ROOT=Path(__file__).resolve().parents[1]/"game"
 BASE=Path("/tmp/mgh-r151/game")
@@ -97,7 +99,7 @@ with sync_playwright() as p:
             crop=430 if version=="r151" else round(initial["css"][0])
             crop=min(1280,max(2,crop//2*2))
             out=OUT/(label+".mp4")
-            subprocess.run(["ffmpeg","-loglevel","error","-y","-ss",str(max(0,launch-.25)),"-i",str(src),"-t",str(max(1,end-launch)), "-vf",f"crop={crop}:720:(iw-{crop})/2:0,scale=-2:720,pad=640:720:(ow-iw)/2:0:color=0x171411","-an","-c:v","libx264","-preset","fast","-crf","20","-pix_fmt","yuv420p",str(out)],check=True)
+            subprocess.run([FFMPEG,"-loglevel","error","-y","-ss",str(max(0,launch-.25)),"-i",str(src),"-t",str(max(1,end-launch)), "-vf",f"crop={crop}:720:(iw-{crop})/2:0,scale=-2:720,pad=640:720:(ow-iw)/2:0:color=0x171411","-an","-c:v","libx264","-preset","fast","-crf","20","-pix_fmt","yuv420p",str(out)],check=True)
             results.append({"name":label,"mission":mid,"initial":initial,"manualAccepted":manual,"targetInput":target is not None,"pauseResume":paused,"frames":frames})
             print("R16_CASE "+json.dumps({k:v for k,v in results[-1].items() if k!="frames"},ensure_ascii=False),flush=True)
         server.shutdown();server.server_close()
@@ -105,7 +107,7 @@ with sync_playwright() as p:
 for state in ["fresh","advanced"]:
     a,b=[OUT/(m+"_"+state+".mp4") for m in ["r151","r16"]]
     dest=OUT/("compare_"+state+".mp4")
-    subprocess.run(["ffmpeg","-loglevel","error","-y","-i",str(a),"-i",str(b),"-filter_complex","[0:v]fps=25[a];[1:v]fps=25[b];[a][b]hstack=inputs=2:shortest=1","-c:v","libx264","-preset","fast","-crf","20","-pix_fmt","yuv420p",str(dest)],check=True)
+    subprocess.run([FFMPEG,"-loglevel","error","-y","-i",str(a),"-i",str(b),"-filter_complex","[0:v]fps=25[a];[1:v]fps=25[b];[a][b]hstack=inputs=2:shortest=1","-c:v","libx264","-preset","fast","-crf","20","-pix_fmt","yuv420p",str(dest)],check=True)
     pics=[Image.open(OUT/(m+"_"+state+"_opening.png")).convert("RGB") for m in ["r151","r16"]]
     sheet=Image.new("RGB",(1280,744),(23,20,17));d=ImageDraw.Draw(sheet)
     for j,(m,img) in enumerate(zip(["R15.1","R16"],pics)):

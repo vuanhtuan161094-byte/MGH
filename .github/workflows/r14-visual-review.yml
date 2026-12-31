@@ -18,8 +18,7 @@ jobs:
       - run: |
           git diff --exit-code 719421241f4a61c6632601ab09efeaa60a602d6f HEAD -- game/assets game/js/core game/js/main.js game/js/ui/heroes-screens.js game/js/ui/gear-inventory.js
           git worktree add --detach /tmp/mgh-r151 719421241f4a61c6632601ab09efeaa60a602d6f
-          ffmpeg -version
-          python -m pip install playwright pillow
+          python -m pip install playwright pillow imageio-ffmpeg
           python -m playwright install --with-deps chromium
       - run: python tools/r14_visual_review.py
       - uses: actions/upload-artifact@v4
