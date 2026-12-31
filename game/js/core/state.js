@@ -386,21 +386,26 @@
       for(const id of Object.keys(this.r121MaterialNames()))if(!result.some(x=>x.id===id))result.push({id,lv:id.startsWith('68')?30:21,count:id==='99013'?1:id==='3301'?10:5,source:id.startsWith('68')?'Sự kiện — tiếp tế offline':'Cấm Địa Bang Hội — tiếp tế offline'});
       return result.filter(r=>this.r121MaterialNames()[r.id]||h.materials[r.id]||n.equipment2_piece[r.id]||n.lingshou_piece[r.id]||n.pets.some(p=>String(p.pieceId)===r.id));
     },
+    r13SupplyCount(offer,mid){
+      const m=this.gameData.nativeCampaignR10.missions[mid];if(!m)return offer.count;
+      const training=['3301','3302','3303','3304','3305','4305','4306','4307','4308','4309','99011','99012','99013','68001','68002','68003','68004','68005','3020','50264','50265','50266','50267','5006'];
+      return offer.count*(training.includes(String(offer.id))?Math.pow(2,Math.max(0,Math.min(6,m.chapter-1))):1);
+    },
     activitySupplyMission(){
       if(!this.campaignNativeMode())return null;
       const n=this.gameData.nativeCampaignR10,p=this.data.nativeCampaign;
-      return Object.values(n.missions).filter(x=>p.stars[x.id]===3&&!this.nativeMissionAccess(x.id)).sort((a,b)=>b.chapter-a.chapter||b.hubIndex-a.hubIndex||b.missionIndex-a.missionIndex)[0]||null;
+      return Object.values(n.missions).filter(x=>p.stars[x.id]===3&&!this.nativeMissionAccess(x.id)&&this.data.food>=x.energy+10).sort((a,b)=>b.chapter-a.chapter||b.hubIndex-a.hubIndex||b.missionIndex-a.missionIndex)[0]||null;
     },
     activitySpendSupply(item,mid){
-      const q=this.activitySupplyOffers().find(x=>x.id===String(item)),m=this.activitySupplyMission();
+      this.refreshFood();const q=this.activitySupplyOffers().find(x=>x.id===String(item)),m=this.activitySupplyMission();
       if(!q||!m||m.id!==Number(mid)||this.data.playerLv<q.lv)return 'Chưa mở nguồn tiếp tế hoặc ải đã đổi';
       this.refreshFood();if(this.data.food<m.energy+10)return 'Cần '+(m.energy+10)+' Lương';
       const err=this.spendNativeMission(mid);if(err)return err;this.data.food-=10;this.save();return '';
     },
-    activityWinSupply(item){
+    activityWinSupply(item,mid){
       const r=this.activitySupplyOffers().find(x=>x.id===String(item));if(!r||this.data.playerLv<r.lv)return '';
       const a=this.activityState();a.wins.supply=(a.wins.supply||0)+1;
-      const reward=this.grantMissionItem(r.id,r.count);this.save();return reward+' (tiếp tế offline)';
+      const reward=this.grantMissionItem(r.id,this.r13SupplyCount(r,mid));this.save();return reward+' (tiếp tế offline)';
     },
     spendActivityBattle(mode,stage){
       if(!this.campaignNativeMode()||!['tower','arena'].includes(mode))return '';
@@ -643,8 +648,8 @@
       const p=this.r121Progress(id),lv=this.r121Level(kind,id),cap=this.r121Cap(kind,id);
       const table=this.gameData.nativeItemsR81[kind==='trump'?'equipment2_level':'lingshou_level'];
       const gain=feed.raw.swallowExp+fp.xp;
-      if(lv>=cap||!Number.isFinite(table[lv+1]?.['xp'+target.color])||!Number.isFinite(gain)||gain<=0||p.xp+gain>(table[cap]?.['xp'+target.color]??Infinity))return null;
-      return {gain,level:lv,next:this.r121Level(kind,id,p.xp+gain)};
+      if(lv>=cap||!Number.isFinite(table[lv+1]?.['xp'+target.color])||!Number.isFinite(gain)||gain<=0)return null;
+      return {gain,level:lv,next:this.r121Level(kind,id,p.xp+gain),overflow:Math.max(0,p.xp+gain-(table[cap]?.['xp'+target.color]??Infinity))};
     },
     r121Feed(kind,id,fodder){
       const q=this.r121FeedQuote(kind,id,fodder);if(!q)return false;
@@ -723,10 +728,17 @@
       const id=this.data.nativePetMode==='heal'?40001:p.active;
       return {id:this.r121PetSkillIds().includes(id)?id:40001,rec:row[6]+Math.max(0,this.r121PetLevel()-1)*row[7],passives:(p.passives||[]).slice(0,this.r122Slots()).filter(Boolean),skin};
     },
-    r121PetFeed(id){
-      const p=this.r121PetState(),xp=({'99011':100,'99012':300,'99013':1000})[id],cap=this.gameData.nativeHeroesR82.card_level[Math.min(100,this.data.playerLv)]?.xp;
-      if(!this.combatNativeMode()||!xp||!Number.isFinite(cap)||p.xp+xp>cap||!this.r121Consume(id,1))return false;
-      this.data.nativePetProgress={...p,xp:p.xp+xp};this.save();return true;
+    r13PetFeedQuote(id,qty=1){
+      const p=this.r121PetState(),unit=({'99011':100,'99012':300,'99013':1000})[id],cap=this.gameData.nativeHeroesR82.card_level[Math.min(100,this.data.playerLv)]?.xp;
+      if(!this.combatNativeMode()||!unit||!Number.isFinite(cap)||p.xp>=cap||!Number.isInteger(qty)||qty<1||qty>100)return null;
+      const count=Math.min(qty,this.r121Count(id),Math.ceil((cap-p.xp)/unit));
+      if(count<1)return null;
+      return {count,gain:count*unit,overflow:Math.max(0,p.xp+count*unit-cap)};
+    },
+    r121PetFeed(id,qty=1){
+      const p=this.r121PetState(),q=this.r13PetFeedQuote(id,qty);
+      if(!q||!this.r121Consume(id,q.count))return false;
+      this.data.nativePetProgress={...p,xp:p.xp+q.gain};this.save();return true;
     },
     r121PetStarQuote(){
       if(!this.combatNativeMode())return null;const p=this.r121PetState(),row=this.r122PetRows()[p.star-1];

@@ -649,8 +649,8 @@
         };
       } else if (this.kyngoTab === 'daokiem') {
         if(S.campaignNativeMode()){
-          const m=S.activitySupplyMission(),offers=S.activitySupplyOffers();
-          body.innerHTML=`<div class="info-panel"><strong>Đao Kiếm — Tiếp tế offline</strong><div>${m?'Tái chiến '+UI.esc(m.name)+' · '+(m.energy+10)+' Lương':'Cần thắng 3 sao ít nhất một nhiệm vụ'}</div><small>Chọn một vật phẩm, thắng trận mới nhận. Số lượng và điều kiện chuyển thể offline; không phải tỷ lệ rơi server. Không dùng càn quét cho tiếp tế.</small><div><input id="r111-supply-filter" placeholder="Tìm vật phẩm" style="width:100%"></div></div><div id="r111-supply-list">${offers.map(x=>`<div class="h-card" data-r111-supply-row="${UI.esc(S.activityName(x.id).toLowerCase())}"><div class="hc-body"><strong>${UI.esc(S.activityName(x.id))} ×${x.count}</strong><div>Lv.${x.lv} · ${UI.esc(x.source)}</div></div><button class="btn-gold btn-sm" data-r111-supply="${x.id}" ${m&&S.data.playerLv>=x.lv?'':'disabled'}>Khiêu chiến</button></div>`).join('')}</div>`;
+          S.refreshFood();const m=S.activitySupplyMission(),offers=S.activitySupplyOffers();
+          body.innerHTML=`<div class="info-panel"><strong>Đao Kiếm — Tiếp tế offline</strong><div>${m?'Tái chiến '+UI.esc(m.name)+' · '+(m.energy+10)+' Lương':'Cần ải đã thắng 3 sao còn lượt và đủ Lương'}</div><small>Chọn một vật phẩm, thắng trận mới nhận. Số lượng và điều kiện chuyển thể offline; không phải tỷ lệ rơi server. Không dùng càn quét cho tiếp tế. Nguyên liệu bồi dưỡng tăng theo chương đã thắng (offline).</small><div><input id="r111-supply-filter" placeholder="Tìm vật phẩm" style="width:100%"></div></div><div id="r111-supply-list">${offers.map(x=>`<div class="h-card" data-r111-supply-row="${UI.esc(S.activityName(x.id).toLowerCase())}"><div class="hc-body"><strong>${UI.esc(S.activityName(x.id))} ×${m?S.r13SupplyCount(x,m.id):x.count}</strong><div>Lv.${x.lv} · ${UI.esc(x.source)}</div></div><button class="btn-gold btn-sm" data-r111-supply="${x.id}" ${m&&S.data.playerLv>=x.lv?'':'disabled'}>Khiêu chiến</button></div>`).join('')}</div>`;
           body.querySelector('#r111-supply-filter').oninput=e=>{const q=e.target.value.toLowerCase();body.querySelectorAll('[data-r111-supply-row]').forEach(row=>row.style.display=row.dataset.r111SupplyRow.includes(q)?'':'none');};
           body.querySelectorAll('[data-r111-supply]').forEach(b=>b.onclick=()=>{if(m)this.launchNativeMission(m.id,b.dataset.r111Supply);});return;
         }
@@ -908,7 +908,7 @@
       if (res.mode !== 'sandbox') this.r8Settled = true;
       let bonusText = '';
       if(res.mode==='native_campaign'){
-        if(res.victory){bonusText=S.settleNativeMission(st.id,res.stars);if(st.supplyId)bonusText+=' · '+S.activityWinSupply(st.supplyId);}
+        if(res.victory){bonusText=S.settleNativeMission(st.id,res.stars);if(st.supplyId)bonusText+=' · '+S.activityWinSupply(st.supplyId,st.id);}
         this.app.refreshHeader();
       }else if(res.victory&&res.mode==='lunjian'&&S.heroNativeMode()){
         const floor=st.nativeFloor,row=S.gameData.nativeHeroesR82.map_lunjian[floor];

@@ -314,9 +314,9 @@
       const S=global.MHGH_State,UI=global.MHGH_UI,item=S.r121Item(kind,id);if(!item)return;
       const p=S.r121Progress(id),lv=S.r121Level(kind,id),q=kind==='lingshou'?S.r121LingQuote(id):S.r122TrumpQuote(id);
       const list=S.r121Owned(kind).filter(x=>x!==id).map(x=>({id:x,item:S.r121Item(kind,x),q:S.r121FeedQuote(kind,id,x)}));
-      const html=`<div class="info-panel"><strong>${UI.esc(item.name)} · Lv.${lv}/${S.r121Cap(kind,id)}</strong><div>EXP ${UI.fmtNum(p.xp)} · ${kind==='trump'?'Sao '+(p.star||0):'Đột phá +'+p.breakLv}</div><small>Nuốt vật phẩm cùng loại chưa trang bị. Vật phẩm bị tiêu hao vĩnh viễn; không nuốt nếu vượt cap.</small></div>`+
+      const html=`<div class="info-panel"><strong>${UI.esc(item.name)} · Lv.${lv}/${S.r121Cap(kind,id)}</strong><div>EXP ${UI.fmtNum(p.xp)} · ${kind==='trump'?'Sao '+(p.star||0):'Đột phá +'+p.breakLv}</div><small>Nuốt vật phẩm cùng loại chưa trang bị. Vật phẩm bị tiêu hao vĩnh viễn; EXP vượt mốc được giữ cho lần mở giới hạn sau.</small></div>`+
         (q?`<div class="info-panel">Đột phá: ${Math.round(q.chance*100)}% · ${UI.fmtNum(q.gold)} Bạc ${q.point?'· '+q.point+' Tinh Hoa':''} · ${q.materials.map(([k,v])=>UI.esc(S.activityName(k))+' '+S.r121Count(k)+'/'+v).join(' · ')}<button class="btn-gold" id="btn-r121-break" ${S.data.gold>=q.gold&&(!q.point||S.activityWallet('essence81')>=q.point)&&q.materials.every(([k,v])=>S.r121Count(k)>=v)?'':'disabled'}>Đột phá</button></div>`:'')+
-        list.map(x=>`<div class="h-card"><div class="hc-body">${UI.esc(x.item?.name||x.id)}<div>${x.q?'+'+x.q.gain+' EXP · Lv.'+x.q.level+' → '+x.q.next:'Không đủ điều kiện'}</div></div><button class="btn-gold btn-sm" data-r121-feed="${x.id}" ${x.q?'':'disabled'}>Nuốt</button></div>`).join('');
+        list.map(x=>`<div class="h-card"><div class="hc-body">${UI.esc(x.item?.name||x.id)}<div>${x.q?'+'+x.q.gain+' EXP · Lv.'+x.q.level+' → '+x.q.next+(x.q.overflow?' · giữ '+x.q.overflow+' EXP dư':''):'Không đủ điều kiện'}</div></div><button class="btn-gold btn-sm" data-r121-feed="${x.id}" ${x.q?'':'disabled'}>Nuốt</button></div>`).join('');
       UI.openModal('Bồi dưỡng',html);
       document.querySelectorAll('[data-r121-feed]').forEach(btn=>btn.onclick=()=>{if(!confirm('Tiêu hao vĩnh viễn vật phẩm này?'))return;if(S.r121Feed(kind,id,btn.dataset.r121Feed)){this.app.refreshHeader();kind==='trump'?this.renderTrumps():this.renderPets();this.openR121Growth(kind,id);}});
       const bb=document.querySelector('#btn-r121-break');if(bb)bb.onclick=()=>{const ok=kind==='trump'?S.r122TrumpStar(id):S.r121LingBreak(id);if(ok===null)return;this.app.refreshHeader();kind==='trump'?this.renderTrumps():this.renderPets();this.openR121Growth(kind,id);UI.toast(ok?'Đột phá thành công':'Thất bại · tăng tỷ lệ lần sau');};
@@ -405,14 +405,14 @@
         <div class="pet-stage-box">
           <canvas id="pet-live-canvas" width="320" height="196" style="width:100%;height:100%;"></canvas>
           <div style="position:absolute;top:8px;left:10px;background:rgba(16,5,4,0.84);border:1px solid #ffd875;border-radius:8px;padding:3px 9px;font-size:11.5px;font-weight:900;color:#ffe891;">
-            🐉 ${UI.esc(curSkin.name)} · Cấp ${S.data.petLv}
+            🐉 ${UI.esc(curSkin.name)} · Cấp ${S.nativePetHealMode()?S.r121PetLevel():S.data.petLv}
           </div>
         </div>
 
         <div class="info-panel">
-          <div style="font-weight:900;color:#ffe891;font-size:13px;">Tuyệt Kỹ Thần Thú: ${UI.esc(curSkin.skillName)}</div>
-          <div style="font-size:11.5px;color:#e3c89a;margin:4px 0 8px;">${UI.esc(curSkin.skillDesc)}</div>
-          ${S.combatNativeMode()?`<div class="info-panel"><strong>Chủ động Thanh Diệp (native)</strong><div>Hồi cho đồng đội bị thương theo Hồi của mục tiêu (Lua). Nộ 1.000/2.000, +1.000 mỗi hiệp (offline). Dùng chế độ native để chọn kỹ năng và bị động.</div><button id="btn-r12-pet-mode" class="btn-blue btn-sm">${S.nativePetHealMode()?'Đang dùng Thanh Diệp — đổi V4':'Dùng Thanh Diệp'}</button></div>`:''}
+          <div style="font-weight:900;color:#ffe891;font-size:13px;">Tuyệt Kỹ Thần Thú: ${UI.esc(S.nativePetHealMode()?gd.nativeCombatR9.skills[S.r121PetConfig().id].name:curSkin.skillName)}</div>
+          <div style="font-size:11.5px;color:#e3c89a;margin:4px 0 8px;">${UI.esc(S.nativePetHealMode()?gd.nativeCombatR9.skills[S.r121PetConfig().id].desc:curSkin.skillDesc)}</div>
+          ${S.combatNativeMode()?`<div class="info-panel"><strong>Chế độ kỹ năng thần thú</strong><div>Native: chọn kỹ năng đã mở theo sao và bị động. V4: đòn tấn công cũ. Nộ khí tăng theo hiệp (offline).</div><button id="btn-r12-pet-mode" class="btn-blue btn-sm">${S.nativePetHealMode()?'Đang dùng native — đổi V4':'Dùng native'}</button></div>`:''}
           <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-bottom:8px;">
             ${gd.petSkins.map(sk => `
               <button class="btn-sm ${sk.id === curSkin.id ? 'btn-gold' : 'btn-imperial'}" data-pet-skin="${sk.id}" type="button" style="flex-direction:column;padding:4px;">
@@ -421,9 +421,9 @@
               </button>
             `).join('')}
           </div>
-          ${S.combatNativeMode()?`<div class="info-panel"><strong>Thần thú native: ${S.r121PetState().star} sao · Lv.${S.r121PetLevel()}</strong><div>EXP ${S.r121PetState().xp}; tiến cấp tới 10 sao. Hùng Đảm, Độc Sát, Ẩn Độn HOLD.</div>${S.r121PetSkillIds().map(id=>`<button class="btn-blue btn-sm" data-r121-petskill="${id}" ${id>40000+S.r121PetState().star?'disabled':''}>${UI.esc(gd.nativeCombatR9.skills[id].name)}</button>`).join('')}<div>${['99011','99012','99013'].map(id=>`<button class="btn-sm btn-gold" data-r121-petfeed="${id}" ${S.r121Count(id)>0?'':'disabled'}>${S.activityName(id)} ×${S.r121Count(id)}</button>`).join('')}</div>${S.r121PetStarQuote()?`<div>${S.r121PetStarQuote().rice} Gạo · ${S.r121PetStarQuote().materials.map(([k,v])=>S.activityName(k)+' '+S.r121Count(k)+'/'+v).join(' · ')}</div><button id="btn-r121-petstar" class="btn-gold">Tăng sao</button>`:''}</div>`:''}
+          ${S.combatNativeMode()?`<div class="info-panel"><strong>Thần thú native: ${S.r121PetState().star} sao · Lv.${S.r121PetLevel()}</strong><div>EXP ${UI.fmtNum(S.r121PetState().xp)}; EXP dư được giữ khi mở cấp tiếp theo. Tiến cấp tới 10 sao. Hùng Đảm, Độc Sát, Ẩn Độn HOLD.</div>${S.r121PetSkillIds().map(id=>`<button class="btn-blue btn-sm" data-r121-petskill="${id}" ${id>40000+S.r121PetState().star?'disabled':''}>${UI.esc(gd.nativeCombatR9.skills[id].name)}</button>`).join('')}<div>${['99011','99012','99013'].map(id=>`<div>${S.activityName(id)} ×${S.r121Count(id)} ${[1,10,100].map(q=>`<button class="btn-sm btn-gold" data-r121-petfeed="${id}" data-qty="${q}" ${S.r13PetFeedQuote(id,q)?'':'disabled'}>Dùng ${S.r13PetFeedQuote(id,q)?.count||q}</button>`).join('')}</div>`).join('')}</div>${S.r121PetStarQuote()?`<div>${S.r121PetStarQuote().rice} Gạo · ${S.r121PetStarQuote().materials.map(([k,v])=>S.activityName(k)+' '+S.r121Count(k)+'/'+v).join(' · ')}</div><button id="btn-r121-petstar" class="btn-gold">Tăng sao</button>`:''}</div>`:''}
           ${S.combatNativeMode()?`<div class="info-panel"><strong>Bị động (${S.r122Slots()} ô)</strong><div>Quay offline đồng đều trong ${S.r122PassivePool().length} kỹ năng; không trùng ID. Miễn phí 1 lượt/ngày UTC, sau đó 50 KNB.</div>${Array.from({length:S.r122Slots()},(_,i)=>{const p=gd.nativeCombatR9.petPassive[S.r121PetState().passives?.[i]];return `<div class="h-card"><div class="hc-body">${i+1}. ${UI.esc(p?.name||'Trống')}<div>${UI.esc(p?.desc||'Chưa học')}</div></div><button class="btn-blue btn-sm" data-r122-passive="${i}" ${S.data.knb<S.r122PassiveCost()?'disabled':''}>${S.r122PassiveCost()? '50 KNB':'Miễn phí'}</button></div>`;}).join('')}</div>`:''}
-          <button id="btn-pet-lvup" class="btn-jade" style="width:100%;" type="button">⬆ Bồi Dưỡng Thần Thú (${UI.fmtNum(S.data.petLv * 4500)} Bạc)</button>
+          <button id="btn-pet-lvup" ${S.nativePetHealMode()?'disabled':''} class="btn-jade" style="width:100%;" type="button">⬆ Bồi Dưỡng Thần Thú (${UI.fmtNum(S.data.petLv * 4500)} Bạc)</button>
         </div>
 
         <div style="font-size:12.5px;font-weight:900;color:#ffe891;margin:8px 0 6px;">🐾 Linh Thú Hộ Vệ cho ${UI.esc(heroDef.name)} (${gd.lingshou.length} loài):</div>
@@ -457,9 +457,9 @@
       });
       body.querySelectorAll('[data-r122-passive]').forEach(btn=>btn.onclick=()=>{if(S.r122PassiveCost()&&!confirm('Làm mới mất 50 KNB?'))return;const x=S.r122Refresh(Number(btn.dataset.r122Passive));if(!x)return UI.toast('Không đủ điều kiện');this.app.refreshHeader();this.renderPets();UI.toast(x.name);});
       body.querySelectorAll('[data-r121-petskill]').forEach(b=>b.onclick=()=>{if(S.r121PetSelect(Number(b.dataset.r121Petskill)))this.renderPets();});
-      body.querySelectorAll('[data-r121-petfeed]').forEach(b=>b.onclick=()=>{if(!S.r121PetFeed(b.dataset.r121Petfeed))return UI.toast('Vượt giới hạn hoặc chưa đủ vật phẩm!');this.app.refreshHeader();this.renderPets();});
+      body.querySelectorAll('[data-r121-petfeed]').forEach(b=>b.onclick=()=>{if(!S.r121PetFeed(b.dataset.r121Petfeed,Number(b.dataset.qty)))return UI.toast('Vượt giới hạn hoặc chưa đủ vật phẩm!');this.app.refreshHeader();this.renderPets();});
       const star=body.querySelector('#btn-r121-petstar');if(star)star.onclick=()=>{if(!S.r121PetStar())return UI.toast('Thiếu nguyên liệu!');this.app.refreshHeader();this.renderPets();};
-      const petMode=body.querySelector('#btn-r12-pet-mode');if(petMode)petMode.onclick=()=>{S.data.nativePetMode=S.nativePetHealMode()?'legacy':'heal';S.save();this.renderPets();};
+      const petMode=body.querySelector('#btn-r12-pet-mode');if(petMode)petMode.onclick=()=>{S.data.nativePetMode=S.nativePetHealMode()?'legacy':'native';S.save();this.renderPets();};
       const bUp = body.querySelector('#btn-pet-lvup');
       if (bUp) bUp.onclick = () => {
         if(S.nativePetHealMode())return UI.toast('Thanh Diệp dùng Hồi mục tiêu; không tiêu hao Bạc nâng cấp V4 khi đang chọn chế độ này.');

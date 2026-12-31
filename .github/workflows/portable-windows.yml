@@ -1,4 +1,4 @@
-name: MGH R12.2 portable Windows delivery
+name: MGH R13 portable Windows delivery
 on:
   push:
     branches: [development]
@@ -28,7 +28,7 @@ jobs:
           New-Item -ItemType Directory -Force dist/MGH_R12_Portable | Out-Null
           Copy-Item game/assets,game/css,game/js,game/icons,game/index.html,game/sw.js,game/manifest.webmanifest,game/Choi_Tren_Windows.bat -Destination dist/MGH_R12_Portable -Recurse
           Copy-Item tools/portable/HUONG_DAN.txt dist/MGH_R12_Portable/HUONG_DAN.txt
-          go build -trimpath -ldflags "-s -w -X main.buildID=R122-$env:GITHUB_SHA" -o dist/MGH_R12_Portable/CHOI_GAME.exe tools/portable/main.go
+          go build -trimpath -ldflags "-s -w -X main.buildID=R13-$env:GITHUB_SHA" -o dist/MGH_R12_Portable/CHOI_GAME.exe tools/portable/main.go
           if ($LASTEXITCODE -ne 0) { exit 1 }
           Get-FileHash dist/MGH_R12_Portable/CHOI_GAME.exe -Algorithm SHA256
       - name: Actual Windows offline browser smoke
@@ -41,7 +41,7 @@ jobs:
       - name: Upload extract-and-play ZIP
         uses: actions/upload-artifact@v4
         with:
-          name: MGH_R122_Windows_Portable
+          name: MGH_R13_Windows_Portable
           path: dist/MGH_R12_Portable/
           compression-level: 0
           if-no-files-found: error

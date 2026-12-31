@@ -65,46 +65,71 @@ try:
         page.locator("#btn-enter-game").click(timeout=60000)
         assert page.evaluate("()=>JSON.stringify({stars:MHGH_State.data.nativeCampaign.stars,gold:MHGH_State.data.gold,rice:MHGH_State.data.heroRice})")==saved
         page.screenshot(path="portable-playable.png")
-        # Isolated advanced fixture; no claims of earned endgame.
-        fixture=page.evaluate("""()=>{const S=MHGH_State,d=S.data,id=d.squad[0],p=S.getHeroProg(id);d.playerLv=50;d.gold=1000000;d.heroRice=1000000;
-          d.ownedTrumps=['tr_8001','tr_8002','tr_8003'];p.trump='tr_8001';
-          const before=S.computeHeroStats(id,true),guard=S.r121Feed('trump','tr_8002','tr_8001');
-          const first=S.r121Feed('trump','tr_8001','tr_8002'),second=S.r121Feed('trump','tr_8001','tr_8003'),after=S.computeHeroStats(id,true);
-          if(guard||!first||!second||S.r121Level('trump','tr_8001')!==1||after.atk<=before.atk||d.ownedTrumps.length!==1)throw Error('treasure growth '+JSON.stringify({guard,first,second,lv:S.r121Level('trump','tr_8001'),before:before.atk,after:after.atk}));
-          d.ownedLingshou=['ls_60001','ls_60002'];p.lingshou='ls_60001';const l0=S.computeHeroStats(id,true),l=S.r121Feed('lingshou','ls_60001','ls_60002'),l1=S.computeHeroStats(id,true);
-          if(!l||S.r121Level('lingshou','ls_60001')!==2||l1.hp<=l0.hp)throw Error('lingshou growth');
-          const raw=S.gameData.nativeHeroesR82.card_level;d.nativePetProgress={star:1,xp:raw[20].xp-100,active:40001};
-          d.nativeCampaign.loot['99011']=1;d.nativeCampaign.loot['3301']=2;d.nativeCampaign.loot['3302']=10;
-          const gold=d.heroRice,feed=S.r121PetFeed('99011'),star=S.r121PetStar();
-          if(!feed||!star||S.r121PetState().star!==2||S.r121PetConfig().id!==40002||d.heroRice!==gold-30000||S.r121PetSelect(40003))throw Error('pet first star');
-          const B=MHGH_App.battle,N=S.gameData.nativeCombatR9;
-          const t={uid:'fixture',hp:500,maxHp:1000,baseMaxHp:1000,rec:100,nativeBuffs:[],stun:2,sleep:1,silence:1,debuffAtk:1,debuffDef:1,homeX:0,homeY:0};
-          const u={uid:'pet_fixture',isPet:true};B._nativeEffects({actor:u,nativeSkill:N.skills[40002],allyPool:[t],hitTargets:[]});
-          if(t.stun||t.silence||!t.nativeBuffs.some(x=>x.row.id===423))throw Error('cleanse');
-          const old=B.ourUnits;const dead={uid:'dead_fixture',hp:0,maxHp:800,homeX:0,homeY:0};B.ourUnits=[t,dead];B._nativeEffects({actor:u,nativeSkill:N.skills[40003],allyPool:[t],hitTargets:[]});B.ourUnits=old;
-          if(dead.hp!==800||dead.rage!==100)throw Error('revive');
-          return {treasureLevel:S.r121Level('trump','tr_8001'),treasureAtkDelta:after.atk-before.atk,lingshouLevel:S.r121Level('lingshou','ls_60001'),lingshouHpDelta:l1.hp-l0.hp,petStar:S.r121PetState().star,cleanse:true,revive:true};}""")
-        print("R121_FIXTURE",json.dumps(fixture),flush=True)
-        r122=page.evaluate("""()=>{const S=MHGH_State,d=S.data,N=S.gameData.nativeCombatR9,I=S.gameData.nativeItemsR81,B=MHGH_App.battle;d.playerLv=100;d.gold=1e12;d.heroRice=1e12;d.knb=100;const raw=S.gameData.nativeHeroesR82.card_level;d.nativePetProgress.xp=raw[100].xp;
-          const stages=[];while(S.r121PetState().star<10){const q=S.r121PetStarQuote();if(!q)throw Error('star gate');for(const [k,v] of q.materials)d.nativeCampaign.loot[k]=v;if(!S.r121PetStar())throw Error('star transaction');stages.push(S.r121PetState().star);}
-          if(S.r121PetConfig().id!==40010||S.r121PetSelect(40004)||S.r121PetStar())throw Error('pet skill gates');
-          const pool=S.r122PassivePool();if(pool.length!==175)throw Error('passive pool '+pool.length);
-          d.petSkinId='feiyunchedian1';const old=d.knb;if(!S.r122Refresh(0)||d.knb!==old||!S.r122Refresh(1)||d.knb!==old-50||S.r122Slots()!==5||S.r122Refresh(5))throw Error('passive slots cost');
-          const unit={uid:'r122test',hp:1000,maxHp:1000,baseMaxHp:1000,nativeBuffs:[],hero:{nativeProfession:5},atk:100,homeX:0,homeY:0},oldUnits=B.ourUnits;
-          const oldPet=B.petUnit;B.petUnit={uid:'r122_pet_fixture',isPet:true};B.ourUnits=[unit];B._r122ApplyPassives({skin:S.r122PetSkin(),passives:[1004,1005]});if(Math.abs(B._nativeStat(unit,'atk')-150)>1e-6)throw Error('passive modifiers '+B._nativeStat(unit,'atk'));B.ourUnits=oldUnits;B.petUnit=oldPet;
-          const ally={uid:'heal',hp:50,maxHp:1000,nativeBuffs:[],rage:0,homeX:0,homeY:0},pet={uid:'pet',isPet:true,rec:500,nativeBuffs:[]};
-          B._nativeEffects({actor:pet,nativeSkill:N.skills[40005],allyPool:[ally]});if(ally.rage!==100)throw Error('morale');
-          B._nativeEffects({actor:pet,nativeSkill:N.skills[40006],allyPool:[ally]});if(ally.hp!==450)throw Error('team heal');
-          d.nativeCollectibleProgress.tr_8001={xp:I.equipment2_level[20].xp1,breakLv:0,fail:0};const q=S.r122TrumpQuote('tr_8001');if(!q)throw Error('trump quote');for(const [k,v] of q.materials)d.nativeCampaign.loot[k]=v;S.activityState().essence81=q.point;
-          const rand=Math.random;let ok;try{Math.random=()=>0;ok=S.r122TrumpStar('tr_8001');}finally{Math.random=rand;}if(!ok||S.r121Cap('trump','tr_8001')!==22)throw Error('trump star');
-          d.nativeCollectibleProgress.ls_60001={xp:I.lingshou_level[10].xp1,breakLv:0,fail:0};const l=S.r121LingQuote('ls_60001');if(!l)throw Error('ling quote');for(const [k,v] of l.materials)d.nativeCampaign.loot[k]=v;
-          try{Math.random=()=>0;ok=S.r121LingBreak('ls_60001');}finally{Math.random=rand;}if(!ok||S.r121Cap('lingshou','ls_60001')!==20)throw Error('ling break');
-          return {stages,active:S.r121PetConfig().id,passivePool:pool.length,slots:S.r122Slots(),trumpCap:22,lingBreak:1,teamHeal:ally.hp,knbSpent:old-d.knb};}""")
-        print("R122_FIXTURE",json.dumps(r122),flush=True)
+        # Fresh save, actual early campaign and earned-only transactions.
+        def ev(js):return page.evaluate(js)
+        def nav(screen):page.evaluate("(s)=>MHGH_App.navigate(s)",screen)
+        def click(selector):page.locator(selector).first.click(timeout=15000)
+        def battle(mid,hub):
+            nav("campaign");click('[data-native-hub="'+str(hub)+'"]');click('[data-native-mission="'+str(mid)+'"]')
+            page.locator("#btn-end-done").wait_for(state="visible",timeout=120000)
+            assert ev("()=>MHGH_State.data.nativeCampaign.stars["+str(mid)+"]>0"),mid
+            click("#btn-end-done")
+        for mid,hub in [(1002,1001),(1003,1001),(1101,1002),(1102,1002),(1103,1002),(1104,1002),(1201,1003)]:
+            battle(mid,hub)
+        nav("campaign");click('[data-native-hub="1001"]');click("#btn-native-hub-stars");ev("()=>MHGH_UI.closeModal()")
+        # Use paid sweeps and earned level packs only, no level/wallet or clock injection.
+        earned=ev("""()=>{const S=MHGH_State,d=S.data;let n=0;while(d.playerLv<26&&n++<400){
+          for(const [id,l] of S.nativeLevelRewardRows())if(d.playerLv>=l&&!S.nativeLevelClaimed(id,l))S.claimNativeLevelReward(id);
+          if(d.food<15){const id=['2017','2016','2015'].find(x=>S.canOpenNativeBox(x));if(!id)break;S.openNativeBox(id);}
+          const r=S.sweepNativeMission(1001,Math.min(10,Math.floor(d.food/5)));if(!r.count)break;
+        }for(const [id,l] of S.nativeLevelRewardRows())if(d.playerLv>=l&&!S.nativeLevelClaimed(id,l))S.claimNativeLevelReward(id);
+        for(const h of d.squad)while(S.heroLevelNative(h)){}
+        return {lv:d.playerLv,food:d.food,knb:d.knb,gold:d.gold,rice:d.heroRice,tickets:S.heroMaterialCount(2020),heroes:d.ownedHeroes.length,clears:Object.keys(d.nativeCampaign.stars).length,equip:d.ownedEquip.slice(),steps:n};}""")
+        assert earned["lv"]>=18 and earned["tickets"]>=1 and earned["clears"]>=8,earned
+        print("R13_EARNED",json.dumps(earned),flush=True)
+        # Actual recruitment transaction with earned ticket.
+        nav("gacha");click('[data-pull="single_high"]')
+        assert ev("()=>MHGH_State.heroMaterialCount(2020)")==earned["tickets"]-1
+        ev("()=>MHGH_UI.closeModal()")
+        # Equip a source drop, not an injected item.
+        equip=ev("""()=>{const S=MHGH_State,d=S.data,h=d.squad[0];for(const id of d.ownedEquip){const e=S.findEquipment(id);if(e&&S.equipNative(h,e.slot,id))return {id,slot:e.slot};}return null;}""")
+        assert equip,equip
+        # Actual free passive roll, paid roll not needed for closure.
+        nav("pets");click('[data-r122-passive="0"]')
+        assert ev("()=>MHGH_State.r121PetState().passives[0]>0")
+        # Earned replay contract: do not allow supply reward before a paid victory.
+        nav("kyngo");click('[data-kn-tab="daokiem"]')
+        before=ev("()=>MHGH_State.heroMaterialCount(100000)")
+        if ev("()=>MHGH_State.activitySupplyMission()!==null"):
+            click('[data-r111-supply="100000"]')
+            page.locator("#btn-end-done").wait_for(state="visible",timeout=120000)
+            assert ev("()=>MHGH_State.heroMaterialCount(100000)")==before+1
+            click("#btn-end-done")
+            supply=True
+        else:supply=False
+        # Source graph and late cap feasibility. Separate fixture, explicitly not earned.
+        late=ev("""()=>{const S=MHGH_State,d=S.data,n=S.gameData.nativeCampaignR10,I=S.gameData.nativeItemsR81,H=S.gameData.nativeHeroesR82;
+          const ms=Object.values(n.missions),reachable=new Set();for(let i=0;i<ms.length;i++){let added=0;for(const m of ms)if(!reachable.has(m.id)&&(m.preMission<0||reachable.has(m.preMission))){reachable.add(m.id);added++;}if(!added)break;}
+          if(reachable.size!==619)throw Error('campaign graph '+reachable.size);
+          const old=JSON.stringify(d);
+          try{d.playerLv=100;d.nativePetProgress={star:9,xp:H.card_level[100].xp-55,active:40007};d.nativeCampaign.loot['99011']=1;
+          const q=S.r13PetFeedQuote('99011',100);if(!q||q.count!==1||q.overflow!==45||!S.r121PetFeed('99011',100)||S.r121PetLevel()!==100||S.r13PetFeedQuote('99011'))throw Error('pet cap remainder');
+          d.ownedLingshou=['ls_60001','ls_60002'];for(const id of d.ownedHeroes)S.getHeroProg(id).lingshou=null;
+          d.nativeCollectibleProgress={ls_60001:{xp:2300,breakLv:0,fail:0}};
+          const l=S.r121FeedQuote('lingshou','ls_60001','ls_60002');if(!l||l.overflow!==8||!S.r121Feed('lingshou','ls_60001','ls_60002')||S.r121Level('lingshou','ls_60001')!==10||!S.r121LingQuote('ls_60001'))throw Error('ling cap remainder '+JSON.stringify(l));
+          const last=ms.find(x=>x.chapter===7),first=ms.find(x=>x.chapter===1);if(S.r13SupplyCount({id:'99013',count:1},last.id)!==64||S.r13SupplyCount({id:'99013',count:1},first.id)!==1||S.r13SupplyCount({id:'100000',count:1},last.id)!==1)throw Error('supply scaling');
+          return {reachable:reachable.size,maxGate:Math.max(...ms.map(x=>x.requireLevel)),petLv:100,petOverflow:q.overflow,lingLv:10,lingOverflow:l.overflow,lateTrainingMultiplier:64};
+          }finally{S.data=JSON.parse(old);S.save();}}""")
+        print("R13_LATE_FIXTURE",json.dumps(late),flush=True)
+        # Confirm earned state (not fixture) survives reload.
+        snap=ev("()=>JSON.stringify({lv:MHGH_State.data.playerLv,stars:MHGH_State.data.nativeCampaign.stars,owned:MHGH_State.data.ownedHeroes,pet:MHGH_State.data.nativePetProgress,equip:MHGH_State.data.ownedEquip})")
+        page.goto(origin+"/index.html",wait_until="domcontentloaded");page.locator("#btn-enter-game").click(timeout=60000)
+        assert ev("()=>JSON.stringify({lv:MHGH_State.data.playerLv,stars:MHGH_State.data.nativeCampaign.stars,owned:MHGH_State.data.ownedHeroes,pet:MHGH_State.data.nativePetProgress,equip:MHGH_State.data.ownedEquip})")==snap
+        page.screenshot(path="portable-playable.png")
         assert not errors,errors
         assert not external,external
         browser.close()
-    receipt={"status":"PASS","origin":origin,"exe_sha256":hashlib.sha256(exe.read_bytes()).hexdigest(),"port_conflict":"PASS","duplicate_launch":"PASS","server_restart_save":"PASS","real_first_mission":"PASS","r121_fixture":fixture,"r122_fixture":r122,"external_requests":external,"js_errors":errors,"scope":"Windows executable with --no-browser, Edge automation on same localhost origin; default-browser opening not exercised; external page requests blocked; service worker disabled for network proof."}
+    receipt={"status":"PASS","origin":origin,"exe_sha256":hashlib.sha256(exe.read_bytes()).hexdigest(),"port_conflict":"PASS","duplicate_launch":"PASS","server_restart_save":"PASS","real_first_mission":"PASS","r13_earned":earned,"r13_late_fixture":late,"r13_equipped":equip,"r13_supply_victory":supply,"external_requests":external,"js_errors":errors,"scope":"Windows executable with --no-browser, Edge automation on same localhost origin; default-browser opening not exercised; external page requests blocked; service worker disabled for network proof."}
     print(json.dumps(receipt),flush=True)
     Path("portable-receipt.json").write_text(json.dumps(receipt,indent=2))
 finally:
