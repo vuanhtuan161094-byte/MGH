@@ -1,0 +1,29 @@
+name: R14.1 hero detail art competition
+on:
+  push:
+    branches: [development]
+    paths: ['tools/r141_visual_competition.py','.github/workflows/r141-visual.yml','game/js/ui/heroes-screens.js','game/css/screens.css']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: |
+          git diff --exit-code 1b8cd5a50ca00a06ef13fcade35a7e965aedeaec HEAD -- game/assets game/js/core game/js/engine game/js/main.js game/js/ui/world-screens.js game/js/ui/gear-inventory.js game/index.html
+          node --check game/js/ui/heroes-screens.js
+          python -m pip install playwright pillow
+          python -m playwright install --with-deps chromium
+      - run: python tools/r141_visual_competition.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: MGH_R141_Hero_Detail_Competition
+          path: r141-evidence/
+          if-no-files-found: error

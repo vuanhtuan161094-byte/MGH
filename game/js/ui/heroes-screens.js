@@ -118,6 +118,87 @@
     },
 
     // 2. CHI TIẾT TƯỚNG (GIANT PORTRAIT DEFAULT + 30FPS ANIM TOGGLE)
+
+    // R14.1 owner selection pilot: view-only, no Save fields or gameplay consumers.
+    applyR141HeroPilot(body,def,prog,st,owned,role,tr,ls,nq,ns){
+      const mode=new URLSearchParams(location.search).get('hero-ui');
+      if(!['a1','a2'].includes(mode))return;
+      const S=global.MHGH_State,UI=global.MHGH_UI,gd=this.app.gameData;
+      const exact=n=>Number.isFinite(n)?n.toLocaleString('vi-VN',{maximumFractionDigits:8}):'—';
+      const percent=(n,m=100)=>exact(n*m)+'%';
+      const el=(tag,cls,html='')=>{const e=document.createElement(tag);e.className=cls;e.innerHTML=html;return e;};
+      const stage=body.querySelector('.hero-det-stage'),stats=body.querySelector('.stat-grid-4');
+      const panels=[...body.children].filter(e=>e.classList.contains('info-panel'));
+      const skill=panels[0],bond=panels[1],actions=body.lastElementChild;
+      const gear=stage.querySelector('.hero-det-col.left'),extras=stage.querySelector('.hero-det-col.right');
+      body.className='screen-scroll r141-hero r141-'+mode;
+      const title=document.getElementById('hero-detail-title');title.textContent=def.name;
+      const left=el('div','r141-art-column'),right=el('div','r141-info-column');
+      const card=S.heroCard(def.id),awake=S.awakeningState(def.id);
+      const seal=el('div','r141-identity',`<div class="r141-kicker">VÕ HIỆP · ${UI.esc(UI.ELEM_LABEL[def.elem]||def.elem)}</div><h2>${UI.esc(def.name)}</h2><div class="r141-meta"><span>Cấp ${prog.lv}</span><span>${prog.stars} sao</span><span>Đột phá +${prog.breakLv}</span><span>Tư chất ${def.talent}</span></div>`);
+      const talent=stage.querySelector('.det-talent-badge');talent.textContent=def.rarity+' · '+prog.stars+' sao';
+      const toggle=stage.querySelector('#btn-toggle-live');toggle.textContent=this.detailLiveAnim?'Xem tranh gốc':'Xem chuyển động';
+      // Preserve every existing slot/navigation button, only change its presentation.
+      gear.className='r141-gear-grid';
+      gear.querySelectorAll('button').forEach(b=>{
+        const slot=b.dataset.jumpEquip,e=S.findEquipment(prog.equip?.[slot]);
+        const label=b.querySelector('.ds-lbl').textContent;
+        const name=e?.name||'Chưa trang bị';
+        b.title=label+' — '+name+(e?' · +'+S.nativeLevel(e.id):'');
+        b.setAttribute('aria-label',b.title);
+        const col=e?.color||0;b.dataset.rarity=String(col);
+        b.append(el('span','r141-item-name',UI.esc(name)));
+      });
+      extras.className='r141-extra-grid';
+      extras.querySelectorAll('button').forEach(b=>{
+        const item=b.dataset.navDet==='trumps'?tr:b.dataset.navDet==='pets'?ls:null;
+        const label=b.querySelector('.ds-lbl').textContent;b.title=label+(item?' — '+item.name:'');b.setAttribute('aria-label',b.title);
+        if(item)b.append(el('span','r141-item-name',UI.esc(item.name)));
+      });
+      const equipPanel=el('section','r141-panel r141-loadout','<h3>Trang bị <span>'+Object.values(prog.equip||{}).filter(Boolean).length+'/'+S.equipmentSlots().length+'</span></h3>');
+      equipPanel.append(gear);
+      const inspect=el('details','r141-inspect','<summary>Chi tiết trang bị và ngọc</summary>');
+      const eqRows=S.equipmentSlots().map(slot=>{
+        const e=S.findEquipment(prog.equip?.[slot]),gem=gd.gems.find(x=>x.id===prog.eqGems?.[slot]);
+        return '<div><strong>'+UI.esc(({helm:'Mũ',weapon:'Kiếm',armor:'Áo',belt:'Đai',shoe:'Giày'})[slot]||slot)+'</strong><span>'+UI.esc(e?e.name+' +'+S.nativeLevel(e.id)+' · '+exact(S.nativeValue(e)):'Chưa trang bị')+(gem?' · '+UI.esc(gem.name):'')+'</span></div>';
+      });
+      inspect.append(el('div','r141-inspect-rows',eqRows.join('')));equipPanel.append(inspect);
+      const extraPanel=el('section','r141-panel r141-companions','<h3>Bảo vật & phát triển</h3>');extraPanel.append(extras);
+      const statRows=[['Sinh lực',exact(st.hp),'hp'],['Công kích',exact(st.atk),'atk'],['Phòng thủ',exact(st.def),'def'],['Lực chiến',exact(st.power),'power']];
+      stats.className='r141-primary-stats';
+      stats.innerHTML=statRows.map(([k,v,id])=>`<div data-stat="${id}" class="r141-stat"><span>${k}</span><strong>${v}</strong></div>`).join('');
+      const detailRows=[['Hồi phục',exact(st.rec),'rec'],['Tốc độ',exact(st.spd),'spd'],['Bạo kích',percent(st.crit,1),'crit'],['Bạo thương bổ sung',percent(st.critDmg),'critDmg'],['Chuẩn',percent(st.hit),'hit'],['Né',percent(st.dodge),'dodge'],['Bền',percent(st.anti),'anti'],['Sát thương tuyệt đối',exact(st.abs),'abs'],['Giảm sát thương',percent(st.reduce),'reduce'],['Tăng sát thương',percent(st.damageAdd),'damageAdd']];
+      const attrs=el('section','r141-panel r141-attributes','<h3>Thuộc tính chiến đấu</h3>');
+      attrs.append(stats,el('div','r141-stat-details',detailRows.map(([k,v,id])=>`<div data-stat="${id}"><span>${k}</span><strong>${v}</strong></div>`).join('')));
+      attrs.append(el('p','r141-note','Giá trị engine trước hiệu ứng trong trận; xác suất thực tế còn phụ thuộc đối thủ.'));
+      skill.className='r141-panel r141-skill';
+      const nativeSkill=S.nativeSkill(def.id,true);
+      skill.innerHTML=`<h3>Tuyệt kỹ <span>Cấp ${prog.skillLv}/${S.heroNativeMode()?6:5}</span></h3><div class="r141-skill-name">${UI.esc(nativeSkill?.name||def.skillName)}</div><p>${UI.esc(nativeSkill?.desc||def.skillDesc)}</p><p class="r141-note">Đội trưởng · ${UI.esc(def.leaderSkill||'+15% Công toàn đội')}</p>`;
+      bond.className='r141-panel r141-bonds';
+      const bc=bond.querySelector('.bond-chips');const bh=bond.firstElementChild;bh.textContent=bh.textContent.replace('🔗 ','');bh.className='r141-bond-title';bh.removeAttribute('style');
+      if(bc)bc.querySelectorAll('[title]').forEach(x=>{x.tabIndex=0;const tip=el('span','r141-bond-tip',UI.esc(x.title));x.append(tip);});
+      actions.className='r141-panel r141-actions';actions.removeAttribute('style');
+      actions.prepend(el('h3','','Phát triển võ hiệp'));
+      const ap=actions.querySelector('.info-panel');
+      if(ap){ap.className='r141-awake-summary';ap.removeAttribute('style');
+        const aw=ap.querySelector('#btn-native-awake');
+        ap.innerHTML=`<div class="r141-awake-head"><strong>Thức tỉnh</strong><span>${awake.completed}/9 bậc</span></div><div class="r141-awake-meter" aria-label="${awake.completed} trên 9 bậc">${Array.from({length:9},(_,j)=>'<i class="'+(j<awake.completed?'done':'')+'"></i>').join('')}</div><p>Gạo: <strong>${exact(S.data.heroRice)}</strong></p>${ns?'<p>'+UI.esc(S.heroMaterialsText(ns.materials))+'</p>':''}`;
+        if(aw){aw.textContent='Xem 9 bậc thức tỉnh';ap.append(aw);}
+      }
+      const labelMap={'btn-hero-lvup':'Tăng cấp','btn-hero-starup':'Tăng sao','btn-hero-deploy':squadLabel()};
+      function squadLabel(){return S.data.squad.includes(def.id)?'Đang xuất chiến':'Đưa vào đội hình';}
+      actions.querySelectorAll('button').forEach(b=>{
+        if(b.id==='btn-native-awake')return;
+        if(b.id==='btn-hero-lvup'&&S.heroNativeMode()){b.textContent='Tăng cấp';b.append(el('small','',nq?exact(nq.cost)+' Gạo':'Đạt trần / HOLD'));b.disabled=!nq||S.data.heroRice<nq.cost;}
+        else if(b.id==='btn-hero-starup'&&S.heroNativeMode()){b.textContent='Tăng sao';b.append(el('small','',ns?'Cấp '+ns.minLevel+' · '+exact(ns.rice)+' Gạo':'Đạt trần / HOLD'));b.disabled=!ns||S.data.playerLv<ns.minLevel||S.data.heroRice<ns.rice||!S.heroCanPay(ns.materials);}
+        else if(labelMap[b.id])b.textContent=labelMap[b.id];
+        else b.textContent=b.textContent.replace(/^[^\p{L}\p{N}]+/u,'');
+      });
+      const money=el('div','r141-wallet',`<span>Bạc <strong>${exact(S.data.gold)}</strong></span><span>KNB <strong>${exact(S.data.knb)}</strong></span><span>Gạo <strong>${exact(S.data.heroRice)}</strong></span>`);
+      left.append(seal,stage,equipPanel,extraPanel);right.append(money,attrs,actions,skill,bond);
+      body.replaceChildren(left,right);
+    },
+
     renderHeroDetail(heroId) {
       this.stopDetailAnim();
       if (heroId) this.selectedHeroId = heroId;
@@ -238,6 +319,7 @@
         </div>
       `;
 
+      this.applyR141HeroPilot(body,def,prog,st,owned,role,tr,ls,nq,ns);
       const tog = body.querySelector('#btn-toggle-live');
       if (tog) tog.onclick = () => {
         this.detailLiveAnim = !this.detailLiveAnim;
@@ -327,6 +409,7 @@
         const rows=Object.values(n.card_awaken_star).sort((a,b)=>a.id-b.id),names={1:'HP',2:'Công',3:'Thủ',4:'Hồi',6:'Tốc',7:'Bạo',8:'Bạo thương',16:'HP gốc',17:'Công gốc',18:'Thủ gốc',19:'Hồi gốc',20:'Tốc gốc',21:'Chuẩn',22:'Né',23:'Bền',24:'Sát thương tuyệt đối',25:'Giảm sát thương',28:'Tăng sát thương'};
         const fmt=(code,val)=>[16,17,18,19,20].includes(code)?Math.round(val*10000)/100+'%':[7,21,22,23].includes(code)?val/10+'%':[8,25,28].includes(code)?val+'%':val;
         UI.openModal('Thức tỉnh — '+def.name,`<div class="info-panel">Mở ở cấp ${n.settings.CardAwakenRequireLevel}, trên ${n.settings.CardAwakenRequireCardStarLevel} sao. Hoàn thành ${v.completed}/9 bậc. EXP tăng cố định theo bảng; xác suất đột phá dùng thông số hiển thị native (offline).</div>`+rows.map(r=>`<div class="h-card"><div class="hc-body"><strong>${r.id}. ${UI.esc(r.stars)} ${r.id<=v.completed?'✓':''}</strong><div>${r.id===v.stage?v.xp:r.id<=v.completed?r.xpMax:0}/${r.xpMax} EXP</div><div>${(n.card_awaken[c?.cid]?.star||[]).filter(a=>a[0]===r.id).map(a=>UI.esc((names[a[1]]||'ID '+a[1])+' +'+fmt(a[1],a[2]))).join(' · ')}</div></div></div>`).join('')+(q?`<div class="info-panel">${UI.esc(S.heroMaterialsText(q.materials))}<div>Bạc ${UI.fmtNum(q.gold)} · Gạo ${UI.fmtNum(q.rice)} · ${q.advance?'Đột phá '+Math.round(q.chance*100)+'%':'+'+q.xp+' EXP'}</div><button id="btn-r12-awake" class="btn-gold" ${S.data.gold>=q.gold&&S.data.heroRice>=q.rice&&S.heroCanPay(q.materials)?'':'disabled'}>${q.advance?'Đột phá':'Tích lũy'}</button></div>`:'<div class="info-panel">Chưa đủ điều kiện, hoàn tất hoặc hiệu ứng HOLD.</div>'));
+        if(body.classList.contains('r141-hero'))document.querySelector('#modal-backdrop .modal-card')?.classList.add('r141-awake-modal',body.classList.contains('r141-a2')?'r141-awake-paper':'r141-awake-lacquer');
         const btn=document.querySelector('#btn-r12-awake');if(btn)btn.onclick=()=>{const result=S.awakenNative(def.id);if(!result)return UI.toast('Không đủ nguyên liệu hoặc điều kiện!');this.app.refreshHeader();this.renderHeroDetail(def.id);const next=document.querySelector('#btn-native-awake');if(next)next.click();UI.toast(result.success?'Thức tỉnh tiến triển':'Đột phá thất bại, tăng tỷ lệ lần sau');};
       };
 
