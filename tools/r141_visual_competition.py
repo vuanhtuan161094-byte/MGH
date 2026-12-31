@@ -5,7 +5,7 @@ from functools import partial
 from http.server import ThreadingHTTPServer,SimpleHTTPRequestHandler
 from playwright.sync_api import sync_playwright
 from PIL import Image,ImageDraw
-ROOT=Path(__file__).resolve().parents[1]/"game";OUT=Path("r141-evidence");OUT.mkdir(exist_ok=True)
+ROOT=Path(__file__).resolve().parents[1]/"game";OUT=Path("r142-evidence");OUT.mkdir(exist_ok=True)
 class Handler(SimpleHTTPRequestHandler):
     def log_message(self,*a):pass
 server=ThreadingHTTPServer(("127.0.0.1",8765),partial(Handler,directory=str(ROOT)))
@@ -13,10 +13,10 @@ threading.Thread(target=server.serve_forever,daemon=True).start()
 URL="http://127.0.0.1:8765/";results=[];errors=[];blocked=[]
 def emit(path):
     b64=base64.b64encode(path.read_bytes()).decode()
-    for i in range(0,len(b64),3000):print("R141_IMAGE "+path.name+" "+str(i//3000)+" "+b64[i:i+3000],flush=True)
+    for i in range(0,len(b64),3000):print("R142_IMAGE "+path.name+" "+str(i//3000)+" "+b64[i:i+3000],flush=True)
 with sync_playwright() as p:
     browser=p.chromium.launch(args=["--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader"])
-    for mode in ["a1","a2"]:
+    for mode in ["a2","a3"]:
         for advanced in [False,True]:
             ctx=browser.new_context(viewport={"width":1280,"height":720},service_workers="block")
             def route(r):
@@ -56,7 +56,13 @@ with sync_playwright() as p:
                 page.screenshot(path=str(OUT/(stem+".png")))
                 met=page.evaluate("""()=>{const body=document.querySelector('#hero-detail-body'),s=MHGH_State.computeHeroStats(MHGH_State.data.squad[0],true),exact=n=>n.toLocaleString('vi-VN',{maximumFractionDigits:8});const vals=Object.fromEntries([...body.querySelectorAll('[data-stat]')].map(e=>[e.dataset.stat,e.querySelector('strong').textContent]));return {shell:document.querySelector('#app-shell').clientWidth,slots:body.querySelectorAll('[data-jump-equip]').length,stats:vals,exact:vals.hp===exact(s.hp)&&vals.atk===exact(s.atk)&&vals.def===exact(s.def)&&vals.power===exact(s.power),scroll:[body.clientHeight,body.scrollHeight],missing:[...body.querySelectorAll('img')].filter(e=>e.complete&&!e.naturalWidth).map(e=>e.src),overflow:body.scrollWidth>body.clientWidth+2}}""")
                 assert met["slots"]==5 and met["exact"] and not met["missing"] and not met["overflow"],met
-                if w==1280:assert met["shell"]==(430 if mode=="a1" else 1180),met
+                if w==1280:assert met["shell"]==1180,met
+                if mode=="a3":
+                    assert len(met["stats"])==14,met
+                    page.locator('[data-tab="skill"]').click();assert page.locator(".r141-skill").is_visible()
+                    page.locator('[data-tab="bonds"]').click();assert page.locator(".r141-bonds").is_visible()
+                    page.locator('[data-tab="growth"]').click();assert page.locator(".r141-actions").is_visible()
+                    page.evaluate("()=>document.querySelector('#hero-detail-body').scrollTop=0")
                 if advanced:
                     page.locator("#btn-native-awake").scroll_into_view_if_needed();page.screenshot(path=str(OUT/(stem+"_development.png")))
                     page.locator("#btn-native-awake").click();page.locator(".r141-awake-modal").wait_for()
@@ -66,7 +72,7 @@ with sync_playwright() as p:
                     page.locator(".r141-inspect summary").click();page.screenshot(path=str(OUT/(stem+"_equipment_inspect.png")))
                     page.locator(".r141-inspect summary").click()
                 assert page.evaluate("()=>JSON.stringify(MHGH_State.data)")==before,"visual pilot mutated Save"
-                results.append({"name":stem,**met});print("R141_METRIC "+json.dumps(results[-1],ensure_ascii=False),flush=True)
+                results.append({"name":stem,**met});print("R142_METRIC "+json.dumps(results[-1],ensure_ascii=False),flush=True)
             page.locator("#btn-toggle-live").click();page.locator("#hero-det-canvas").wait_for();page.wait_for_timeout(500)
             page.screenshot(path=str(OUT/(label+"_animation.png")))
             page.locator("#btn-toggle-live").click();page.locator(".hero-det-portrait").wait_for()
@@ -80,16 +86,14 @@ server.shutdown()
 # Compare real captures side by side; retain full individual PNGs.
 for width in [1280,430]:
     for state in ["fresh","advanced"]:
-        pics=[Image.open(OUT/(m+"_"+state+"_"+str(width)+".png")).convert("RGB") for m in ["a1","a2"]]
-        if width==1280:
-            pics[0]=pics[0].crop((425,0,855,720))
+        pics=[Image.open(OUT/(m+"_"+state+"_"+str(width)+".png")).convert("RGB") for m in ["a2","a3"]]
         W=sum(x.width for x in pics)+12;H=max(x.height for x in pics)+32
         sheet=Image.new("RGB",(W,H),(25,22,21));d=ImageDraw.Draw(sheet);x=0
-        for label,im in zip(["A1 | Lacquer","A2 | Paper folio"],pics):
+        for label,im in zip(["A2 | Paper folio","A3 | Imperial Jade"],pics):
             d.text((x+8,7),label,fill="white");sheet.paste(im,(x,28));x+=im.width+12
         sheet.thumbnail((1500,900))
         path=OUT/("compare_"+state+"_"+str(width)+".jpg");sheet.save(path,quality=82,optimize=True);emit(path)
 receipt={"results":results,"page_errors":errors,"blocked_external":blocked,"scope":"R13 isolated visual fixtures only, no Save or production gameplay mutation"}
 (OUT/"receipt.json").write_text(json.dumps(receipt,ensure_ascii=False,indent=2),encoding="utf8")
-print("R141_RECEIPT "+json.dumps({"cases":len(results),"errors":errors,"blocked":blocked}),flush=True)
+print("R142_RECEIPT "+json.dumps({"cases":len(results),"errors":errors,"blocked":blocked}),flush=True)
 assert len(results)==8 and not errors and not blocked

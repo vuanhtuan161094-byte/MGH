@@ -122,7 +122,7 @@
     // R14.1 owner selection pilot: view-only, no Save fields or gameplay consumers.
     applyR141HeroPilot(body,def,prog,st,owned,role,tr,ls,nq,ns){
       const mode=new URLSearchParams(location.search).get('hero-ui');
-      if(!['a1','a2'].includes(mode))return;
+      if(!['a1','a2','a3'].includes(mode))return;
       const S=global.MHGH_State,UI=global.MHGH_UI,gd=this.app.gameData;
       const exact=n=>Number.isFinite(n)?n.toLocaleString('vi-VN',{maximumFractionDigits:8}):'—';
       const percent=(n,m=100)=>exact(n*m)+'%';
@@ -197,6 +197,39 @@
       const money=el('div','r141-wallet',`<span>Bạc <strong>${exact(S.data.gold)}</strong></span><span>KNB <strong>${exact(S.data.knb)}</strong></span><span>Gạo <strong>${exact(S.data.heroRice)}</strong></span>`);
       left.append(seal,stage,equipPanel,extraPanel);right.append(money,attrs,actions,skill,bond);
       body.replaceChildren(left,right);
+      if(mode==='a3'){
+        title.textContent='Hồ sơ võ hiệp';
+        // One character title; original quality stage and art retained.
+        talent.textContent=def.rarity;
+        const tabbar=el('div','r142-tabbar');tabbar.setAttribute('role','tablist');tabbar.setAttribute('aria-label','Hồ sơ võ hiệp');
+        const content=el('div','r142-tab-content');
+        const tabPanels=[['growth','Phát triển','mgmt_tangcap',actions],['skill','Tuyệt kỹ','mgmt_kynang',skill],['bonds','Duyên phận','team_fate_btn',bond]];
+        const select=key=>{
+          for(const [k,, ,panel] of tabPanels){panel.hidden=k!==key;panel.setAttribute('role','tabpanel');}
+          tabbar.querySelectorAll('button').forEach(b=>{const active=b.dataset.tab===key;b.setAttribute('aria-selected',String(active));b.classList.toggle('selected',active);});
+          this.r142HeroTab=key;
+        };
+        for(const [key,label,icon,panel] of tabPanels){
+          const button=el('button','r142-tab',`<img src="./assets/orig_ui/${icon}.webp" alt=""><span>${label}</span>`);
+          button.type='button';button.dataset.tab=key;button.setAttribute('role','tab');button.onclick=()=>select(key);
+          tabbar.append(button);content.append(panel);
+        }
+        // Remove duplicated shortcuts only: retain the original wired growth controls.
+        extras.querySelectorAll('[data-nav-det="train"],[data-nav-det="break"]').forEach(b=>b.remove());
+        extraPanel.querySelector('h3').textContent='Bảo vật · Linh thú';
+        const aw=actions.querySelector('.r141-awake-summary');
+        if(aw){aw.querySelectorAll('p').forEach(e=>{if(e.textContent.startsWith('Gạo:'))e.remove();});}
+        // Keep exact account resources in one visible ledger; CSS hides duplicate global currency chips only here.
+        money.innerHTML=`<span><img src="./assets/orig_ui/header_coin.webp" alt=""> Bạc <strong>${exact(S.data.gold)}</strong></span><span><img src="./assets/orig_ui/ico_knb.webp" alt=""> KNB <strong>${exact(S.data.knb)}</strong></span><span>Gạo <strong>${exact(S.data.heroRice)}</strong></span>`;
+        const leader=skill.querySelector('.r141-note');
+        if(leader&&S.combatNativeMode()){
+          const row=S.nativeLeader();
+          leader.textContent=row?'Đội trưởng hiện tại · '+(row.name||'Hiệu ứng đang áp dụng theo đội hình'):'Chưa có hiệu ứng đội trưởng native được xác nhận';
+        }
+        right.replaceChildren(attrs,tabbar,content);
+        body.prepend(money);
+        select(['growth','skill','bonds'].includes(this.r142HeroTab)?this.r142HeroTab:'growth');
+      }
     },
 
     renderHeroDetail(heroId) {
@@ -402,7 +435,7 @@
         UI.toast(`Chiêu mộ thành công ${def.name}!`);
       };
 
-      if(S.campaignNativeMode()&&np){const price=gd.nativeHeroesR82.materials[np.piece]?.buySoulNum;if(price>0){const btn=document.createElement("button");btn.className="btn-blue btn-sm";btn.type="button";btn.id="btn-r11-piece-exchange";btn.textContent="Đổi 1 mảnh · "+price+" Hồn";body.appendChild(btn);btn.onclick=()=>{if(!S.heroPieceExchange(def.id))return UI.toast("Không đủ Hồn!");this.app.refreshHeader();this.renderHeroDetail(def.id);};}}
+      if(S.campaignNativeMode()&&np){const price=gd.nativeHeroesR82.materials[np.piece]?.buySoulNum;if(price>0){const btn=document.createElement("button");btn.className="btn-blue btn-sm";btn.type="button";btn.id="btn-r11-piece-exchange";btn.textContent="Đổi 1 mảnh · "+price+" Hồn";(body.classList.contains("r141-a3")?body.querySelector(".r141-actions"):body).appendChild(btn);btn.onclick=()=>{if(!S.heroPieceExchange(def.id))return UI.toast("Không đủ Hồn!");this.app.refreshHeader();this.renderHeroDetail(def.id);};}}
       const awake=body.querySelector('#btn-native-awake');
       if(awake)awake.onclick=()=>{
         const n=gd.nativeHeroesR82,c=S.heroCard(def.id),v=S.awakeningState(def.id),q=S.awakeningQuote(def.id);

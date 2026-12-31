@@ -1,4 +1,4 @@
-name: R14.1 hero detail art competition
+name: R14.2 Imperial Jade master comparison
 on:
   push:
     branches: [development]
@@ -24,6 +24,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: MGH_R141_Hero_Detail_Competition
-          path: r141-evidence/
+          name: MGH_R142_Imperial_Jade_Master
+          path: r142-evidence/
           if-no-files-found: error
