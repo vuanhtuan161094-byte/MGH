@@ -154,13 +154,14 @@
       const gd = this.app.gameData;
       const waveCnt = (st.waves && st.waves.length) || 1;
       const nativeHub = gd.nativeReferenceR7 && gd.nativeReferenceR7.hubs[String(st.id)];
+      const heroRoute=global.MHGH_State.heroNativeMode()?gd.nativeHeroesR82.routes[st.id]:null;
       const html = `
         <div class="info-panel" style="display:flex;align-items:center;gap:10px;">
           <img src="./${st.bossIcon}" style="width:58px;height:58px;border-radius:10px;border:1.5px solid #ffd875;object-fit:cover;" alt="">
           <div>
             <div style="font-size:15px;font-weight:900;color:#ffe891;">Ải ${UI.esc(st.num)} — ${UI.esc(nativeHub ? nativeHub.name : st.name)}</div>
             <div style="font-size:11.5px;color:#ff8a80;">Lực Chiến Đề Xuất: ${UI.fmtNum(st.power)} · ${waveCnt} Đợt Chiến Đấu</div>
-            <div style="font-size:11px;color:#69f0ae;margin-top:3px;">Thưởng: +${UI.fmtNum(st.rewardGold)} Bạc · +${st.rewardKnb} KNB · +${st.rewardExp} EXP</div>
+            <div style="font-size:11px;color:#69f0ae;margin-top:3px;">Thưởng: +${UI.fmtNum(st.rewardGold)} Bạc · +${st.rewardKnb} KNB · +${heroRoute?heroRoute.rewards[31]||0:st.rewardExp} EXP${heroRoute?' · +'+UI.fmtNum(heroRoute.rewards[11]||0)+' Gạo':''}</div>
           </div>
         </div>
         <div style="display:flex;gap:8px;">
@@ -319,6 +320,8 @@
       const body = document.getElementById('arena-body');
       if (!body) return;
       const rank = S.data.arenaRank || 288;
+      const nativeFloor=S.heroNativeMode()?S.data.nativeLunjianFloor:0;
+      const nativeRow=nativeFloor&&gd.nativeHeroesR82.map_lunjian[nativeFloor];
       const rivals = [
         { name: 'Độc Cô Kiếm Khách', rank: Math.max(1, rank - 35), mult: 0.95, seed: 11 },
         { name: 'Minh Giáo Giáo Chủ', rank: Math.max(1, rank - 18), mult: 1.05, seed: 29 },
@@ -330,6 +333,7 @@
           <div style="font-size:15px;font-weight:900;color:#ffe891;">⚔ Hoa Sơn Luận Kiếm — Hạng #${rank}</div>
           <div style="font-size:11.5px;color:#69f0ae;margin-top:3px;">Thắng trận: ${S.data.arenaWins} · Thưởng thăng hạng +800 KNB &amp; +80 Hồn Tướng</div>
         </div>
+        ${S.heroNativeMode()?`<div class="info-panel"><strong>Luận Kiếm — 15 lượt (offline)</strong><div>${nativeRow?'Lượt '+nativeFloor+' · '+Object.entries(nativeRow.rewards).map(([id,v])=>v.value+' '+(id==='1'?'Bạc':gd.nativeHeroesR82.materials[id]?.name||id)).join(' · '):'Đã hoàn thành toàn bộ lượt'}</div><small>Thưởng & hệ số đối thủ từ native; đội hình AI V4, không reset khi chưa có quy tắc nguồn.</small><button id="btn-native-lunjian" class="btn-gold btn-sm" ${nativeRow?'':'disabled'}>Khiêu chiến lượt ${nativeFloor}</button></div>`:''}
         ${rivals.map((rv, idx) => {
           const cap = gd.heroes[rv.seed % gd.heroes.length];
           return `
@@ -345,6 +349,17 @@
         }).join('')}
       `;
 
+      const lunjian=body.querySelector('#btn-native-lunjian');
+      if(lunjian&&nativeRow)lunjian.onclick=()=>{
+        if(!S.canAccess('arena')||S.data.nativeLunjianFloor!==nativeFloor)return;
+        const rv=rivals[(nativeFloor-1)%rivals.length],team=[];
+        for(let k=0;k<5;k++){
+          const hero=gd.heroes[(rv.seed+k*9)%gd.heroes.length];
+          const e=this._resolveEnemyDef(hero.id,rv.mult,k===0);
+          e.atk=Math.round(e.atk*nativeRow.AtkFactor);e.hp=Math.round(e.hp*nativeRow.HPFactor);team.push(e);
+        }
+        this.startBattleWithConfig({mode:'lunjian',stage:{num:'Lượt '+nativeFloor,name:'Luận Kiếm offline',nativeFloor},bgKey:'huashan',waves:[team]});
+      };
       body.querySelectorAll('[data-arena-i]').forEach(b => {
         b.onclick = () => {
           const rv = rivals[Number(b.dataset.arenaI)];
@@ -666,6 +681,7 @@
         S.save();
         this.app.refreshHeader();
       }
+      if(cfg.mode==='lunjian'&&(!S.heroNativeMode()||!S.canAccess('arena')||cfg.stage?.nativeFloor!==S.data.nativeLunjianFloor||!S.gameData.nativeHeroesR82.map_lunjian[cfg.stage.nativeFloor])){global.MHGH_UI.toast('Lượt đã hoàn thành hoặc chưa mở!');return false;}
       this.r8Settled = false;
       this.lastBattleConfig = cfg;
       const scr = document.getElementById('scr-battle');
@@ -809,7 +825,20 @@
       if (res.mode !== 'sandbox' && this.r8Settled) return;
       if (res.mode !== 'sandbox') this.r8Settled = true;
       let bonusText = '';
-      if (res.victory && res.mode !== 'sandbox') {
+      if(res.victory&&res.mode==='lunjian'&&S.heroNativeMode()){
+        const floor=st.nativeFloor,row=S.gameData.nativeHeroesR82.map_lunjian[floor];
+        if(row&&S.data.nativeLunjianFloor===floor){
+          S.data.stats.battlesWon=(S.data.stats.battlesWon||0)+1;
+          const names=[];
+          for(const [k,v] of Object.entries(row.rewards)){
+            if(k==='1')S.data.gold+=v.value;
+            else if(S.gameData.nativeHeroesR82.materials[k])S.addHeroMaterial(k,v.value);
+            else continue;
+            names.push('+'+UI.fmtNum(v.value)+' '+(k==='1'?'Bạc':S.gameData.nativeHeroesR82.materials[k].name));
+          }
+          S.data.nativeLunjianFloor++;bonusText=names.join(' · ');S.save();this.app.refreshHeader();
+        }
+      }else if (res.victory && res.mode !== 'sandbox' && res.mode!=='lunjian') {
         S.data.stats.battlesWon = (S.data.stats.battlesWon || 0) + 1;
         const gainGold = (st.rewardGold || 10000) + (res.lootGold || 0);
         const gainKnb = st.rewardKnb || 100;

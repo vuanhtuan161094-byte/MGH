@@ -218,6 +218,7 @@
       if(!d.heroMaterials)d.heroMaterials={};
       if(!Number.isFinite(d.heroRice))d.heroRice=0;
       if(!d.heroRewardClaimed)d.heroRewardClaimed={};
+      if(!Number.isInteger(d.nativeLunjianFloor))d.nativeLunjianFloor=1;
       if(d.heroProgressVersion!==1){
         const threshold=n.user_level[d.playerLv]?.xp||0;
         d.heroLegacyExp={level:d.playerLv,exp:d.playerExp};
@@ -289,7 +290,11 @@
       if(!q||this.data.ownedHeroes.includes(id)||this.heroMaterialCount(q.piece)<q.count)return false;
       this.heroPay({[q.piece]:q.count});
       this.data.ownedHeroes.push(id);const p=makeHeroProg(id,false);p.stars=1;this.data.heroes[id]=p;
-      this.initHeroProgress(id);this.save();return true;
+      this.initHeroProgress(id);
+      // Anchor newly assembled low-star cards at the matching four-star Web
+      // baseline rather than granting full V4 stats to a one-star card.
+      if(this.heroChain(id)?.cards[4])p.nativeAnchorStar=4;
+      this.save();return true;
     },
     heroSkillQuote(id) {
       if(!this.heroNativeMode()||!this.data.ownedHeroes.includes(id))return null;
