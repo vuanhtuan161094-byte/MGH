@@ -1,0 +1,78 @@
+name: MGH R5.2 import pinned baseline
+on:
+  push:
+    branches: [development]
+    paths: ['.github/workflows/r52-import.yml']
+permissions:
+  contents: read
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    outputs:
+      imported: ${{ steps.import.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: development
+      - name: Import exact verified tree without executing upstream code
+        id: import
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test ! -e game
+          git fetch --no-tags --depth=1 https://github.com/lvtrung1992-cell/mong-huyen-giang-ho.git 572f5938ee99b45c1d239b077daf757cf1fbe3b4
+          test "$(git rev-parse FETCH_HEAD)" = "572f5938ee99b45c1d239b077daf757cf1fbe3b4"
+          test "$(git rev-parse FETCH_HEAD^{tree})" = "973acf19ab796a0c191fb3de139d698c86452d35"
+          test "$(git ls-tree -r FETCH_HEAD | wc -l)" -eq 1951
+          git read-tree --prefix=game/ FETCH_HEAD
+          sed -i '/^\/game\/$/d' .gitignore
+          git add .gitignore
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Import owner-authorized pinned V4.0 Web baseline"
+          test "$(git rev-parse HEAD:game)" = "973acf19ab796a0c191fb3de139d698c86452d35"
+          git push origin HEAD:refs/heads/development
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+  smoke:
+    needs: import
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.import.outputs.imported }}
+          persist-credentials: false
+      - name: Verify imported tree and scripts
+        run: |
+          test "$(git rev-parse HEAD:game)" = "973acf19ab796a0c191fb3de139d698c86452d35"
+          test "$(git ls-tree -r HEAD:game | wc -l)" -eq 1951
+          find game/js -name '*.js' -print0 | xargs -0 -r -n1 node --check
+      - name: Install browser tooling
+        run: |
+          python3 -m pip install playwright
+          python3 -m playwright install --with-deps chromium
+      - name: Offline HTTP login smoke
+        working-directory: game
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 >/tmp/mgh-http.log 2>&1 &
+          python3 - <<'PY'
+          from playwright.sync_api import sync_playwright
+          from time import sleep
+          sleep(2)
+          with sync_playwright() as p:
+              b = p.chromium.launch(args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'])
+              c = b.new_context(viewport={'width':375,'height':812})
+              c.route('**/*',lambda r:r.continue_() if r.request.url.startswith('http://127.0.0.1:8765/') else r.abort())
+              page=c.new_page()
+              errors=[]
+              page.on('pageerror',lambda e:errors.append(str(e)))
+              page.goto('http://127.0.0.1:8765/',wait_until='domcontentloaded')
+              page.locator('#btn-enter-game').wait_for(state='visible',timeout=60000)
+              page.locator('#btn-enter-game').click(timeout=10000)
+              page.wait_for_timeout(2000)
+              assert not errors, errors
+              print('LOCAL_HTTP_LOGIN_SMOKE_PASS')
+              b.close()
+          PY
