@@ -310,6 +310,17 @@
     },
 
     // 2. BẢO VẬT (32 REAL ITEM_EQUIPMENT2)
+    openR121Growth(kind,id){
+      const S=global.MHGH_State,UI=global.MHGH_UI,item=S.r121Item(kind,id);if(!item)return;
+      const p=S.r121Progress(id),lv=S.r121Level(kind,id),q=kind==='lingshou'?S.r121LingQuote(id):null;
+      const list=S.r121Owned(kind).filter(x=>x!==id).map(x=>({id:x,item:S.r121Item(kind,x),q:S.r121FeedQuote(kind,id,x)}));
+      const html=`<div class="info-panel"><strong>${UI.esc(item.name)} · Lv.${lv}/${S.r121Cap(kind,id)}</strong><div>EXP ${UI.fmtNum(p.xp)} · Đột phá +${p.breakLv}</div><small>Nuốt vật phẩm cùng loại chưa trang bị. Vật phẩm bị tiêu hao vĩnh viễn; không nuốt nếu vượt cap.</small></div>`+
+        (q?`<div class="info-panel">Đột phá: ${Math.round(q.chance*100)}% · ${UI.fmtNum(q.gold)} Bạc · ${q.materials.map(([k,v])=>UI.esc(S.activityName(k))+' '+S.r121Count(k)+'/'+v).join(' · ')}<button class="btn-gold" id="btn-r121-break" ${S.data.gold>=q.gold&&q.materials.every(([k,v])=>S.r121Count(k)>=v)?'':'disabled'}>Đột phá</button></div>`:'')+
+        list.map(x=>`<div class="h-card"><div class="hc-body">${UI.esc(x.item?.name||x.id)}<div>${x.q?'+'+x.q.gain+' EXP · Lv.'+x.q.level+' → '+x.q.next:'Không đủ điều kiện'}</div></div><button class="btn-gold btn-sm" data-r121-feed="${x.id}" ${x.q?'':'disabled'}>Nuốt</button></div>`).join('');
+      UI.openModal('Bồi dưỡng',html);
+      document.querySelectorAll('[data-r121-feed]').forEach(btn=>btn.onclick=()=>{if(!confirm('Tiêu hao vĩnh viễn vật phẩm này?'))return;if(S.r121Feed(kind,id,btn.dataset.r121Feed)){this.app.refreshHeader();kind==='trump'?this.renderTrumps():this.renderPets();this.openR121Growth(kind,id);}});
+      const bb=document.querySelector('#btn-r121-break');if(bb)bb.onclick=()=>{const ok=S.r121LingBreak(id);if(ok===null)return;this.app.refreshHeader();this.renderPets();this.openR121Growth(kind,id);UI.toast(ok?'Đột phá thành công':'Thất bại · tăng tỷ lệ lần sau');};
+    },
     renderTrumps() {
       const S = global.MHGH_State;
       const gd = this.app.gameData;
@@ -341,7 +352,7 @@
               <img class="hc-ico" src="./${t.icon}" alt="">
               <div class="hc-body">
                 <div class="hc-title">${UI.esc(t.name)} <span style="font-size:10px;color:#ffab40;">[${t.rarity}]</span></div>
-                <div class="hc-desc">HP +${UI.fmtNum(t.hp)} · Công +${UI.fmtNum(t.atk)} · Thủ +${UI.fmtNum(t.def)}<br>${UI.esc(t.desc)}</div>
+                <div class="hc-desc">HP +${UI.fmtNum(t.hp)} · Công +${UI.fmtNum(t.atk)} · Thủ +${UI.fmtNum(t.def)}<br>${UI.esc(t.desc)}${owned&&S.combatNativeMode()?`<br>Lv.${S.r121Level("trump",t.id)} · EXP ${S.r121Progress(t.id).xp}<button class="btn-blue btn-sm" data-r121-trump="${t.id}">Bồi dưỡng</button>`:""}</div>
               </div>
               <button class="btn-sm ${equipped ? 'btn-jade' : (owned ? 'btn-gold' : 'btn-imperial')}" data-act-trump="${t.id}" type="button">
                 ${equipped?'Đang Đeo':owned?'Trang Bị':S.campaignNativeMode()&&q?'Ghép '+S.lootCount(q.piece)+'/'+q.count+' mảnh':t.legacyDirect||!S.campaignNativeMode()?'Đúc (200 KNB)':'HOLD'}
@@ -351,6 +362,7 @@
         }).join('')}
       `;
 
+      body.querySelectorAll('[data-r121-trump]').forEach(b=>b.onclick=()=>this.openR121Growth('trump',b.dataset.r121Trump));
       body.querySelectorAll('[data-trp-h]').forEach(b => {
         b.onclick = () => { this.selectedHeroId = b.dataset.trpH; this.renderTrumps(); };
       });
@@ -421,7 +433,7 @@
               <img class="hc-ico" src="./${ls.icon}" alt="">
               <div class="hc-body">
                 <div class="hc-title">${UI.esc(ls.name)} <span style="font-size:10px;color:#ce93d8;">[${ls.rarity}]</span></div>
-                <div class="hc-desc">HP +${UI.fmtNum(ls.hp)} · Công +${UI.fmtNum(ls.atk)} · Thủ +${UI.fmtNum(ls.def)}</div>
+                <div class="hc-desc">HP +${UI.fmtNum(ls.hp)} · Công +${UI.fmtNum(ls.atk)} · Thủ +${UI.fmtNum(ls.def)}${owned&&S.combatNativeMode()?`<br>Lv.${S.r121Level("lingshou",ls.id)} · +${S.r121Progress(ls.id).breakLv}<button class="btn-blue btn-sm" data-r121-ling="${ls.id}">Bồi dưỡng</button>`:""}</div>
               </div>
               <button class="btn-sm ${equipped ? 'btn-jade' : (owned ? 'btn-gold' : 'btn-imperial')}" data-act-ls="${ls.id}" type="button">
                 ${equipped?'Đang Mang':owned?'Trang Bị':S.campaignNativeMode()&&q?'Ghép '+S.lootCount(q.piece)+'/'+q.count+' mảnh':ls.legacyDirect||!S.campaignNativeMode()?'Thuần (200 KNB)':'HOLD'}
@@ -455,6 +467,7 @@
         this.renderPets();
         UI.toast(`${curSkin.name} đạt Cấp ${S.data.petLv}!`);
       };
+      body.querySelectorAll('[data-r121-ling]').forEach(b=>b.onclick=()=>this.openR121Growth('lingshou',b.dataset.r121Ling));
       body.querySelectorAll('[data-act-ls]').forEach(b => {
         b.onclick = () => {
           const id = b.dataset.actLs;

@@ -294,6 +294,7 @@
     activityDay(now=Date.now()){return new Date(now).toISOString().slice(0,10);},
     activityName(id){
       const k=String(id),n=this.gameData.nativeItemsR81,h=this.gameData.nativeHeroesR82;
+      if(this.r121MaterialNames()[k])return this.r121MaterialNames()[k];
       const item=this.nativeLevelRewardItem(k)||n?.equipment.find(x=>String(x.rawId)===k)||n?.trumps.find(x=>String(x.rawId)===k)||n?.lingshou.find(x=>String(x.rawId)===k)||n?.magic.find(x=>String(x.rawId)===k);
       if(item?.name)return item.name;
       if(n?.equipment2_piece[k])return 'Mảnh '+(n.trumps.find(x=>x.rawId===n.equipment2_piece[k].equipment2Id)?.name||k);
@@ -382,7 +383,8 @@
       for(const [id,source] of [['3408','Sự kiện'],['3411','Sự kiện'],['3420','Cấm Địa Bang Hội']])if(n.pets.some(x=>String(x.pieceId)===id&&this.gameData.petSkins.some(sk=>sk.id===x.resID2)&&this.gameData.roles[x.resID2]?.actions?.standby))result.push({id,lv:30,count:5,source});
       for(const [id,row] of Object.entries(n.equipment2_piece))if(!n.equipment2_shop[id]&&!n.equipment2_shop[row.equipment2Id]&&row.requireNum>0&&n.trumps.some(x=>x.rawId===row.equipment2Id))result.push({id,lv:18,count:1,source:'Bảo vật — bổ sung offline'});
       for(const [id,row] of Object.entries(n.lingshou_piece))if(!n.lingshou_shop[id]&&!n.lingshou_shop[row.lingshouId]&&row.requireNum>0&&n.lingshou.some(x=>x.rawId===row.lingshouId))result.push({id,lv:30,count:1,source:'Linh thú — bổ sung offline'});
-      return result.filter(r=>h.materials[r.id]||n.equipment2_piece[r.id]||n.lingshou_piece[r.id]||n.pets.some(p=>String(p.pieceId)===r.id));
+      for(const id of Object.keys(this.r121MaterialNames()))if(!result.some(x=>x.id===id))result.push({id,lv:id.startsWith('68')?30:21,count:id==='99013'?1:id==='3301'?10:5,source:id.startsWith('68')?'Sự kiện — tiếp tế offline':'Cấm Địa Bang Hội — tiếp tế offline'});
+      return result.filter(r=>this.r121MaterialNames()[r.id]||h.materials[r.id]||n.equipment2_piece[r.id]||n.lingshou_piece[r.id]||n.pets.some(p=>String(p.pieceId)===r.id));
     },
     activitySupplyMission(){
       if(!this.campaignNativeMode())return null;
@@ -591,7 +593,7 @@
       const gd=this.gameData,p=this.getHeroProg(id),out=[];
       const tr=gd.trumps.find(x=>x.id===p.trump),ls=gd.lingshou.find(x=>x.id===p.lingshou);
       // R11 already adds flat codes. Use only the remaining known codes here.
-      for(const row of [...(tr?.nativeRaw?.baseEffectID||[]),...(ls?.nativeRaw?.baseEffect||[])])if(![1,2,3,4,6].includes(row[0]))out.push([row[0],row[1]]);
+      for(const row of [...this.r121Rows('trump',p.trump),...this.r121Rows('lingshou',p.lingshou)])if(![1,2,3,4,6].includes(row[0]))out.push([row[0],row[1]]);
       for(const slot of this.equipmentSlots()){
         const eq=this.findEquipment(p.equip?.[slot]),gem=gd.gems.find(x=>x.id===p.eqGems?.[slot]);
         if(eq&&gem&&!([1,2,3,4,6].includes(gem.raw.effectType)))out.push([gem.raw.effectType,gem.raw.effectValue]);
@@ -604,10 +606,70 @@
         for(const owner of this.data.squad){
           const key=this.getHeroProg(owner).lingshou;if(!key||seen.has(key)||!this.data.ownedLingshou.includes(key))continue;seen.add(key);
           const animal=gd.lingshou.find(x=>x.id===key);
-          for(const row of animal?.nativeRaw?.formationEffect||[])if(row[0]===pos)out.push([row[1],row[2]]);
+          for(const row of animal?.nativeRaw?.formationEffect||[])if(row[0]===pos)out.push([row[1],row[2]+(row[3]||0)*this.r121Progress(key).breakLv]);
         }
       }
       return out;
+    },
+    r121Item(kind,id){
+      if(!this.combatNativeMode()||!['trump','lingshou'].includes(kind))return null;
+      return this.gameData.nativeItemsR81[kind==='trump'?'trumps':'lingshou'].find(x=>x.id===id)||null;
+    },
+    r121Owned(kind){return this.data[kind==='trump'?'ownedTrumps':'ownedLingshou']||[];},
+    r121Progress(id){return this.data.nativeCollectibleProgress?.[id]||{xp:0,breakLv:0,fail:0};},
+    r121Cap(kind,id){
+      const p=this.r121Progress(id),n=this.gameData.nativeItemsR81;
+      return kind==='trump'?20:(n.lingshou_upgrade[p.breakLv+1]?.requireLevel||100);
+    },
+    r121Level(kind,id,xp=null){
+      const item=this.r121Item(kind,id);if(!item)return 0;
+      const table=this.gameData.nativeItemsR81[kind==='trump'?'equipment2_level':'lingshou_level'];
+      const v=xp??this.r121Progress(id).xp;let lv=0;
+      while(lv<this.r121Cap(kind,id)&&Number.isFinite(table[lv+1]?.['xp'+item.color])&&v>=table[lv+1]['xp'+item.color])lv++;
+      return lv;
+    },
+    r121Rows(kind,id){
+      const item=this.r121Item(kind,id);if(!item)return [];
+      const lv=this.r121Level(kind,id);
+      return (kind==='trump'?item.raw.baseEffectID:item.raw.baseEffect).map(([code,base,grow])=>[code,base+(grow||0)*lv]);
+    },
+    r121FeedQuote(kind,id,fodder){
+      const target=this.r121Item(kind,id),feed=this.r121Item(kind,fodder),owned=this.r121Owned(kind);
+      if(!target||!feed||id===fodder||!owned.includes(id)||!owned.includes(fodder)||this.data.ownedHeroes.some(h=>this.getHeroProg(h)[kind]===fodder))return null;
+      const fp=this.r121Progress(fodder);if(fp.breakLv)return null;
+      const rows=kind==='trump'?target.raw.baseEffectID:target.raw.baseEffect;
+      if(!rows.some(x=>this.r12AttributeCodes().includes(x[0])&&x[2]>0))return null;
+      const p=this.r121Progress(id),lv=this.r121Level(kind,id),cap=this.r121Cap(kind,id);
+      const table=this.gameData.nativeItemsR81[kind==='trump'?'equipment2_level':'lingshou_level'];
+      const gain=feed.raw.swallowExp+fp.xp;
+      if(lv>=cap||!Number.isFinite(table[lv+1]?.['xp'+target.color])||!Number.isFinite(gain)||gain<=0||p.xp+gain>(table[cap]?.['xp'+target.color]??Infinity))return null;
+      return {gain,level:lv,next:this.r121Level(kind,id,p.xp+gain)};
+    },
+    r121Feed(kind,id,fodder){
+      const q=this.r121FeedQuote(kind,id,fodder);if(!q)return false;
+      const d=this.data,bag=kind==='trump'?'ownedTrumps':'ownedLingshou';
+      d.nativeCollectibleProgress=d.nativeCollectibleProgress||{};
+      d.nativeCollectibleProgress[id]={...this.r121Progress(id),xp:this.r121Progress(id).xp+q.gain};
+      d[bag]=d[bag].filter(x=>x!==fodder);delete d.nativeCollectibleProgress[fodder];this.save();return true;
+    },
+    r121MaterialNames(){return {'3301':'Đá Nữ Oa','3302':'Dị Linh','3303':'Yêu Linh','99011':'Thú Noãn','99012':'Thú Hồn','99013':'Thú Linh','68001':'Lục Cốt','68002':'Lam Cốt','68003':'Tử Cốt','68004':'Hoàng Cốt','68005':'Xích Cốt'};},
+    r121Count(id){return this.lootCount(id)+(this.data.nativeMaterials?.[id]||0)+(this.data.heroMaterials?.[id]||0);},
+    r121Consume(id,count){
+      if(!Number.isInteger(count)||count<=0||this.r121Count(id)<count)return false;
+      let left=count;for(const bag of [this.data.nativeCampaign.loot,this.data.nativeMaterials,this.data.heroMaterials]){const take=Math.min(bag[id]||0,left);if(take)bag[id]-=take;left-=take;}return left===0;
+    },
+    r121LingQuote(id){
+      const item=this.r121Item('lingshou',id),p=this.r121Progress(id),row=this.gameData.nativeItemsR81.lingshou_upgrade[p.breakLv+1],recipe=item&&this.nativeCollectibleQuote('lingshou',id);
+      if(!item||!this.r121Owned('lingshou').includes(id)||!row||!recipe||this.r121Level('lingshou',id)<row.requireLevel||!item.raw.formationEffect.some(x=>this.r12AttributeCodes().includes(x[1])&&x[3]>0))return null;
+      const materials=row['materials'+item.color]?.map(([k,v])=>[String(k===-1?recipe.piece:k),v]);
+      const gold=row.silver.find(x=>x[0]===item.color)?.[1],chance=Math.min(1,row.baseChance[item.color].value+p.fail*row.addChance[item.color].value);
+      return materials&&Number.isFinite(gold)?{materials,gold,chance}:null;
+    },
+    r121LingBreak(id){
+      const q=this.r121LingQuote(id),d=this.data;if(!q||d.gold<q.gold||q.materials.some(([k,v])=>this.r121Count(k)<v))return null;
+      for(const [k,v] of q.materials)this.r121Consume(k,v);d.gold-=q.gold;
+      const p={...this.r121Progress(id)},success=Math.random()<q.chance;if(success){p.breakLv++;p.fail=0;}else p.fail++;
+      d.nativeCollectibleProgress=d.nativeCollectibleProgress||{};d.nativeCollectibleProgress[id]=p;this.save();return success;
     },
     nativePetHealMode(){return this.combatNativeMode()&&this.data.nativePetMode==='heal';},
     nativeSkill(id,ultimate=true,desiredLevel=null) {
@@ -1126,20 +1188,18 @@
       // Bảo Vật (Trump)
       const tr = p.trump && (gd.trumps || []).find(t => t.id === p.trump);
       if (tr) {
-        hp += tr.hp || 0;
-        atk += tr.atk || 0;
-        df += tr.def || 0;
-        if(this.nativeMode()){spd+=tr.spd||0;rec+=tr.rec||0;}
+        const v=this.combatNativeMode()?this.nativeFlat(this.r121Rows('trump',tr.id)):tr;
+        hp+=v.hp||0;atk+=v.atk||0;df+=v.def||0;
+        if(this.nativeMode()){spd+=v.spd||0;rec+=v.rec||0;}
       }
 
       // Linh Thú
       const ls = p.lingshou && (gd.lingshou || []).find(l => l.id === p.lingshou);
       if (ls) {
         const specMult = (ls.specialHeroes && ls.specialHeroes.includes(heroId)) ? 1.25 : 1.0;
-        hp += Math.round((ls.hp || 0) * specMult);
-        atk += Math.round((ls.atk || 0) * specMult);
-        df += Math.round((ls.def || 0) * specMult);
-        if(this.nativeMode()){spd+=ls.spd||0;rec+=ls.rec||0;}
+        const v=this.combatNativeMode()?this.nativeFlat(this.r121Rows('lingshou',ls.id)):ls;
+        hp+=Math.round((v.hp||0)*specMult);atk+=Math.round((v.atk||0)*specMult);df+=Math.round((v.def||0)*specMult);
+        if(this.nativeMode()){spd+=v.spd||0;rec+=v.rec||0;}
       }
 
       // Active Duyên Phận Bonds & Leader Skill when in squad
