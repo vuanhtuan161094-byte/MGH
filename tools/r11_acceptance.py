@@ -102,7 +102,7 @@ with sync_playwright() as p:
         return d
     test("isolated_collectible_exact_piece_consumers",collectibles)
     def late_reward():
-        d=ev("""()=>{const S=MHGH_State,d=S.data;d.playerLv=90;const before=d.heroRice,a=S.lootCount(4300),g=d.nativeGemCounts.gem_10016||0;const r=S.claimNativeLevelReward(21),repeat=S.claimNativeLevelReward(21);return {rice:d.heroRice-before,phach:S.lootCount(4300)-a,gem:(d.nativeGemCounts.gem_10016||0)-g,ok:!!r,repeat:repeat===null};}""")
+        d=ev("""()=>{const S=MHGH_State,d=S.data;d.playerLv=90;const before=d.heroRice,a=S.heroMaterialCount(4300),g=d.nativeGemCounts.gem_10016||0;const r=S.claimNativeLevelReward(21),repeat=S.claimNativeLevelReward(21);return {rice:d.heroRice-before,phach:S.heroMaterialCount(4300)-a,gem:(d.nativeGemCounts.gem_10016||0)-g,ok:!!r,repeat:repeat===null};}""")
         assert d=={"rice":2000000,"phach":10,"gem":1,"ok":True,"repeat":True},d
         return d
     test("isolated_level90_native_reward_and_ownership",late_reward)
