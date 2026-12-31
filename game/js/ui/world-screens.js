@@ -153,11 +153,12 @@
       const UI = global.MHGH_UI;
       const gd = this.app.gameData;
       const waveCnt = (st.waves && st.waves.length) || 1;
+      const nativeHub = gd.nativeReferenceR7 && gd.nativeReferenceR7.hubs[String(st.id)];
       const html = `
         <div class="info-panel" style="display:flex;align-items:center;gap:10px;">
           <img src="./${st.bossIcon}" style="width:58px;height:58px;border-radius:10px;border:1.5px solid #ffd875;object-fit:cover;" alt="">
           <div>
-            <div style="font-size:15px;font-weight:900;color:#ffe891;">Ải ${UI.esc(st.num)} — ${UI.esc(st.name)}</div>
+            <div style="font-size:15px;font-weight:900;color:#ffe891;">Ải ${UI.esc(st.num)} — ${UI.esc(nativeHub ? nativeHub.name : st.name)}</div>
             <div style="font-size:11.5px;color:#ff8a80;">Lực Chiến Đề Xuất: ${UI.fmtNum(st.power)} · ${waveCnt} Đợt Chiến Đấu</div>
             <div style="font-size:11px;color:#69f0ae;margin-top:3px;">Thưởng: +${UI.fmtNum(st.rewardGold)} Bạc · +${st.rewardKnb} KNB · +${st.rewardExp} EXP</div>
           </div>
