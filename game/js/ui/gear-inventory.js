@@ -602,7 +602,7 @@
               S.data.gold += 50000;
               S.data.trainDan += 15;
               S.data.breakStone += 8;
-              const pool=S.nativeMode()?gd.gems.filter(g=>[10001,10002,10003,10004,10101,10102,10103,10104,10201,10202,10203,10204].includes(g.rawId)):gd.gems;
+              const pool=S.nativeMode()?gd.gems.filter(g=>g.rawId>=10001&&g.rawId<=10012):gd.gems;
               const g = pool[Math.floor(Math.random() * pool.length)];
               if(g&&S.nativeMode())S.addNativeGem(g.id);else if (g && !S.data.gemBag.includes(g.id)) S.data.gemBag.push(g.id);
               S.save();
@@ -617,13 +617,13 @@
       } else {
         cells = gd.gems.filter(g => S.data.gemBag.includes(g.id)).map(g => ({
           key: g.id, name: g.name, icon: g.icon, cnt: S.nativeMode()?(S.data.nativeGemCounts[g.id]||0):1,
-          desc: `Khảm vào trang bị: HP +${g.hp} · Công +${g.atk} · Thủ +${g.def}`,
+          desc: S.nativeMode()?g.description:`Khảm vào trang bị: HP +${g.hp} · Công +${g.atk} · Thủ +${g.def}`,
           act: () => { this.eqTab = 'gem'; this.app.navigate('equip'); },
           actLbl: 'Khảm Vào Trang Bị',
         }));
       }
 
-      if(S.nativeMode()&&this.bagTab==='items')for(const [k,v] of Object.entries(S.data.nativeMaterials))if(v>0){const m=gd.nativeItemsR81.materials[k];if(m)cells.push({key:'native_mat_'+k,name:m.name,cnt:v,icon:'assets/items/shop/3008.webp',desc:m.sourceHint,act:()=>this.app.navigate('equip'),actLbl:'Tới thăng bậc'});}
+      if(S.nativeMode()&&this.bagTab==='items')for(const [k,v] of Object.entries(S.data.nativeMaterials))if(v>0){const m=gd.nativeItemsR81.materials[k];if(m)cells.push({key:'native_mat_'+k,name:m.name,cnt:v,icon:['3008','3010'].includes(k)?'assets/items/shop/'+k+'.webp':null,desc:m.sourceHint,act:()=>this.app.navigate('equip'),actLbl:'Tới thăng bậc'});}
       const cur = cells.find(c => c.key === this.selectedBagKey) || cells[0];
       if (cur) this.selectedBagKey = cur.key;
 
@@ -631,7 +631,7 @@
         <div class="bag-grid-5" style="margin-bottom:10px;">
           ${cells.map(c => `
             <button class="bag-cell ${cur && cur.key === c.key ? 'selected' : ''}" data-bag-pick="${c.key}" type="button">
-              <img src="./${c.icon}" alt="${UI.esc(c.name)}">
+              ${c.icon?`<img src="./${c.icon}" alt="${UI.esc(c.name)}">`:`<span style="font-size:10px">${UI.esc(c.name)}</span>`}
               <span class="bc-cnt">${UI.fmtNum(c.cnt)}</span>
             </button>
           `).join('')}
