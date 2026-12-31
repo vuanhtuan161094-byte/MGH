@@ -281,8 +281,8 @@
         { img: 'pve_banner_loidai.webp', title: 'Võ Đài Thử Chiêu (Sandbox)', sub: 'Nộ 100% vô hạn — Thử tuyệt kỹ & VFX WebGL mọi tướng!', act: () => this.app.startSandboxForHero(S.data.squad[0]) },
       ];
       body.innerHTML = items.map((it, i) => `
-        <button class="pve-banner-btn" data-pve-i="${i}" type="button" style="background-image:url('./assets/orig_ui/${it.img}')">
-          <div style="text-align:left;">
+        <button class="pve-banner-btn r151-pve-entry" data-pve-i="${i}" type="button"><img class="r151-pve-art" src="./assets/orig_ui/${it.img}" alt="">
+          <div class="r151-pve-info" style="text-align:left;">
             <div style="font-size:15px;font-weight:900;color:#ffe891;text-shadow:0 2px 4px #000;">${it.title}</div>
             <div style="font-size:11px;color:#fff3d6;text-shadow:0 1px 2px #000;">${it.sub}</div>
           </div>
@@ -437,13 +437,13 @@
       if (!body) return;
 
       body.innerHTML = `
-        <div class="info-panel" style="display:flex;justify-content:space-between;align-items:center;">
+        <div class="info-panel r151-recruit-wallet" style="display:flex;justify-content:space-between;align-items:center;">
           <span>${S.heroNativeMode()?"Ngân Bài "+S.heroMaterialCount(2019)+" · Kim Bài "+S.heroMaterialCount(2020)+" · ":""}📜 Phiếu chiêu mộ (V4): <strong style="color:#69f0ae;">${S.data.summonTicket}</strong></span>
-          <span>💎 KNB: <strong style="color:#ffe891;">${UI.fmtNum(S.data.knb)}</strong></span>
+          <span>💎 KNB: <strong style="color:#ffe891;">${S.data.knb.toLocaleString('vi-VN')}</strong></span>
           <span>👥 ${S.data.ownedHeroes.length}/${gd.heroes.length}</span>
         </div>
 
-        <div class="gacha-doors">
+        <div class="r151-recruit-hall"><div class="gacha-doors">
           <div class="gacha-door-card">
             <img class="gd-door" src="./assets/orig_ui/gacha_door_common.webp" alt="Chiêu Mộ Thường">
             <div style="font-size:11px;font-weight:900;color:#ffe891;">Bách Lý Tầm Hiệp</div>
@@ -462,7 +462,7 @@
             <div class="gd-cost">2.480 KNB (×10)</div>
             <button class="gd-btn" data-pull="ten" type="button"><img src="./assets/orig_ui/gacha_btn_ten.webp" alt="Rút 10 Lần"></button>
           </div>
-        </div>
+        </div></div>
       `;
 
       body.querySelectorAll('[data-pull]').forEach(b => {

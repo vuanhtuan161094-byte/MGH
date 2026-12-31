@@ -628,7 +628,7 @@
       };
 
       body.innerHTML = `
-        <div style="display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;">
+        <div class="r151-train-roster" style="display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;">
           ${S.data.squad.map(id => {
             const h = S.getHeroDef(id);
             return `<button class="equip-hero-btn ${id === def.id ? 'active' : ''}" data-tr-hero="${id}" type="button">
@@ -637,7 +637,7 @@
           }).join('')}
         </div>
 
-        <div class="info-panel" style="display:flex;align-items:center;gap:10px;">
+        <div class="r151-train-hero info-panel">
           <img src="./${role && role.p1 ? role.p1 : ''}" style="height:112px;width:90px;object-fit:contain;" alt="${UI.esc(def.name)}">
           <div style="flex:1;">
             <div style="font-size:15px;font-weight:900;color:#ffe891;">${UI.esc(def.name)} (Lv.${prog.lv})</div>
@@ -646,14 +646,14 @@
           </div>
         </div>
 
-        <div class="info-panel">
+        <div class="info-panel r151-train-stats"><h3>Tu luyện nội lực</h3>
           ${bar('hp', 'HP', prog.train.hp)}
           ${bar('atk', 'Công', prog.train.atk)}
           ${bar('def', 'Thủ', prog.train.def)}
           ${bar('rec', 'Hồi', prog.train.rec)}
         </div>
 
-        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;">
+        <div class="r151-train-actions">
           <button class="btn-jade" data-do-train="1" type="button">Bồi Dưỡng ×1<br><small style="font-weight:700;">1 Đan</small></button>
           <button class="btn-imperial" data-do-train="10" type="button">Cao Cấp ×10<br><small style="font-weight:700;">10 Đan</small></button>
           <button class="btn-gold" data-do-train="50" type="button">Cực Hạn ×50<br><small style="font-weight:700;">50 Đan</small></button>

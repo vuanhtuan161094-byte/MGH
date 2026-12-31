@@ -68,13 +68,13 @@
       const recipe=item&&n.upgrades[item.rawId],next=recipe&&S.findEquipment('ne_'+recipe.upgradeId);
       const heroList=S.data.squad.map(id=>`<button class="equip-hero-btn ${id===hero?'active':''}" data-eq-h="${id}"><img src="./${gd.roles[id]?.p3||''}" alt=""><span>${UI.esc(S.getHeroDef(id).name)}</span></button>`).join('');
       const slotList=slots.map(k=>{const e=S.findEquipment(p.equip[k]);return `<button class="eq-slot-btn ${k===slot?'active':''}" data-eq-sl="${k}"><img src="./${e?e.icon:'assets/orig_ui/'+fallback[k]+'.webp'}" alt=""><small>${labels[k]}${e?' +'+S.nativeLevel(e.id):''}</small></button>`;}).join('');
-      const title=item?`<div style="display:flex;align-items:center;gap:6px"><img style="width:46px;height:46px" src="./${item.icon}" alt=""><div><strong>${UI.esc(item.name)}</strong><div>${effects[item.effectType]} +${S.nativeValue(item).toLocaleString('vi-VN')} · +${lv}</div></div></div>`:`<strong>Chưa có ${labels[slot]}</strong>`;
+      const title=`<section class="r151-eq-showcase"><div class="r151-eq-art"><img src="./${item?item.icon:'assets/orig_ui/'+fallback[slot]+'.webp'}" alt=""></div><div class="r151-eq-ident"><small>${UI.esc(S.getHeroDef(hero).name)} · ${labels[slot]}</small><h2>${UI.esc(item?item.name:'Chưa có '+labels[slot])}</h2>${item?`<div class="r151-eq-value"><span>${effects[item.effectType]}</span><strong>+${S.nativeValue(item).toLocaleString('vi-VN')}</strong></div><div>Cường hóa +${lv} / ${S.levelCap('strengthLimit')}</div>`:'<p>Chọn trang bị đã sở hữu ở bên dưới.</p>'}</div></section>`;
       let detail='';
       if(this.eqTab==='str'){
-        detail=title+(item?`<p>Phí cường hóa: ${(S.nativeCost(item)||0).toLocaleString('vi-VN')} Bạc · Giới hạn +${S.levelCap('strengthLimit')}</p><div style="display:flex;gap:4px"><button id="btn-eq-up1" class="btn-gold btn-sm">+1</button><button id="btn-eq-up5" class="btn-imperial btn-sm">+5</button></div>`:'')+
+        detail=title+(item?`<p>Phí cường hóa: ${(S.nativeCost(item)||0).toLocaleString('vi-VN')} Bạc · Giới hạn +${S.levelCap('strengthLimit')}</p><div class="r151-eq-operations"><button id="btn-eq-up1" class="btn-gold btn-sm">Cường hóa +1</button><button id="btn-eq-up5" class="btn-imperial btn-sm">Cường hóa +5</button></div>`:'')+
           (next?`<div class="info-panel" style="margin-top:6px"><img style="width:32px;height:32px" src="./${next.icon}" alt=""> ${UI.esc(next.name)}<div>Yêu cầu cường hóa +${recipe.requireLevel}</div>${Object.entries(recipe.materials).map(([k,v])=>`<div>${UI.esc(n.materials[k].name)}: ${S.data.nativeMaterials[k]||0}/${v.value}</div>`).join('')}<button id="btn-native-upgrade" class="btn-gold btn-sm">Thăng bậc</button></div>`:'')+
           `<button id="btn-eq-swap" class="btn-jade btn-sm" style="margin-top:6px">Chọn trang bị (${avail.length})</button>`+(item?'<button id="btn-native-unequip" class="btn-imperial btn-sm">Tháo</button>':'')+
-          '<div style="font-size:10px;margin-top:6px">Bách Chiến: hồi Kháng Kim, Phá Trận, Trại Kim. Giày: đổi điểm Tỷ Võ (chưa mở đường đổi). Hồi: chưa nối công thức chiến đấu.</div>';
+          '<details class="r151-source-note"><summary>Gợi ý thu nhận trang bị</summary>Bách Chiến: hồi Kháng Kim, Phá Trận, Trại Kim. Giày: đổi điểm Tỷ Võ (chưa mở đường đổi).</details>';
       }else if(this.eqTab==='gem'){
         const gems=n.gems.filter(g=>(S.data.nativeGemCounts[g.id]||0)>S.nativeGemUsed(g.id,hero,slot));
         detail=title+`<div>Ngọc đã khảm: ${UI.esc(gd.gems.find(g=>g.id===p.eqGems[slot])?.name||'Trống')}</div><button id="btn-native-unsocket" class="btn-imperial btn-sm">Tháo ngọc</button>`+
@@ -82,7 +82,7 @@
       }else{
         detail=title+`<p>Phụ Linh hiện tại: ${UI.esc(n.magic.find(x=>x.id===S.data.nativeMagic?.[item?.id])?.name||'Chưa gắn')}</p>`+n.magic.filter(x=>S.lootCount(x.rawId)>0).map(x=>`<div class="h-card"><img class="hc-ico" src="./${x.icon}" alt=""><div class="hc-body">${UI.esc(x.name)}<div>${S.lootCount(x.rawId)}/${x.raw.needCount} phù · ${UI.fmtNum(x.raw.silver)} Bạc</div><small>${UI.esc(x.description)}</small></div><button class="btn-gold btn-sm" data-r11-magic="${x.id}" ${!item||S.data.nativeMagic?.[item.id]===x.id?'disabled':''}>Phụ Linh</button></div>`).join('')+'<small>Kiếm phù từ nhiệm vụ; thay phù sẽ tiêu hao phù mới.</small>';
       }
-      root.innerHTML=`<div class="equip-hero-col">${heroList}</div><div class="equip-slot-col">${slotList}</div><div class="equip-detail-pane">${detail}</div>`;
+      root.innerHTML=`<div class="equip-hero-col"><h3>Võ hiệp</h3>${heroList}</div><div class="equip-slot-col"><h3>Trang bị</h3>${slotList}</div><div class="equip-detail-pane r151-eq-detail">${detail}</div>`;
       const refresh=()=>{this.app.refreshHeader();this.renderNativeEquip();};
       root.querySelectorAll('[data-eq-h]').forEach(b=>b.onclick=()=>{this.selectedHeroId=b.dataset.eqH;this.renderNativeEquip();});
       root.querySelectorAll('[data-eq-sl]').forEach(b=>b.onclick=()=>{this.selectedSlot=b.dataset.eqSl;this.renderNativeEquip();});
@@ -344,15 +344,16 @@
           <span>Bảo Vật đang đeo cho <strong style="color:#ffe891;">${UI.esc(heroDef.name)}</strong></span>
           <span style="color:#69f0ae;font-weight:900;">${S.data.ownedTrumps.length}/${gd.trumps.length}</span>
         </div>
+        <div class="r151-collection-tools"><label>Tìm bảo vật <input type="search" id="r151-trump-search" placeholder="Tên bảo vật"></label><div role="group" aria-label="Lọc bảo vật"><button class="btn-sm btn-jade" data-r151-trfilter="all">Tất cả</button><button class="btn-sm btn-imperial" data-r151-trfilter="owned">Đã có</button><button class="btn-sm btn-imperial" data-r151-trfilter="missing">Chưa có</button></div><span id="r151-trump-count" aria-live="polite"></span></div><div class="r151-treasure-gallery">
         ${gd.trumps.map(t => {
           const owned = S.data.ownedTrumps.includes(t.id);
           const equipped = prog.trump === t.id,q=S.campaignNativeMode()?S.nativeCollectibleQuote('trump',t.id):null;
           return `
-            <div class="h-card" style="${owned ? '' : 'opacity:0.75;'}">
+            <div class="h-card r151-treasure" data-r151-owned="${owned?1:0}" data-r151-name="${UI.esc(t.name)}" data-r151-equipped="${equipped?1:0}">
               <img class="hc-ico" src="./${t.icon}" alt="">
               <div class="hc-body">
                 <div class="hc-title">${UI.esc(t.name)} <span style="font-size:10px;color:#ffab40;">[${t.rarity}]</span></div>
-                <div class="hc-desc">HP +${UI.fmtNum(t.hp)} · Công +${UI.fmtNum(t.atk)} · Thủ +${UI.fmtNum(t.def)}<br>${UI.esc(t.desc)}${owned&&S.combatNativeMode()?`<br>Lv.${S.r121Level("trump",t.id)} · EXP ${S.r121Progress(t.id).xp}<button class="btn-blue btn-sm" data-r121-trump="${t.id}">Bồi dưỡng</button>`:""}</div>
+                <div class="hc-desc">HP +${t.hp.toLocaleString('vi-VN')} · Công +${t.atk.toLocaleString('vi-VN')} · Thủ +${t.def.toLocaleString('vi-VN')}<br>${UI.esc(t.desc)}${owned&&S.combatNativeMode()?`<br>Lv.${S.r121Level("trump",t.id)} · EXP ${S.r121Progress(t.id).xp}<button class="btn-blue btn-sm" data-r121-trump="${t.id}">Bồi dưỡng</button>`:""}</div>
               </div>
               <button class="btn-sm ${equipped ? 'btn-jade' : (owned ? 'btn-gold' : 'btn-imperial')}" data-act-trump="${t.id}" type="button">
                 ${equipped?'Đang Đeo':owned?'Trang Bị':S.campaignNativeMode()&&q?'Ghép '+S.lootCount(q.piece)+'/'+q.count+' mảnh':t.legacyDirect||!S.campaignNativeMode()?'Đúc (200 KNB)':'HOLD'}
@@ -360,8 +361,11 @@
             </div>
           `;
         }).join('')}
+        </div>
       `;
-
+      const search=body.querySelector('#r151-trump-search');search.value=this.r151TrumpSearch||'';
+      const filter=()=>{const q=search.value.trim().toLocaleLowerCase('vi-VN'),mode=this.r151TrumpFilter||'all';let count=0;for(const card of body.querySelectorAll('.r151-treasure')){const yes=(!q||card.dataset.r151Name.toLocaleLowerCase('vi-VN').includes(q))&&(mode==='all'||(mode==='owned')===(card.dataset.r151Owned==='1'));card.hidden=!yes;if(yes)count++;}body.querySelector('#r151-trump-count').textContent=count+' / '+gd.trumps.length+' bảo vật';body.querySelectorAll('[data-r151-trfilter]').forEach(b=>{const on=b.dataset.r151Trfilter===mode;b.setAttribute('aria-pressed',String(on));b.classList.toggle('btn-jade',on);b.classList.toggle('btn-imperial',!on);});};
+      search.oninput=()=>{this.r151TrumpSearch=search.value;filter();};body.querySelectorAll('[data-r151-trfilter]').forEach(b=>b.onclick=()=>{this.r151TrumpFilter=b.dataset.r151Trfilter;filter();});filter();
       body.querySelectorAll('[data-r121-trump]').forEach(b=>b.onclick=()=>this.openR121Growth('trump',b.dataset.r121Trump));
       body.querySelectorAll('[data-trp-h]').forEach(b => {
         b.onclick = () => { this.selectedHeroId = b.dataset.trpH; this.renderTrumps(); };
@@ -445,6 +449,21 @@
         }).join('')}
       `;
 
+      const petStage=body.querySelector('.pet-stage-box'),petInfo=petStage.nextElementSibling,lingHeading=petInfo.nextElementSibling;
+      const mk=(cls)=>{const e=document.createElement('div');e.className=cls;return e;};
+      const petLeft=mk('r151-pet-left'),petRight=mk('r151-pet-right'),petTabs=mk('r151-pet-tabs'),petGrowth=mk('r151-pet-page'),petPassive=mk('r151-pet-page'),petLing=mk('r151-pet-page');
+      const skinGrid=petInfo.querySelector('[data-pet-skin]')?.parentElement;
+      const passive=petInfo.querySelector('[data-r122-passive]')?.closest('.info-panel');
+      if(skinGrid){skinGrid.classList.add('r151-skin-grid');petLeft.append(petStage,skinGrid);}else petLeft.append(petStage);
+      if(passive)petPassive.append(passive);
+      petGrowth.append(petInfo);
+      let node=lingHeading;while(node){const next=node.nextElementSibling;petLing.append(node);node=next;}
+      petLing.classList.add('r151-ling-gallery');
+      const tabPages=[['growth','Phát triển',petGrowth],['passive','Bị động',petPassive],['ling','Linh thú',petLing]].filter(([key])=>key!=='passive'||passive);
+      petTabs.setAttribute('role','group');petTabs.setAttribute('aria-label','Quản lý thần thú');
+      const activate=key=>{this.r151PetTab=key;for(const [k,,panel] of tabPages)panel.hidden=k!==key;petTabs.querySelectorAll('button').forEach(b=>{const active=b.dataset.r151PetTab===key;b.setAttribute('aria-pressed',String(active));b.classList.toggle('btn-jade',active);b.classList.toggle('btn-imperial',!active);});};
+      for(const [key,label,panel] of tabPages){const b=document.createElement('button');b.type='button';b.className='btn-sm btn-imperial';b.dataset.r151PetTab=key;b.textContent=label;b.onclick=()=>activate(key);petTabs.append(b);}
+      petRight.append(petTabs,...tabPages.map(x=>x[2]));body.replaceChildren(petLeft,petRight);body.classList.add('r151-pet-layout');activate(tabPages.some(x=>x[0]===this.r151PetTab)?this.r151PetTab:'growth');
       body.querySelectorAll('[data-pet-skin]').forEach(b => {
         b.onclick = () => {
           if (!S.isDemo() && !S.data.petUnlocked.includes(b.dataset.petSkin)&&!S.assembleNativeCollectible('pet',b.dataset.petSkin)) return UI.toast('Chưa đủ mảnh thần thú hoặc chưa có tài nguyên!');

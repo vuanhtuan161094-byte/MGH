@@ -1323,3 +1323,110 @@ body.theme-jade #app-shell{--panel-bg:linear-gradient(145deg,#2e3c30,#17231c);--
  .equip-hero-btn span{font-size:11px}
  .bag-cell .bc-cnt{font-size:10px}
 }
+
+
+/* R15.1 six context-specific commercial surfaces. Never target the approved Hero Detail. */
+.r151-eq-showcase{display:flex;align-items:center;gap:16px;padding:14px;background:linear-gradient(90deg,#271f17d9,#271f17),url('../assets/orig_ui/eq_str_bg.webp') center/cover;border:1px solid #9c8054;border-radius:3px}
+.r151-eq-art{width:108px;height:108px;flex-shrink:0;background:url('../assets/orig_ui/hero_item_bg.webp') center/100% 100% no-repeat,#1e1a14;display:grid;place-items:center;border:1px solid #a18451}
+.r151-eq-art img{width:76%;height:76%;object-fit:contain}
+.r151-eq-ident{min-width:0;flex:1}
+.r151-eq-ident h2{font:600 23px/1.2 Georgia,"Times New Roman",serif;color:#f1d69f;margin:4px 0 9px;overflow-wrap:anywhere}
+.r151-eq-ident small{font-size:12px;color:#cbb995}
+.r151-eq-value{display:flex;align-items:baseline;gap:9px;color:#e8d1a0}
+.r151-eq-value strong{font-size:23px;color:#b9d8ac;font-variant-numeric:tabular-nums}
+.r151-eq-operations{display:flex;gap:8px;flex-wrap:wrap}
+.r151-eq-operations button{flex:1;min-width:85px}
+.r151-eq-detail{align-content:start;justify-content:flex-start}
+#equip-layout>div>h3{font:600 15px Georgia,serif;color:#e9cc95;margin:3px 0 5px;text-align:center}
+#equip-layout .eq-slot-btn{padding:5px}
+.r151-source-note{font-size:12px;color:#c8b79b;padding:8px 0;line-height:1.45}
+.r151-source-note summary{cursor:pointer;color:#dfbc7d}
+.r151-collection-tools{display:flex;gap:9px;align-items:end;flex-wrap:wrap;padding:9px 0 12px;border-bottom:1px solid #9c8054}
+.r151-collection-tools label{flex:1;min-width:120px;display:flex;flex-direction:column;gap:3px;font-size:12px;color:#dfc79e}
+.r151-collection-tools input{width:100%;background:#1d1a14;color:#f0e0c2;border:1px solid #9c8054;padding:8px;border-radius:3px}
+.r151-collection-tools [role=group]{display:flex;gap:5px}
+#r151-trump-count{font-size:12px;color:#cbb89a;align-self:center}
+.r151-treasure-gallery{display:grid;grid-template-columns:1fr;gap:8px;margin-top:10px}
+#trumps-body .r151-treasure{display:grid;grid-template-columns:76px minmax(0,1fr);gap:8px;margin:0;padding:12px;background:linear-gradient(130deg,#34291e,#211b15);border:1px solid #92764c;border-left:3px solid #92764c}
+#trumps-body .r151-treasure[hidden]{display:none}
+#trumps-body .r151-treasure[data-r151-equipped="1"]{border-color:#a5b488;background:linear-gradient(120deg,#304437,#211c15)}
+#trumps-body .r151-treasure .hc-ico{width:68px;height:68px;padding:5px;border:1px solid #9c8054;background:#1c1913;align-self:start}
+#trumps-body .r151-treasure .hc-title{font-size:15px}
+#trumps-body .r151-treasure .hc-desc{line-height:1.55}
+#trumps-body .r151-treasure>button{grid-column:2;max-width:none;justify-self:end;min-width:96px}
+#trumps-body .r151-treasure .hc-desc button{margin:5px 0 0 6px}
+.r151-pet-layout{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;align-content:start}
+.r151-pet-left,.r151-pet-right{min-width:0}
+#pets-body .r151-pet-left .pet-stage-box{height:260px;max-width:none;margin:0 0 8px;background:radial-gradient(ellipse at 50% 60%,#99805745,transparent 65%),url('../assets/orig_ui/pet_bg.webp') center/cover,#231b15;box-shadow:inset 0 0 0 3px #382b20}
+#pets-body .r151-pet-left .pet-stage-box canvas{object-fit:contain}
+.r151-skin-grid{border:1px solid #90754d;padding:7px;background:#2b221a}
+.r151-skin-grid button span{font-size:12px!important;line-height:1.3}
+.r151-pet-tabs{display:flex;gap:5px;margin-bottom:8px;border-bottom:1px solid #a78a56;padding-bottom:6px}
+.r151-pet-tabs button{flex:1}
+.r151-pet-page[hidden]{display:none!important}
+.r151-pet-page>.info-panel{margin:0}
+.r151-pet-page>.info-panel>.info-panel{margin-top:9px}
+.r151-pet-page [data-r121-petskill]{min-height:34px}
+.r151-ling-gallery .h-card{margin-bottom:8px}
+.r151-train-roster{grid-column:1/-1}
+#train-body{background:linear-gradient(145deg,#35291f,#211a15);padding:12px;display:grid;grid-template-columns:1fr;gap:12px;align-content:start}
+#train-body .r151-train-hero{background:linear-gradient(0deg,#241b14e6,#211b1555),url('../assets/orig_ui/train_info_bg.webp') center/cover;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;margin:0}
+#train-body .r151-train-hero>img{height:200px!important;width:100%!important;object-fit:contain}
+#train-body .r151-train-hero>div>div:first-child{font:600 22px Georgia,serif!important}
+#train-body .r151-train-hero>div>div{font-size:13px!important}
+#train-body .r151-train-stats{margin:0;align-self:start}
+.r151-train-stats h3{font:600 20px Georgia,serif;color:#e9cd96;margin:0 0 16px;border-bottom:1px solid #95774d;padding-bottom:8px}
+#train-body .train-bar-row{margin:14px 0;gap:12px}
+#train-body .train-bar-track{height:26px;border-radius:2px;background:#181b15}
+#train-body .train-bar-fill{background:linear-gradient(90deg,#3a624a,#83a16b)}
+#train-body .train-bar-val{font-size:13px;color:#fff2d7}
+.r151-train-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-self:start}
+.r151-train-actions button{min-height:45px;flex-direction:column}
+#scr-gacha{background:linear-gradient(145deg,#34271e,#201913)}
+.r151-recruit-wallet{border-bottom:1px solid #b19360}
+.r151-recruit-hall{background:url('../assets/orig_ui/gacha_bg.webp') center/100% 100% no-repeat;border:1px solid #b19360;padding:8px;min-height:0}
+.r151-recruit-hall .gacha-doors{margin:0;gap:6px;align-items:stretch}
+.r151-recruit-hall .gacha-door-card{background:none;border:0!important;box-shadow:none;padding:5px 3px 8px;gap:7px;min-width:0}
+.r151-recruit-hall .gd-door{height:clamp(130px,28vh,230px);filter:drop-shadow(0 3px 4px #0b0806)}
+.r151-recruit-hall .gacha-door-card>div{background:#211a15eb;border:1px solid #ad8c55;width:100%;padding:7px 4px;color:#f4dfb5!important;line-height:1.3}
+.r151-recruit-hall .gacha-door-card .gd-cost{min-height:54px;display:grid;place-items:center;color:#fff0cb!important}
+.r151-recruit-hall .gd-btn{margin-top:auto;background:#281d15bb;padding:4px;border:1px solid #ab8d58;min-width:65%}
+#pve-body{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;align-content:start}
+#pve-body .r151-pve-entry{height:auto;min-height:110px;display:grid;grid-template-columns:44% minmax(0,1fr) auto;gap:9px;padding:0 8px 0 0;margin:0;background:#292119;border:1px solid #a88b59;text-align:left}
+#pve-body .r151-pve-entry:before{display:none}
+.r151-pve-art{width:100%;height:100%;max-height:130px;object-fit:contain;background:#1b1813;align-self:stretch}
+#pve-body .r151-pve-info>div{font-size:13px!important;text-shadow:none!important;line-height:1.4;overflow-wrap:anywhere}
+#pve-body .r151-pve-info>div:first-child{font:600 16px/1.3 Georgia,serif!important;color:#ecd09a!important;margin-bottom:4px}
+@media(min-width:900px){
+ .r151-eq-showcase{min-height:165px;padding:18px}
+ .r151-eq-art{width:132px;height:132px}
+ .r151-eq-ident h2{font-size:28px}
+ .r151-treasure-gallery{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .r151-pet-layout{grid-template-columns:minmax(0,.95fr) minmax(0,1.15fr);align-content:start}
+ #pets-body .r151-pet-left{position:sticky;top:0}
+ #pets-body .r151-pet-left .pet-stage-box{height:345px}
+ #train-body{grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);grid-template-rows:auto auto 1fr;align-items:start}
+ #train-body .r151-train-hero{grid-row:2/4;min-height:370px;justify-content:center}
+ #train-body .r151-train-hero>img{height:245px!important}
+ #train-body .r151-train-stats{padding:20px 16px}
+ #train-body .r151-train-actions{grid-column:2}
+ .r151-recruit-hall{max-width:850px;margin:auto;padding:16px 22px}
+ .r151-recruit-hall .gacha-doors{gap:16px}
+ .r151-recruit-hall .gd-door{height:clamp(160px,35vh,270px)}
+ #pve-body{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #pve-body .r151-pve-entry{min-height:126px;grid-template-columns:42% minmax(0,1fr);padding:0 9px 8px 0}
+ #pve-body .r151-pve-art{grid-row:1/3;max-height:none}
+ #pve-body .r151-pve-info{padding-top:8px}
+ #pve-body .r151-pve-entry>.btn-gold{grid-column:2;justify-self:end}
+}
+@media(max-width:450px){
+ .r151-eq-showcase{padding:8px;gap:8px;flex-wrap:wrap}
+ .r151-eq-art{width:72px;height:72px}
+ .r151-eq-ident{min-width:90px}
+ .r151-eq-ident h2{font-size:18px}
+ .r151-eq-value strong{font-size:18px}
+ .r151-collection-tools [role=group]{flex-wrap:wrap}
+ .r151-recruit-hall{padding:4px}
+ .r151-recruit-hall .gacha-door-card>div{font-size:12px!important}
+ #pve-body .r151-pve-entry{grid-template-columns:39% minmax(0,1fr) auto;gap:5px}
+}

@@ -6,7 +6,7 @@ from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from playwright.sync_api import sync_playwright
 from PIL import Image, ImageOps, ImageDraw
 ROOT=Path(__file__).resolve().parents[1]/"game"
-OUT=Path("r15-evidence");OUT.mkdir(exist_ok=True)
+OUT=Path("r151-evidence");OUT.mkdir(exist_ok=True)
 class Handler(SimpleHTTPRequestHandler):
     def log_message(self,*a):pass
 server=ThreadingHTTPServer(("127.0.0.1",8765),partial(Handler,directory=str(ROOT)))
@@ -15,11 +15,11 @@ URL="http://127.0.0.1:8765/"
 results=[]; failures=[]; errors=[]; blocked=[]; fixture=None
 def emit_image(path):
     b64=base64.b64encode(path.read_bytes()).decode()
-    for i in range(0,len(b64),3000):print("R15_IMAGE "+path.name+" "+str(i//3000)+" "+b64[i:i+3000],flush=True)
+    for i in range(0,len(b64),3000):print("R151_IMAGE "+path.name+" "+str(i//3000)+" "+b64[i:i+3000],flush=True)
 def contact(names,name):
     pics=[(x,Image.open(OUT/(x+".png")).convert("RGB")) for x in names if (OUT/(x+".png")).exists()]
     if not pics:return
-    w,h=320,560
+    w,h=(480,310) if any(p.width>500 for _,p in pics) else (320,620)
     im=Image.new("RGB",(w*3,h*math.ceil(len(pics)/3)),(24,20,20));d=ImageDraw.Draw(im)
     for i,(label,p) in enumerate(pics):
         if p.width>500:p=p.crop((max(0,(p.width-1180)//2),0,min(p.width,(p.width+1180)//2),p.height))
@@ -55,7 +55,7 @@ with sync_playwright() as p:
             }
             return {screen:MHGH_App.currentScreen,viewport:[innerWidth,innerHeight],shell:[r.width,r.height],font,small,clipped,missing,buttons:[...shell.querySelectorAll('button')].filter(visible).length,screenScroll:active?[active.clientHeight,active.scrollHeight]:null,header:['hdr-gold','hdr-knb','hdr-food','hdr-power-fnum'].map(id=>{const e=document.getElementById(id);return {id,text:e?.textContent,w:e?.clientWidth,scroll:e?.scrollWidth};})};}""")
             metrics["name"]=name;results.append(metrics)
-            print("R15_METRIC "+json.dumps(metrics,ensure_ascii=False),flush=True)
+            print("R151_METRIC "+json.dumps(metrics,ensure_ascii=False),flush=True)
         except Exception as e:
             failures.append({"name":name,"error":str(e)[:500]});print("R14_CAPTURE_FAIL",name,str(e)[:500],flush=True)
     ctx,page=boot(1280,720)
@@ -92,48 +92,41 @@ with sync_playwright() as p:
       const a=S.activityState();a.essence81=123456789;a.beast101=87654321;a.reputation=12345678;
       MHGH_App.refreshHeader();return {profile:S.campaignNativeMode(),player:d.playerLv,heroes:ids.map(id=>({id,lv:S.getHeroProg(id).lv,stars:S.getHeroProg(id).stars,breakLv:S.getHeroProg(id).breakLv,awake:S.awakeningState(id).completed,equip:S.getHeroProg(id).equip,stats:S.computeHeroStats(id,true)})),pet:S.r121PetState(),gold:d.gold,knb:d.knb};}""")
     print("R14_FIXTURE "+json.dumps(fixture,ensure_ascii=False),flush=True)
-    capture(page,"A01_home_desktop","home")
     capture(page,"A02_hero_detail",action=lambda:page.evaluate("()=>MHGH_App.openHeroDetail(MHGH_State.data.squad[0])"))
-    capture(page,"A03_awakening",action=lambda:page.locator("#btn-native-awake").click())
-    page.evaluate("()=>MHGH_UI.closeModal()")
+    assert page.locator(".r143-master").count()==1
+    assert page.evaluate("()=>{const b=document.querySelector('#hero-detail-body');return b.scrollHeight<=b.clientHeight+5&&b.querySelectorAll('[data-stat]').length===14}")
     capture(page,"A04_equipment","equip")
     capture(page,"A05_magic",action=lambda:page.locator('[data-eqtab="soul"]').first.click())
     capture(page,"A06_gems",action=lambda:page.locator('[data-eqtab="gem"]').first.click())
     capture(page,"A07_treasure","trumps")
+    saved=page.evaluate("()=>JSON.stringify(MHGH_State.data)")
+    page.locator('[data-r151-trfilter="owned"]').click()
+    assert page.locator('.r151-treasure:not([hidden])').count()==page.evaluate("()=>MHGH_State.data.ownedTrumps.length")
+    page.locator('#r151-trump-search').fill('zzzz-no-match')
+    assert page.locator('.r151-treasure:not([hidden])').count()==0
+    page.locator('#r151-trump-search').fill('')
     capture(page,"A08_treasure_growth",action=lambda:page.locator('[data-r121-trump]').first.click())
     page.evaluate("()=>MHGH_UI.closeModal()")
+    assert page.evaluate("()=>JSON.stringify(MHGH_State.data)")==saved
     capture(page,"A09_pet","pets")
-    capture(page,"A10_bag","bag")
-    capture(page,"A11_shop","shop")
-    capture(page,"A12_market",action=lambda:page.locator('[data-r111-shop="trump"]').first.click())
-    page.evaluate("()=>MHGH_UI.closeModal()")
-    capture(page,"A13_formation","formation")
-    capture(page,"A14_skill","skillup")
+    saved=page.evaluate("()=>JSON.stringify(MHGH_State.data)")
+    capture(page,"A10_pet_passive",action=lambda:page.locator('[data-r151-pet-tab="passive"]').click())
+    assert page.locator('[data-r122-passive]').first.is_visible()
+    capture(page,"A11_pet_ling",action=lambda:page.locator('[data-r151-pet-tab="ling"]').click())
+    assert page.locator('[data-act-ls]').first.is_visible()
+    page.locator('[data-r151-pet-tab="growth"]').click()
+    assert page.evaluate("()=>JSON.stringify(MHGH_State.data)")==saved
     capture(page,"A15_gacha","gacha")
-    capture(page,"A16_guild","guild")
-    capture(page,"A17_tower","tower")
-    capture(page,"A18_arena","arena")
-    capture(page,"A19_activity","kyngo",lambda:page.locator('[data-kn-tab="daokiem"]').first.click())
-    for label,screen in [("A20_roster","heroes"),("A21_train","train"),("A22_break","break"),("A23_book","book"),("A24_pve","pve"),("A25_settings","settings"),("A26_campaign","campaign")]:
-        capture(page,label,screen)
-    page.evaluate("()=>MHGH_App.openHeroDetail(MHGH_State.data.squad[0])")
-    assert page.locator(".r143-master").count()==1
-    assert page.evaluate("()=>{const b=document.querySelector('#hero-detail-body');return b.scrollHeight<=b.clientHeight+5&&b.querySelectorAll('[data-stat]').length===14}")
-    before=page.evaluate("()=>JSON.stringify(MHGH_State.data)")
-    for tab in ["skill","bonds","growth"]:page.locator('[data-tab="'+tab+'"]').click()
-    assert page.evaluate("()=>JSON.stringify(MHGH_State.data)")==before
-    page.locator('[data-jump-equip="weapon"]').click()
-    assert page.evaluate("()=>MHGH_App.currentScreen==='equip'")
-    capture(page,"A27_equip_navigation")
+    assert page.locator('[data-pull]').count()==3
+    capture(page,"A21_train","train")
+    assert page.locator('[data-do-train]').count()==3
+    capture(page,"A24_pve","pve")
+    assert page.locator('.r151-pve-entry img').count()==6
+    capture(page,"A26_campaign","campaign")
+    assert page.evaluate("()=>document.querySelector('#app-shell').clientWidth===430")
     page.set_viewport_size({"width":430,"height":900})
-    capture(page,"M01_hero_detail",action=lambda:page.evaluate("()=>MHGH_App.openHeroDetail(MHGH_State.data.squad[0])"))
-    capture(page,"M02_pets","pets")
-    capture(page,"M03_equip","equip")
-    capture(page,"M04_home","home")
-    capture(page,"M05_bag","bag")
-    page.set_viewport_size({"width":1280,"height":720})
-    capture(page,"A28_mission","campaign",lambda:page.locator('[data-native-hub="1001"]').first.click())
-    capture(page,"A29_combat",action=fresh_battle)
+    for name,screen in [("M01_equip","equip"),("M02_treasure","trumps"),("M03_pet","pets"),("M04_gacha","gacha"),("M05_train","train"),("M06_pve","pve")]:
+        capture(page,name,screen)
     ctx.close();browser.close()
 server.shutdown()
 # Actual native files, not generated reconstructions.
@@ -148,13 +141,11 @@ for j,path in enumerate(chosen):
 im.save(OUT/"native_asset_samples.jpg",quality=85);emit_image(OUT/"native_asset_samples.jpg")
 for name,group in [
  ("fresh_sheet",["F01_home_desktop","F02_heroes","F03_hero_detail","F04_formation","F05_campaign","F06_mission","F07_combat"]),
- ("advanced_sheet1",["A01_home_desktop","A02_hero_detail","A03_awakening","A04_equipment","A05_magic","A06_gems"]),
- ("advanced_sheet2",["A07_treasure","A08_treasure_growth","A09_pet","A10_bag","A11_shop","A12_market"]),
- ("advanced_sheet3",["A13_formation","A14_skill","A15_gacha","A16_guild","A17_tower","A18_arena","A19_activity"]),
- ("advanced_sheet4",["A20_roster","A21_train","A22_break","A23_book","A24_pve","A25_settings","A26_campaign","A28_mission","A29_combat"]),
- ("mobile_sheet",["M01_hero_detail","M02_pets","M03_equip","M04_home","M05_bag"])]:
+ ("advanced_sheet1",["A02_hero_detail","A04_equipment","A05_magic","A06_gems","A07_treasure","A08_treasure_growth"]),
+ ("advanced_sheet2",["A09_pet","A10_pet_passive","A11_pet_ling","A15_gacha","A21_train","A24_pve"]),
+ ("mobile_sheet",["M01_equip","M02_treasure","M03_pet","M04_gacha","M05_train","M06_pve"])]:
     contact(group,name)
 receipt={"baseline":"1b8cd5a50ca00a06ef13fcade35a7e965aedeaec","screens":results,"failures":failures,"page_errors":errors,"blocked_external":blocked,"advanced_fixture":fixture,"source_samples":[p.name for p in chosen],"scope":"visual review only; fresh and isolated advanced normal saves; no production gameplay changes"}
 (OUT/"receipt.json").write_text(json.dumps(receipt,ensure_ascii=False,indent=2),encoding="utf8")
-print("R15_RECEIPT "+json.dumps({"captures":len(results),"failures":failures,"page_errors":errors,"blocked":blocked},ensure_ascii=False),flush=True)
-assert len(results)==41 and not failures and not errors and not blocked,(len(results),failures,errors,blocked)
+print("R151_RECEIPT "+json.dumps({"captures":len(results),"failures":failures,"page_errors":errors,"blocked":blocked},ensure_ascii=False),flush=True)
+assert len(results)==26 and not failures and not errors and not blocked,(len(results),failures,errors,blocked)
