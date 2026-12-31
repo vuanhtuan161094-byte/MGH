@@ -1,0 +1,61 @@
+name: MGH R7 native reference smoke
+on:
+  push:
+    branches: [development]
+    paths: ['.github/workflows/r7-reference-smoke.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Validate native references and preserve gameplay data
+        run: |
+          python3 - <<'PY'
+          import subprocess,json, pathlib
+          base="7cc260c8eaf0b88d45746d2fc4a591e537665ede"
+          old=json.loads(subprocess.check_output(["git","show",base+":game/assets/data/game_data.json"]))
+          new=json.loads(pathlib.Path("game/assets/data/game_data.json").read_text())
+          refs=new.pop("nativeReferenceR7")
+          assert old==new
+          assert len(refs["heroes"])==94 and len(refs["hubs"])==49
+          assert sum(h["missionCount"] for h in refs["hubs"].values())==523
+          print("NATIVE_REFERENCE_PRESERVATION_PASS")
+          PY
+          node --check game/js/ui/world-screens.js
+          python3 -m py_compile tools/decode_native_r7.py
+      - run: |
+          python3 -m pip install playwright
+          python3 -m playwright install --with-deps chromium
+      - name: Actual browser campaign popup and unchanged save
+        working-directory: game
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 >/tmp/mgh-r7-http.log 2>&1 &
+          python3 - <<'PY'
+          from playwright.sync_api import sync_playwright
+          import time
+          time.sleep(1)
+          with sync_playwright() as p:
+              b=p.chromium.launch(args=["--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader"])
+              c=b.new_context(viewport={"width":375,"height":812},service_workers="block")
+              c.route("**/*",lambda r:r.continue_() if r.request.url.startswith("http://127.0.0.1:8765/") else r.abort())
+              page=c.new_page()
+              errors=[]
+              page.on("pageerror",lambda e:errors.append(str(e)))
+              page.goto("http://127.0.0.1:8765/",wait_until="domcontentloaded")
+              page.locator("#btn-enter-game").click(timeout=60000)
+              old=page.evaluate("()=>JSON.stringify(MHGH_State.data)")
+              page.evaluate("()=>MHGH_App.navigate('campaign')")
+              page.locator('[data-stage-id="1"]').click()
+              assert page.get_by_text("Ải 1-1 — Trừ Gian",exact=True).is_visible()
+              assert page.evaluate("()=>JSON.stringify(MHGH_State.data)")==old
+              assert not errors,errors
+              print("R7_NATIVE_HUB_BROWSER_PASS")
+              b.close()
+          PY
