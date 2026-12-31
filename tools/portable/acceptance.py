@@ -51,7 +51,7 @@ try:
         page.set_viewport_size({"width":1280,"height":720})
         page.locator('[data-native-mission="1001"]').first.click()
         page.wait_for_function("()=>MHGH_App.battle.running")
-        assert page.evaluate("()=>{const B=MHGH_App.battle,r=B.canvas2d.getBoundingClientRect();return r.width>430&&r.height/r.width>=600/640-.005&&document.querySelectorAll('.r16-card-name').length>=5}")
+        assert page.evaluate("()=>{const B=MHGH_App.battle,r=B.canvas2d.getBoundingClientRect();const dpr=Math.min(devicePixelRatio||1,2);return r.width>430&&r.height/r.width>=600/640-.005&&Math.abs(B.canvas2d.width-r.width*dpr)<=1&&Math.abs(B.canvas2d.height-r.height*dpr)<=1&&B.canvas2d.width===B.vfxCanvas.width&&B.canvas2d.height===B.vfxCanvas.height&&document.querySelectorAll('.r16-card-name').length>=5}")
         page.screenshot(path="portable-combat.png")
         page.locator("#btn-end-done").wait_for(state="visible",timeout=120000)
         assert page.evaluate("()=>MHGH_State.data.nativeCampaign.stars[1001]>0")

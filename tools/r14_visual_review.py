@@ -66,8 +66,11 @@ with sync_playwright() as p:
             page.wait_for_function("()=>MHGH_App.battle.running",timeout=30000)
             started=time.monotonic()
             initial=page.evaluate("""()=>{const B=MHGH_App.battle,c=B.canvas2d,r=c.getBoundingClientRect();return {canvas:[c.width,c.height],css:[r.width,r.height],logicalH:B.curLogicalH,yOffset:B.yOffset,units:B.ourUnits.map(u=>({id:u.id,hp:u.hp,atk:u.atk,def:u.def,home:[u.homeX,u.homeY],scale:B._presentationScale?.(u)||1})),enemies:B.enemyUnits.map(u=>({id:u.id,hp:u.hp,home:[u.homeX,u.homeY]})),wave:B.waveIdx}}""")
-            if version=="r16":assert initial["canvas"][1]/initial["canvas"][0]>=600/640-.003,initial
+            if version=="r16":
+                assert initial["canvas"][1]/initial["canvas"][0]>=600/640-.003,initial
+                assert abs(initial["canvas"][0]-initial["css"][0])<=1 and abs(initial["canvas"][1]-initial["css"][1])<=1,initial
             page.wait_for_timeout(2200);page.screenshot(path=str(OUT/(label+"_opening.png")))
+            if version=="r16":assert page.evaluate("()=>{const B=MHGH_App.battle,c=B.canvas2d,r=c.getBoundingClientRect();return Math.abs(c.width-r.width)<=1&&Math.abs(c.height-r.height)<=1&&c.width===B.vfxCanvas.width&&c.height===B.vfxCanvas.height}"),"canvas layers must match CSS after HUD settles"
             # Same actual input path as player; target first living enemy using current inverse projection.
             target=page.evaluate("""()=>{const B=MHGH_App.battle,r=B.canvas2d.getBoundingClientRect(),i=B.enemyUnits.findIndex(u=>u.hp>0);if(i<0)return null;const u=B.enemyUnits[i];return {i,x:r.left+u.homeX/640*r.width,y:r.top+(u.homeY-52+B.yOffset)/B.curLogicalH*r.height}}""")
             if target:page.mouse.click(target["x"],target["y"])

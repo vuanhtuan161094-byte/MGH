@@ -70,6 +70,8 @@
       this.drops = [];
 
       this._bindTouchTarget();
+      // HUD can change flex height after canvas allocation; observe actual CSS viewport.
+      if(typeof ResizeObserver!=='undefined'){this.presentationObserver=new ResizeObserver(()=>{if(this.running)this.resize();});this.presentationObserver.observe(this.canvas2d);}
     }
 
     _bindTouchTarget() {
@@ -107,7 +109,10 @@
       }
       this.curLogicalH = Math.max(LOGICAL_H, Math.round(LOGICAL_W * (ph / pw)));
       // Render projection only: center the combat band higher in a tall portrait view.
-      this.yOffset = Math.round((this.curLogicalH - LOGICAL_H) * 0.28);
+      const nextOffset=Math.round((this.curLogicalH - LOGICAL_H) * 0.28),delta=nextOffset-(this.yOffset||0);
+      // Existing particles were emitted in the previous presentation viewport; retain alignment on resize.
+      if(delta)for(const inst of this.vfx.instances){inst.y+=delta;for(const gen of inst.gens)for(const particle of gen.particles)particle.y+=delta;}
+      this.yOffset=nextOffset;
       this.vfx.resize(pw, ph, LOGICAL_W, this.curLogicalH);
     }
 
@@ -306,10 +311,10 @@
       }
 
       global.MHGH_Audio.playBgm(this.mode === 'arena' ? 'arena' : (this.stage && this.stage.boss ? 'battle2' : 'battle1'));
-      this.resize();
       this.running = true;
-      this.lastTs = performance.now();
       this.onHudUpdate(this.getHudSnapshot());
+      this.resize();
+      this.lastTs = performance.now();
       this._loop(this.lastTs);
     }
 

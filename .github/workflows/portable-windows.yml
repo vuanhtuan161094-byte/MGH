@@ -1,4 +1,4 @@
-name: MGH R16 portable Windows delivery
+name: MGH R16 final portable Windows delivery
 on:
   push:
     branches: [development]
