@@ -206,7 +206,7 @@
         <div class="info-panel">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
             <span style="font-weight:900;color:#ffe891;">⚔ Tuyệt Kỹ: ${UI.esc(nativeSkill?.name||def.skillName)} (Cấp ${prog.skillLv}/${S.heroNativeMode()?6:5})</span>
-            <span style="font-size:10.5px;color:#80d8ff;">Tốc ${st.spd} · Bạo ${st.crit}%</span>
+            <span style="font-size:10.5px;color:#80d8ff;">Tốc ${st.spd} · Bạo ${Math.round(st.crit*10)/10}%${S.combatNativeMode()?` · Chuẩn ${Math.round(st.hit*1000)/10}% · Né ${Math.round(st.dodge*1000)/10}% · Bền ${Math.round(st.anti*1000)/10}%`:''}</span>
           </div>
           <div style="font-size:11.5px;color:#e3c89a;line-height:1.4;">${UI.esc(def.skillDesc)}</div>
           <div style="font-size:11px;color:#ffd56b;margin-top:4px;">👑 Kỹ năng Đội Trưởng: ${UI.esc(def.leaderSkill || '+15% Công toàn đội')}</div>
@@ -224,7 +224,7 @@
         </div>
 
         <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:6px;">
-          ${owned && S.heroNativeMode()?`<div class="info-panel" style="grid-column:1/-1">Gạo: ${UI.fmtNum(S.data.heroRice)} · Card ID: ${S.heroCard(def.id)?.id||"HOLD"}${ns?`<div>Nguyên liệu tăng sao: ${UI.esc(S.heroMaterialsText(ns.materials))}</div>`:""}<button id="btn-native-awake" class="btn-blue btn-sm" type="button">Thức tỉnh — dữ liệu gốc</button></div>`:""}
+          ${owned && S.heroNativeMode()?`<div class="info-panel" style="grid-column:1/-1">Gạo: ${UI.fmtNum(S.data.heroRice)} · Card ID: ${S.heroCard(def.id)?.id||"HOLD"}${ns?`<div>Nguyên liệu tăng sao: ${UI.esc(S.heroMaterialsText(ns.materials))}</div>`:""}<button id="btn-native-awake" class="btn-blue btn-sm" type="button">Thức tỉnh</button></div>`:""}
           ${owned ? `
             <button id="btn-hero-lvup" class="btn-imperial" type="button">⬆ Tăng Cấp (${S.heroNativeMode()?(nq?UI.fmtNum(nq.cost)+' Gạo':'MAX/HOLD'):UI.fmtNum(prog.lv * 1200)+' Bạc'})</button>
             <button id="btn-hero-starup" class="btn-gold" type="button">★ Tăng Sao (${S.heroNativeMode()?(ns?'Lv.'+ns.minLevel+' · '+UI.fmtNum(ns.rice)+' Gạo':'MAX/HOLD'):(prog.stars >= 7 ? 'MAX' : `${prog.stars * 40} Hồn`)})</button>
@@ -323,10 +323,11 @@
       if(S.campaignNativeMode()&&np){const price=gd.nativeHeroesR82.materials[np.piece]?.buySoulNum;if(price>0){const btn=document.createElement("button");btn.className="btn-blue btn-sm";btn.type="button";btn.id="btn-r11-piece-exchange";btn.textContent="Đổi 1 mảnh · "+price+" Hồn";body.appendChild(btn);btn.onclick=()=>{if(!S.heroPieceExchange(def.id))return UI.toast("Không đủ Hồn!");this.app.refreshHeader();this.renderHeroDetail(def.id);};}}
       const awake=body.querySelector('#btn-native-awake');
       if(awake)awake.onclick=()=>{
-        const n=gd.nativeHeroesR82,c=S.heroCard(def.id);
-        const eligible=S.data.playerLv>=n.settings.CardAwakenRequireLevel&&prog.stars>n.settings.CardAwakenRequireCardStarLevel;
-        const rows=Object.values(n.card_awaken_star).sort((a,b)=>a.id-b.id);
-        UI.openModal('Thức tỉnh — '+def.name,`<div class="info-panel">Mở ở cấp ${n.settings.CardAwakenRequireLevel}, trên ${n.settings.CardAwakenRequireCardStarLevel} sao. ${eligible?'Đủ điều kiện':'Chưa đủ điều kiện'} · Dữ liệu server kết quả chưa phục hồi; không tiêu hao.</div>`+rows.map(r=>`<div class="h-card"><div class="hc-body"><strong>${r.id}. ${UI.esc(r.stars)}</strong><div>EXP ${r.xpMax} · mỗi lần ${r.singlePiece} mảnh · ${UI.fmtNum(r.silver)} Bạc · +${r.singleXP} EXP tham số gốc</div><div>${r.isUpgrade?'Đột phá: '+r.upgradePieces+' mảnh · '+UI.fmtNum(r.upgradeSoul)+' Gạo · '+UI.esc(S.heroMaterialsText(Object.fromEntries(r.upgradeMaterials||[]))):'Bậc cuối'} </div><div>Hiệu ứng gốc: ${UI.esc(JSON.stringify((n.card_awaken[c?.cid]?.star||[]).filter(a=>a[0]===r.id)))}</div></div></div>`).join(''));
+        const n=gd.nativeHeroesR82,c=S.heroCard(def.id),v=S.awakeningState(def.id),q=S.awakeningQuote(def.id);
+        const rows=Object.values(n.card_awaken_star).sort((a,b)=>a.id-b.id),names={1:'HP',2:'Công',3:'Thủ',4:'Hồi',6:'Tốc',7:'Bạo',8:'Bạo thương',16:'HP gốc',17:'Công gốc',18:'Thủ gốc',19:'Hồi gốc',20:'Tốc gốc',21:'Chuẩn',22:'Né',23:'Bền',24:'Sát thương tuyệt đối',25:'Giảm sát thương',28:'Tăng sát thương'};
+        const fmt=(code,val)=>[16,17,18,19,20].includes(code)?Math.round(val*10000)/100+'%':[7,21,22,23].includes(code)?val/10+'%':[8,25,28].includes(code)?val+'%':val;
+        UI.openModal('Thức tỉnh — '+def.name,`<div class="info-panel">Mở ở cấp ${n.settings.CardAwakenRequireLevel}, trên ${n.settings.CardAwakenRequireCardStarLevel} sao. Hoàn thành ${v.completed}/9 bậc. EXP tăng cố định theo bảng; xác suất đột phá dùng thông số hiển thị native (offline).</div>`+rows.map(r=>`<div class="h-card"><div class="hc-body"><strong>${r.id}. ${UI.esc(r.stars)} ${r.id<=v.completed?'✓':''}</strong><div>${r.id===v.stage?v.xp:r.id<=v.completed?r.xpMax:0}/${r.xpMax} EXP</div><div>${(n.card_awaken[c?.cid]?.star||[]).filter(a=>a[0]===r.id).map(a=>UI.esc((names[a[1]]||'ID '+a[1])+' +'+fmt(a[1],a[2]))).join(' · ')}</div></div></div>`).join('')+(q?`<div class="info-panel">${UI.esc(S.heroMaterialsText(q.materials))}<div>Bạc ${UI.fmtNum(q.gold)} · Gạo ${UI.fmtNum(q.rice)} · ${q.advance?'Đột phá '+Math.round(q.chance*100)+'%':'+'+q.xp+' EXP'}</div><button id="btn-r12-awake" class="btn-gold" ${S.data.gold>=q.gold&&S.data.heroRice>=q.rice&&S.heroCanPay(q.materials)?'':'disabled'}>${q.advance?'Đột phá':'Tích lũy'}</button></div>`:'<div class="info-panel">Chưa đủ điều kiện, hoàn tất hoặc hiệu ứng HOLD.</div>'));
+        const btn=document.querySelector('#btn-r12-awake');if(btn)btn.onclick=()=>{const result=S.awakenNative(def.id);if(!result)return UI.toast('Không đủ nguyên liệu hoặc điều kiện!');this.app.refreshHeader();this.renderHeroDetail(def.id);const next=document.querySelector('#btn-native-awake');if(next)next.click();UI.toast(result.success?'Thức tỉnh tiến triển':'Đột phá thất bại, tăng tỷ lệ lần sau');};
       };
 
       // Live 30fps preview animation if toggled

@@ -400,6 +400,7 @@
         <div class="info-panel">
           <div style="font-weight:900;color:#ffe891;font-size:13px;">Tuyệt Kỹ Thần Thú: ${UI.esc(curSkin.skillName)}</div>
           <div style="font-size:11.5px;color:#e3c89a;margin:4px 0 8px;">${UI.esc(curSkin.skillDesc)}</div>
+          ${S.combatNativeMode()?`<div class="info-panel"><strong>Chủ động Thanh Diệp (native)</strong><div>Hồi cho đồng đội bị thương theo Hồi của mục tiêu (Lua). Nộ 1.000/2.000, +1.000 mỗi hiệp (offline). Bị động và tiến sao native chưa mở.</div><button id="btn-r12-pet-mode" class="btn-blue btn-sm">${S.nativePetHealMode()?'Đang dùng Thanh Diệp — đổi V4':'Dùng Thanh Diệp'}</button></div>`:''}
           <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-bottom:8px;">
             ${gd.petSkins.map(sk => `
               <button class="btn-sm ${sk.id === curSkin.id ? 'btn-gold' : 'btn-imperial'}" data-pet-skin="${sk.id}" type="button" style="flex-direction:column;padding:4px;">
@@ -440,8 +441,10 @@
           UI.toast(`Đã xuất chiến Thần Thú: ${gd.petSkins.find(x => x.id === S.data.petSkinId).name}!`);
         };
       });
+      const petMode=body.querySelector('#btn-r12-pet-mode');if(petMode)petMode.onclick=()=>{S.data.nativePetMode=S.nativePetHealMode()?'legacy':'heal';S.save();this.renderPets();};
       const bUp = body.querySelector('#btn-pet-lvup');
       if (bUp) bUp.onclick = () => {
+        if(S.nativePetHealMode())return UI.toast('Thanh Diệp dùng Hồi mục tiêu; không tiêu hao Bạc nâng cấp V4 khi đang chọn chế độ này.');
         const cost = S.data.petLv * 4500;
         if (S.data.gold < cost) return UI.toast('Không đủ Bạc!');
         S.data.gold -= cost;

@@ -193,7 +193,7 @@
       const supported=row=>row&&[1,2,3].includes(row.effectType)&&(row.effectType!==1||[1,6,41,42,43,44,45,73,83].includes(row.targetNum))&&(row.effectType!==2||[1,6,51,52,53,54,55].includes(row.targetNum))?row:null;
       const waves=m.waves.map(w=>w.map(e=>{
         const z=n.monsters[e.monster],normal=supported(e.normal),ultimate=supported(e.ultimate);
-        return {id:z.resID,name:z.displayName,elem:'dark',hp:z.hp,atk:z.attack,def:z.defense,spd:z.speed||48,crit:(z.critRate||0)/10,rec:z.resume||0,isBoss:z.enemyType===3,nativeMonsterId:z.id,
+        return {id:z.resID,name:z.displayName,elem:'dark',hp:z.hp,atk:z.attack,def:z.defense,spd:z.speed||48,crit:(z.critRate||0)/10,rec:z.resume||0,hit:(z.hitPoint??1000)/1000,dodge:(z.sideStep||0)/1000,anti:(z.agCritical||0)/1000,abs:z.absDamage||0,reduce:(z.dmgReduce||0)/100,damageAdd:(z.dmgAdd||0)/100,critDmg:(z.critAddtion||0)/100,isBoss:z.enemyType===3,nativeMonsterId:z.id,
           hero:{id:z.resID,skillName:ultimate?.name||'Tuyệt kỹ chưa phục hồi',skillKind:'single',skillMult:1,nativeNormal:normal,nativeUltimate:ultimate,nativeEnemy:true}};
       }));
       this.startBattleWithConfig({mode:'native_campaign',stage:{id:mid,num:String(mid),name:m.name,boss:m.type===3,supplyId},bgKey:m.bgPic.replace('.png',''),waves});
@@ -770,6 +770,8 @@
         ourHeroes: S.buildSquadForBattle(),
         petSkinId: S.data.petSkinId,
         petLv: S.data.petLv,
+        nativePlayerLevel:S.combatNativeMode()?S.data.playerLv:0,
+        nativePetHeal:S.nativePetHealMode(),
         speed: S.data.settings.speed || 1,
         autoBattle: !!S.data.settings.autoBattle,
         quality: S.data.settings.quality || 'high',

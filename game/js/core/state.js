@@ -551,6 +551,65 @@
       if(!h||p.starClaimed[hid]||!h.missions.every(id=>p.stars[id]===3))return null;
       p.starClaimed[hid]=true;const r=this.grantMissionRewards(h.starReward);this.save();return r.join(' · ');
     },
+    r12AttributeCodes(){return [1,2,3,4,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,28];},
+    awakeningState(id){
+      const p=this.getHeroProg(id);
+      return p.nativeAwake||{stage:1,xp:0,fail:0,completed:0};
+    },
+    awakeningEffects(id){
+      if(!this.combatNativeMode())return [];
+      const c=this.heroCard(id),q=this.awakeningState(id);
+      return (this.gameData.nativeHeroesR82.card_awaken[c?.cid]?.star||[]).filter(x=>x[0]<=q.completed&&this.r12AttributeCodes().includes(x[1])).map(x=>[x[1],x[2]]);
+    },
+    awakeningQuote(id){
+      if(!this.combatNativeMode()||!this.data.ownedHeroes.includes(id))return null;
+      const n=this.gameData.nativeHeroesR82,c=this.heroCard(id),p=this.getHeroProg(id),q=this.awakeningState(id),r=n.card_awaken_star[q.stage];
+      if(!c||!r||this.data.playerLv<n.settings.CardAwakenRequireLevel||p.stars<=n.settings.CardAwakenRequireCardStarLevel||q.completed===9)return null;
+      const effects=(n.card_awaken[c.cid]?.star||[]).filter(x=>x[0]===q.stage);
+      if(!effects.length||effects.some(x=>!this.r12AttributeCodes().includes(x[1])||!Number.isFinite(x[2])))return null;
+      const piece=String(c.breakPieceId);
+      if(!(c.breakPieceId>0)||!n.materials[piece])return null;
+      const advance=q.xp>=r.xpMax;
+      if(advance&&!r.isUpgrade)return null;
+      const materials=advance?Object.fromEntries(r.upgradeMaterials||[]):{};
+      materials[piece]=(materials[piece]||0)+(advance?r.upgradePieces:r.singlePiece);
+      return {stage:q.stage,advance,materials,gold:advance?0:r.silver,rice:advance?r.upgradeSoul:0,xp:r.singleXP,max:r.xpMax,chance:advance?Math.min(1,r.upgradeSuccess+q.fail*r.upgradeFailAdd):1,effects};
+    },
+    awakenNative(id){
+      const q=this.awakeningQuote(id),d=this.data;
+      if(!q||d.gold<q.gold||d.heroRice<q.rice||!this.heroCanPay(q.materials))return null;
+      const p=this.getHeroProg(id),v={...this.awakeningState(id)};
+      this.heroPay(q.materials);d.gold-=q.gold;d.heroRice-=q.rice;
+      // Local deterministic XP increment. Native server early-completion RNG is not recovered.
+      // Breakthrough uses displayed probability + failure increments as explicit local RNG.
+      let success=true;
+      if(q.advance){success=Math.random()<q.chance;if(success){v.stage++;v.xp=0;v.fail=0;}else v.fail++;}
+      else{v.xp=Math.min(q.max,v.xp+q.xp);if(v.xp===q.max)v.completed=v.stage;}
+      p.nativeAwake=v;this.save();return {success,...v};
+    },
+    r12ItemEffects(id,inSquad){
+      const gd=this.gameData,p=this.getHeroProg(id),out=[];
+      const tr=gd.trumps.find(x=>x.id===p.trump),ls=gd.lingshou.find(x=>x.id===p.lingshou);
+      // R11 already adds flat codes. Use only the remaining known codes here.
+      for(const row of [...(tr?.nativeRaw?.baseEffectID||[]),...(ls?.nativeRaw?.baseEffect||[])])if(![1,2,3,4,6].includes(row[0]))out.push([row[0],row[1]]);
+      for(const slot of this.equipmentSlots()){
+        const eq=this.findEquipment(p.equip?.[slot]),gem=gd.gems.find(x=>x.id===p.eqGems?.[slot]);
+        if(eq&&gem&&!([1,2,3,4,6].includes(gem.raw.effectType)))out.push([gem.raw.effectType,gem.raw.effectValue]);
+      }
+      // Formation effect position is 1-based; the exact owner-to-team propagation
+      // from the native server is not exposed. Offline: affect matching squad slot,
+      // each owned/equipped animal at most once, base (breakthrough 0) only.
+      if(inSquad!==false&&this.data.squad.includes(id)){
+        const pos=this.data.squad.indexOf(id)+1,seen=new Set();
+        for(const owner of this.data.squad){
+          const key=this.getHeroProg(owner).lingshou;if(!key||seen.has(key)||!this.data.ownedLingshou.includes(key))continue;seen.add(key);
+          const animal=gd.lingshou.find(x=>x.id===key);
+          for(const row of animal?.nativeRaw?.formationEffect||[])if(row[0]===pos)out.push([row[1],row[2]]);
+        }
+      }
+      return out;
+    },
+    nativePetHealMode(){return this.combatNativeMode()&&this.data.nativePetMode==='heal';},
     nativeSkill(id,ultimate=true,desiredLevel=null) {
       if(!this.combatNativeMode())return null;
       const c=this.heroCard(id),n=this.gameData.nativeCombatR9;if(!c)return null;
@@ -725,7 +784,7 @@
       // flat native values replace synthetic stats; remaining effect codes are HOLD.
       for(const [key,field] of [['trumps','baseEffectID'],['lingshou','baseEffect']]) {
         const previous=gd[key];
-        gd[key]=n[key].map(item=>{const old=previous.find(x=>x.id===item.id);return {...old,id:item.id,...this.nativeFlat(item.raw[field]),name:item.name,icon:item.icon,rarity:old?.rarity||'Native',legacyDirect:!!old,nativeRaw:item.raw,desc:item.description+' · '+item.sourceHint+' · Hiệu ứng đặc biệt chưa phục hồi',specialHeroes:[]};});
+        gd[key]=n[key].map(item=>{const old=previous.find(x=>x.id===item.id);return {...old,id:item.id,...this.nativeFlat(item.raw[field]),name:item.name,icon:item.icon,rarity:old?.rarity||'Native',legacyDirect:!!old,nativeRaw:item.raw,desc:item.description+' · '+item.sourceHint+' · Thuộc tính số và vị trí đã hỗ trợ; duyên riêng HOLD',specialHeroes:[]};});
       }
       gd.gems=n.gems.map(item=>({...item,...this.nativeFlat([[item.raw.effectType,item.raw.effectValue]]),desc:item.description}));
       gd.petSkins=gd.petSkins.map(old=>{
@@ -1019,6 +1078,10 @@
       const nativeCard=this.combatNativeMode()?this.heroCard(heroId):null;
       let rec=nativeCard?Math.round(nativeCard.resume+(p.lv-1)*nativeCard.resumeGrow):0,critDmg=0;
 
+      const nativeCombat=nativeCard?gd.nativeCombatR9.cardCombat[nativeCard.id]:null;
+      let hit=nativeCombat?(nativeCombat.MingZhong??1000)/1000:1,dodge=(nativeCombat?.ShanBi||0)/1000,anti=(nativeCombat?.KangBao||0)/1000,abs=nativeCombat?.JuiDuiShangHai||0,reduce=(nativeCombat?.ShangHaiJianMian||0)/100,damageAdd=0;
+      if(nativeCard){crit=(nativeCard.critRate||0)/10;critDmg=(nativeCard.critGrow||0)/100;}
+      const r12Base={hp,atk,df,rec,spd};
       // Bồi Dưỡng bonuses
       if (p.train) {
         hp += (p.train.hp || 0) * 12;
@@ -1097,9 +1160,20 @@
         df = Math.round(df * (1 + defPct / 100));
       }
 
+      if(nativeCard){
+        const totals={};for(const [code,value] of [...this.awakeningEffects(heroId),...this.r12ItemEffects(heroId,inSquad)])if(this.r12AttributeCodes().includes(code)&&Number.isFinite(value))totals[code]=(totals[code]||0)+value;
+        const v=k=>totals[k]||0;
+        hp=Math.round((hp+v(1)+r12Base.hp*v(16))*(1+v(9)));
+        atk=Math.round((atk+v(2)+r12Base.atk*v(17))*(1+v(10)));
+        df=Math.round((df+v(3)+r12Base.df*v(18))*(1+v(11)));
+        rec=Math.round((rec+v(4)+r12Base.rec*v(19))*(1+v(12)));
+        spd=Math.round((spd+v(6)+r12Base.spd*v(20))*(1+v(13)));
+        crit+=(v(7)+v(14))/10;critDmg+=(v(8)+v(15))/100;
+        hit+=v(21)/1000;dodge+=v(22)/1000;anti+=v(23)/1000;abs+=v(24);reduce+=v(25)/100;damageAdd+=v(28)/100;
+      }
       const skillBonus = 1 + ((p.skillLv || 1) - 1) * 0.12;
       const power = Math.round((hp * 0.16 + atk * 1.45 + df * 0.9 + spd * 14 + crit * 35) * skillBonus);
-      return { hp, atk, def: df, spd, crit, rec,critDmg,power, skillMultBonus: skillBonus };
+      return { hp, atk, def: df, spd, crit, rec,critDmg,hit,dodge,anti,abs,reduce,damageAdd,power, skillMultBonus: skillBonus };
     },
 
     computeSquadPower() {
@@ -1125,10 +1199,11 @@
           atk: st.atk,
           def: st.def,
           spd: st.spd,
-          crit: st.crit,rec:st.rec,critDmg:st.critDmg,
+          crit: st.crit,rec:st.rec,critDmg:st.critDmg,hit:st.hit,dodge:st.dodge,anti:st.anti,abs:st.abs,reduce:st.reduce,damageAdd:st.damageAdd,
           hero: Object.assign({}, def, {
             nativeNormal:this.nativeSkill(id,false),nativeUltimate:this.nativeSkill(id,true),
             nativeMoraleMax:this.combatNativeMode()?this.gameData.nativeCombatR9.cardCombat[this.heroCard(id)?.id]?.moraleMax:null,
+            nativeMoraleInit:this.combatNativeMode()?this.gameData.nativeCombatR9.cardCombat[this.heroCard(id)?.id]?.moraleInit:null,
             skillMult: (def.skillMult || 1.35) * (st.skillMultBonus || 1),
             skillLv: prog.skillLv || 1,
           }),

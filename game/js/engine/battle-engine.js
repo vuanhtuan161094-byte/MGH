@@ -123,7 +123,7 @@
           hero: e.hero || null,
           role: this.gameData.roles[e.id],
           maxHp: e.hp, hp: e.hp,
-          atk: e.atk, def: e.def, spd: e.spd ?? 48, crit: e.crit ?? 10,rec:e.rec||0,nativeMonsterId:e.nativeMonsterId||null,
+          atk: e.atk, def: e.def, spd: e.spd ?? 48, crit: e.crit ?? 10,rec:e.rec||0,nativeMonsterId:e.nativeMonsterId||null,hit:e.hit??1,dodge:e.dodge||0,anti:e.anti||0,abs:e.abs||0,reduce:e.reduce||0,damageAdd:e.damageAdd||0,critDmg:e.critDmg||0,
           nativeBuffs:[],baseMaxHp:e.hp,
           rage: 35,
           homeX: pos[0], homeY: pos[1],
@@ -166,6 +166,9 @@
     startBattle(config) {
       this.stop();
       this.mode = config.mode || 'campaign';
+      this.nativePlayerLevel=config.nativePlayerLevel||0;
+      this.nativePetHeal=!!config.nativePetHeal&&this.nativePlayerLevel>0;
+      this.nativePetUses=0;
       this.stage = config.stage || null;
       this.bgUrl = this.gameData.bgs[config.bgKey] || 'assets/bg/ch1_light.webp';
       this.speed = config.speed || 1;
@@ -206,9 +209,9 @@
           hero: h.hero,
           role: this.gameData.roles[h.roleId||h.id],
           maxHp: h.hp, hp: h.hp,
-          atk: h.atk, def: h.def, spd: h.spd, crit: h.crit,rec:h.rec||0,critDmg:h.critDmg||0,
+          atk: h.atk, def: h.def, spd: h.spd, crit: h.crit,rec:h.rec||0,critDmg:h.critDmg||0,hit:h.hit??1,dodge:h.dodge||0,anti:h.anti||0,abs:h.abs||0,reduce:h.reduce||0,damageAdd:h.damageAdd||0,
           nativeBuffs:[],baseMaxHp:h.hp,
-          rage: this.mode === 'sandbox' ? 100 : 65,
+          rage: this.mode === 'sandbox'?100:this.nativePlayerLevel&&h.hero?.nativeMoraleMax>0?Math.min(100,h.hero.nativeMoraleMax===999?100:100*h.hero.nativeMoraleInit/h.hero.nativeMoraleMax):65,
           homeX: pos[0], homeY: pos[1],
           x: pos[0], y: pos[1],
           action: 'standby',
@@ -227,6 +230,8 @@
       const petSkinId = config.petSkinId || (this.gameData.pet && this.gameData.pet.id) || 'feiyunchedian1';
       const petDef = (this.gameData.petSkins || []).find(p => p.id === petSkinId) || this.gameData.pet;
       const petLv = config.petLv || 15;
+      const petRule=this.nativePetHeal?this.gameData.nativeCombatR9.petSkills[40001]:null;
+      if(petRule)this.petRage=100*petRule.moraleInit/petRule.moraleMax;
       this.petUnit = {
         uid: 'pet_0',
         side: 0,
@@ -246,6 +251,7 @@
           namePic: null,
           voice: null,
           fallbackFx: petDef.fx,
+          nativeUltimate:petRule?this.gameData.nativeCombatR9.skills[40001]:null,
         },
         role: this.gameData.roles[petDef.id],
         maxHp: 99999, hp: 99999,
@@ -341,7 +347,7 @@
 
     triggerPetUltimate() {
       if (!this.running || this.paused || this.finished) return false;
-      if (!this.petUnit || this.petRage < 100) return false;
+      if (!this.petUnit || this.petRage < 100 || !this._canNativePetHeal()) return false;
       if (this.ultQueue.includes(this.petUnit)) return false;
       this.ultQueue.push(this.petUnit);
       global.MHGH_Audio.playSfx('cf_star');
@@ -497,7 +503,7 @@
       }
 
       if (this.autoBattle) {
-        if (this.petRage >= 100 && this.petUnit) {
+        if (this.petRage >= 100 && this.petUnit && this._canNativePetHeal()) {
           this._beginAction(this.petUnit, true);
           return;
         }
@@ -558,6 +564,7 @@
           if (u.debuffAtk > 0) u.debuffAtk--;
           if (u.debuffDef > 0) u.debuffDef--;
         });
+        if(this.nativePetHeal){const r=this.gameData.nativeCombatR9.petSkills[40001];this.petRage=Math.min(100,this.petRage+100*r.addmorale/r.moraleMax);}
         this.round++;
       }
       this.betweenTimer = 0.22;
@@ -582,7 +589,7 @@
         return;
       }
       if (isUlt) {
-        if (actor.isPet) this.petRage = 0;
+        if (actor.isPet){this.petRage=0;if(this.nativePetHeal)this.nativePetUses++;}
         else actor.rage = this.mode === 'sandbox' ? 100 : 0;
       }
 
@@ -726,7 +733,7 @@
           u.y = u.homeY;
           if (!act.isUlt && !u.isPet) {
             u.rage = Math.min(100, u.rage + 36);
-            if (u.side === 0) this.petRage = Math.min(100, this.petRage + 16);
+            if (u.side === 0&&!this.nativePetHeal) this.petRage = Math.min(100, this.petRage + 16);
           }
           this.activeAction = null;
           this._endActorTurn();
@@ -791,6 +798,19 @@
       if(code===73||code===83)return foes.slice().sort((a,b)=>code===73?this._nativeStat(b,'atk')-this._nativeStat(a,'atk'):b.crit-a.crit).slice(0,1);
       return [];
     }
+    _canNativePetHeal(){
+      if(!this.nativePetHeal)return true;
+      const r=this.gameData.nativeCombatR9.petSkills[40001];
+      return this.nativePetUses<r.shifangnumber&&this.ourUnits.some(u=>u.hp>0&&u.hp<u.maxHp);
+    }
+    _nativeHitChance(u,t){
+      if(!this.nativePlayerLevel||this.nativePlayerLevel<15)return 1;
+      return Math.max(0,Math.min(1,(u.hit??1)+this._nativeSum(u,15)/1000-(t.dodge||0)-this._nativeSum(t,16)/1000));
+    }
+    _nativeCritChance(u,t){
+      if(this.nativePlayerLevel>0&&this.nativePlayerLevel<10)return 0;
+      return Math.max(0,Math.min(1,(u.crit+(u.buffCrit>0?25:0)+this._nativeSum(u,7)/10)/100-(t.anti||0)-this._nativeSum(t,17)/1000));
+    }
     _nativeDamage(act,target,atk,def,crit){
       const n=this.gameData.nativeCombatR9,u=act.actor,row=act.nativeSkill;
       const weights=row.batterWeight||[],i=act.dmgDealtTicks-1,k=act.dmgTickCount;
@@ -798,8 +818,8 @@
       const a=atk*row.effectValue,raw=Math.max(a-def,0.05*a);
       const critical=crit?Math.max(1,n.settings.critAddtionMod+(u.critDmg||0)+this._nativeSum(u,8)/100):1;
       // ElementVSFactorTable in this native client is [1,1,1].
-      const mod=Math.max(0,1-Math.min(1,this._nativeSum(target,19)/100)+this._nativeSum(u,22)/100);
-      return Math.max(0,Math.ceil(raw*share*critical*mod+this._nativeSum(u,18)));
+      const mod=Math.max(0,1-Math.min(1,(target.reduce||0)+this._nativeSum(target,19)/100)+(u.damageAdd||0)+this._nativeSum(u,22)/100);
+      return Math.max(0,Math.ceil(raw*share*critical*mod+(u.abs||0)+this._nativeSum(u,18)));
     }
     _nativeHp(u,delta){
       if(!u||u.hp<=0)return;
@@ -827,12 +847,12 @@
         if(k){u[k]=Math.max(u[k]||0,row.rounds);this._spawnFloat(u.homeX,u.homeY-110,{3:'Trầm mặc',4:'Choáng',5:'Ngủ'}[row.effectType],'status','#ffd740');}
         return;
       }
-      if(row.buffType!==1||![7,8,9,10,11,12,13,14,18,19,20,21,22,23].includes(row.effectType))return;
-      if(row.effectType===20&&!(u.hero?.nativeMoraleMax>0))return;
+      if(row.buffType!==1||![7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23].includes(row.effectType))return;
+      if(row.effectType===20){if(u.hero?.nativeMoraleMax>0&&u.hero.nativeMoraleMax!==999)u.rage=Math.max(0,Math.min(100,u.rage+100*row.effectValue/u.hero.nativeMoraleMax));return;}
       u.nativeBuffs=u.nativeBuffs||[];
       u.nativeBuffs=u.nativeBuffs.filter(b=>!(b.row.id===row.id&&b.source===source.uid));u.nativeBuffs.push({row,source:source.uid,left:row.rounds});
       if(row.effectType===9)this._nativeResizeHp(u);
-      if(row.effectType===20)u.rage=Math.max(0,Math.min(100,u.rage+100*this._nativeSum(u,20)/u.hero.nativeMoraleMax));
+
       if(row.effectType===21){u.stun=0;u.sleep=0;u.silence=0;}
       this._spawnFloat(u.homeX,u.homeY-110,row.effectValue<0?'Giảm thuộc tính':'Hiệu ứng '+row.id,'status',row.effectValue<0?'#ff8a80':'#69f0ae');
     }
@@ -849,6 +869,7 @@
     }
     _nativeEffects(act){
       const n=this.gameData.nativeCombatR9,row=act.nativeSkill,u=act.actor;
+      if(row.effectType===101&&u.isPet){const target=act.allyPool.filter(a=>a.hp>0&&a.hp<a.maxHp).sort((a,b)=>a.hp/a.maxHp-b.hp/b.maxHp)[0];if(target)this._nativeHp(target,row.effectValue*this._nativeStat(target,'rec'));return;}
       if(row.effectType===2){
         const allies=act.allyPool.filter(a=>a.hp>0);
         const targets=row.targetNum===1?[u]:row.targetNum===6?allies:this._nativeSample(allies.filter(a=>a.hp<a.maxHp),row.targetNum-50);
@@ -878,7 +899,8 @@
         const effectiveAtk=this._nativeStat(u,'atk')*atkMult;
         const raw = Math.max(u.atk * 0.28, effectiveAtk - effDef * 0.42);
         const eb = elemBonus(u.elem, t.elem);
-        const isCrit = Math.random() < critChance;
+        if(this.nativePlayerLevel>=15&&Math.random()>=this._nativeHitChance(u,t)){this._spawnFloat(t.homeX,t.homeY-96,'Né','status','#80d8ff');return;}
+        const isCrit = Math.random() < (this.nativePlayerLevel?this._nativeCritChance(u,t):critChance);
         const variance = 0.93 + Math.random() * 0.14;
         const dmg = act.nativeSkill?this._nativeDamage(act,t,effectiveAtk,effDef,isCrit):Math.max(15, Math.round(raw * skillMult * share * eb * (isCrit ? 1.55 : 1.0) * variance));
 
@@ -906,7 +928,7 @@
         if (isCrit) global.MHGH_Audio.playSfx('mx05_critical');
       });
 
-      if (act.isUlt && !act.effectApplied && act.dmgDealtTicks >= act.dmgTickCount) {
+      if ((act.isUlt||act.nativeSkill) && !act.effectApplied && act.dmgDealtTicks >= act.dmgTickCount) {
         this._applyActionEffects(act, false);
       }
       this.onHudUpdate(this.getHudSnapshot());
@@ -915,7 +937,7 @@
     _applyActionEffects(act, isFinalFallback) {
       act.effectApplied = true;
       const u = act.actor;
-      if (!act.isUlt || !u.hero) {
+      if ((!act.isUlt&&!act.nativeSkill) || !u.hero) {
         if (isFinalFallback && act.dmgDealtTicks === 0) this._dealDamageTick(act);
         return;
       }
