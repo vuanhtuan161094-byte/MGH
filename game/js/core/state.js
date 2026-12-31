@@ -286,6 +286,138 @@
       const names=Object.entries(row[2]).map(([k,v])=>this.grantMissionItem(k,v)).filter(Boolean);
       this.save();return names.join(' · ');
     },
+    activityState(){
+      if(!this.campaignNativeMode())return null;
+      const d=this.data;
+      return d.nativeActivity||(d.nativeActivity={version:1,essence81:0,beast101:0,reputation:0,daily:{},total:{},wins:{},drink:{},donate:{}});
+    },
+    activityDay(now=Date.now()){return new Date(now).toISOString().slice(0,10);},
+    activityName(id){
+      const k=String(id),n=this.gameData.nativeItemsR81,h=this.gameData.nativeHeroesR82;
+      const item=this.nativeLevelRewardItem(k)||n?.equipment.find(x=>String(x.rawId)===k)||n?.trumps.find(x=>String(x.rawId)===k)||n?.lingshou.find(x=>String(x.rawId)===k)||n?.magic.find(x=>String(x.rawId)===k);
+      if(item?.name)return item.name;
+      if(n?.equipment2_piece[k])return 'Mảnh '+(n.trumps.find(x=>x.rawId===n.equipment2_piece[k].equipment2Id)?.name||k);
+      if(n?.lingshou_piece[k])return 'Mảnh '+(n.lingshou.find(x=>x.rawId===n.lingshou_piece[k].lingshouId)?.name||k);
+      return {"41":"Lương","61":"Võ Hồn","71":"Lượt Tỷ Võ","81":"Tinh Hoa","101":"Hồn Thú","2015":"Linh Dược","2016":"Tiên Dược","2017":"Thần Dược","2018":"Tỷ Võ Lệnh","3301":"Đá Nữ Oa","3408":"M.Thiên Lân","3411":"M.Kim Quy","3420":"M.Cửu Vỹ","4120":"Phiếu Bạc 2","4201":"Rương Đồng","4202":"Rương Bạc","4203":"Rương Vàng","4211":"Chìa Đồng","4212":"Chìa Bạc","4213":"Chìa Vàng","4227":"Túi Tiên Đan","22513":"Mảnh Đào","22515":"Mảnh Đào","22517":"Mảnh Đào","50220":"Túi Thần Đan","99011":"Thú Noãn","99012":"Thú Hồn","99013":"Thú Linh"}[k]||h?.materials[k]?.name||'ID '+k;
+    },
+    activityWallet(key){
+      const a=this.activityState(),d=this.data;
+      return key==='knb'?d.knb:key==='rice'?d.heroRice:key==='soul'?d.essence:key==='guild'?d.guild.contrib:(a?.[key]||0);
+    },
+    activityPay(key,amount){
+      if(!this.campaignNativeMode()||!Number.isInteger(amount)||amount<0||this.activityWallet(key)<amount)return false;
+      const a=this.activityState(),d=this.data;
+      if(key==='knb')d.knb-=amount;else if(key==='rice')d.heroRice-=amount;else if(key==='soul')d.essence-=amount;else if(key==='guild')d.guild.contrib-=amount;else if(['essence81','beast101','reputation'].includes(key))a[key]-=amount;else return false;
+      return true;
+    },
+    activityMarket(kind){
+      if(!this.campaignNativeMode())return [];
+      const n=this.gameData.nativeItemsR81,h=this.gameData.nativeHeroesR82;
+      if(kind==='materials')return ['3006','3007','5004','3101','3102','3104','50220','4227'].map(id=>{const r=n.item_shop[id];return r&&r.buyType===3&&r.requireVipLevel<=1?{id,price:r.price,wallet:'knb',lv:r.requireLevel,daily:r.buyLimit,amount:1}:null;}).filter(Boolean);
+      if(kind==='soul')return Object.entries(h.materials).filter(([id,r])=>h.card_piece[id]&&r.buySoulNum>0).map(([id,r])=>({id,price:r.buySoulNum,wallet:'soul',lv:1,amount:1}));
+      if(kind==='rare')return [{id:'100000',price:1500,wallet:'soul',lv:5,amount:1,adapter:true},{id:'4300',price:1000,wallet:'soul',lv:30,amount:1,adapter:true}];
+      if(kind==='trump'||kind==='ling'){
+        const table=kind==='trump'?n.equipment2_shop:n.lingshou_shop,items=kind==='trump'?n.trumps:n.lingshou,pieces=kind==='trump'?n.equipment2_piece:n.lingshou_piece;
+        return Object.entries(table).filter(([id,r])=>r.sellPrice>0&&(pieces[id]||items.some(x=>String(x.rawId)===id))).map(([id,r])=>({id,price:r.sellPrice,wallet:kind==='trump'?'essence81':'beast101',lv:kind==='trump'?18:30,amount:1}));
+      }
+      if(kind==='arena')return Object.values(n.exchange_point).flatMap(r=>{const e=Object.entries(r.items||{});return e.length===1?[{id:String(r.id),item:e[0][0],price:r.point,wallet:'reputation',lv:r.requiredLv,daily:r.dailyCountCap,total:r.countCap,amount:e[0][1].value}]:[];});
+      if(kind==='guild')return [["22513",30,1,1,2,0],["22515",60,1,3,2,0],["22517",120,1,5,2,0],["3301",10,20,2,0,10],["4120",10,1,1,0,0],["4201",15,1,1,5,0],["4202",25,1,2,5,0],["4203",75,1,3,5,0],["4211",30,1,1,5,0],["4212",50,1,2,5,0],["4213",150,1,3,5,0],["5003",3,22,2,0,0],["5004",750,23,3,5,0],["99011",10,20,2,50,0],["99012",30,30,3,30,0],["99013",100,40,4,15,0]].map(([id,price,lv,gl,daily,total])=>({id,price,wallet:'guild',lv:Math.max(21,lv),gl,daily,total,amount:1}));
+      return [];
+    },
+    activityBuyQuote(kind,id,qty=1){
+      if(!this.campaignNativeMode()||!Number.isInteger(qty)||qty<1||qty>10)return null;
+      const r=this.activityMarket(kind).find(x=>x.id===String(id)),a=this.activityState(),d=this.data;
+      if(!r||!(r.price>0)||d.playerLv<r.lv||(r.gl&&d.guild.lv<r.gl))return null;
+      const key=kind+':'+r.id,day=this.activityDay(),count=a.daily[key]?.day===day?a.daily[key].count:0;
+      if(r.daily>0&&count+qty>r.daily||r.total>0&&(a.total[key]||0)+qty>r.total)return null;
+      const item=r.item||r.id,n=this.gameData.nativeItemsR81,box=n.item_box[item];
+      if(box&&(!Object.keys(box.items||{}).length||box.requireKey>0||!['2015','2016','2017','2018','4227','50220'].includes(item)))return null;
+      const eq=n.equipment.find(x=>String(x.rawId)===item),tr=n.trumps.find(x=>String(x.rawId)===item),ls=n.lingshou.find(x=>String(x.rawId)===item);
+      if((eq||tr||ls)&&(qty!==1||r.amount!==1||(eq&&d.ownedEquip.includes(eq.id))||(tr&&d.ownedTrumps.includes(tr.id))||(ls&&d.ownedLingshou.includes(ls.id))))return null;
+      if(this.activityWallet(r.wallet)<r.price*qty)return null;
+      return {...r,item,qty,key,day,count,cost:r.price*qty};
+    },
+    buyNativeActivity(kind,id,qty=1){
+      const q=this.activityBuyQuote(kind,id,qty);if(!q||!this.activityPay(q.wallet,q.cost))return false;
+      const a=this.activityState(),reward=this.grantMissionItem(q.item,q.amount*qty);
+      if(!reward){const d=this.data;if(q.wallet==='knb')d.knb+=q.cost;else if(q.wallet==='soul')d.essence+=q.cost;else if(q.wallet==='guild')d.guild.contrib+=q.cost;else a[q.wallet]+=q.cost;return false;}
+      a.daily[q.key]={day:q.day,count:q.count+qty};a.total[q.key]=(a.total[q.key]||0)+qty;this.save();return reward;
+    },
+    canOpenNativeBox(id){
+      if(!this.campaignNativeMode()||!['2015','2016','2017','2018','4227','50220'].includes(String(id)))return false;
+      const b=this.gameData.nativeItemsR81.item_box[id];
+      return !!(b&&this.lootCount(id)>0&&this.data.playerLv>=b.requireLevel&&Object.keys(b.items||{}).length&&!b.requireKey&&(!b.items[41]||this.data.food<1000));
+    },
+    openNativeBox(id){if(!this.canOpenNativeBox(id)||!this.consumeLoot(id,1))return false;const r=this.grantMissionRewards(this.gameData.nativeItemsR81.item_box[id].items).join(' · ');this.save();return r;},
+    refineNativePiece(id,qty=1){
+      if(!this.campaignNativeMode()||!Number.isInteger(qty)||qty<1||qty>10)return false;
+      const n=this.gameData.nativeItemsR81,h=this.gameData.nativeHeroesR82,d=this.data,a=this.activityState(),row=h.card_piece[id],tr=n.equipment2_piece[id],ls=n.lingshou_piece[id];
+      if(row?.changeSoulNum>0&&this.heroMaterialCount(id)>=qty){this.addHeroMaterial(id,-qty);d.essence+=row.changeSoulNum*qty;}
+      else if(tr?.changePointNum>0&&this.consumeLoot(id,qty))a.essence81+=tr.changePointNum*qty;
+      else if(ls?.changePointNum>0&&this.consumeLoot(id,qty))a.beast101+=ls.changePointNum*qty;
+      else return false;
+      this.save();return true;
+    },
+    activityDonate(id){
+      if(!this.campaignNativeMode()||this.data.playerLv<21)return false;
+      const r={1:{wallet:'rice',amount:6000,cap:5,xp:50},2:{wallet:'knb',amount:500,cap:5,xp:500},3:{wallet:'knb',amount:10000,cap:1,xp:10000}}[id];
+      const a=this.activityState(),day=this.activityDay(),old=a.donate[id],count=old?.day===day?old.count:0;
+      if(!r||count>=r.cap||!this.activityPay(r.wallet,r.amount))return false;
+      const g=this.data.guild;g.xp+=r.xp;g.contrib+=r.xp; // contribution=XP offline convention
+      const levels=[0,15000,69375,212500,528125,1173750,2353750,4440000,8088750,14237500,22780000,36448000];
+      while(g.lv<levels.length&&g.xp>=levels[g.lv])g.lv++;
+      a.donate[id]={day,count:count+1};this.save();return true;
+    },
+    claimActivityDrink(now=Date.now()){
+      if(!this.campaignNativeMode()||this.data.playerLv<5)return false;
+      const a=this.activityState(),dt=new Date(now),hour=dt.getHours(),slot=hour>=12&&hour<14?1:hour>=18&&hour<20?2:hour>=21&&hour<23?3:0,key=dt.getFullYear()+'-'+(dt.getMonth()+1)+'-'+dt.getDate()+':'+slot;
+      if(!slot||a.drink[key]||this.data.food>=1000)return false;
+      a.drink[key]=true;this.grantMissionItem(41,50);this.save();return true;
+    },
+    activitySupplyOffers(){
+      if(!this.campaignNativeMode())return [];
+      const h=this.gameData.nativeHeroesR82,n=this.gameData.nativeItemsR81;
+      const result=[{id:'100000',lv:5,count:1,source:'Sự kiện chỉ định'},{id:'5006',lv:30,count:2,source:'Vật phẩm sự kiện'},{id:'4298',lv:30,count:2,source:'Sự kiện / liên server'},{id:'4300',lv:30,count:2,source:'Sự kiện / liên server'},{id:'4299',lv:50,count:1,source:'Sự kiện đặc biệt'},{id:'4302',lv:50,count:1,source:'Sự kiện'},{id:'4303',lv:50,count:1,source:'Sự kiện'},{id:'4304',lv:50,count:1,source:'Sự kiện'}];
+      for(const [id,row] of Object.entries(h.materials))if(h.card_piece[id]&&/sự kiện/i.test(row.source||'')&&!(row.buySoulNum>0))result.push({id,lv:30,count:1,source:row.source});
+      for(const [id,source] of [['3408','Sự kiện'],['3411','Sự kiện'],['3420','Cấm Địa Bang Hội']])if(n.pets.some(x=>String(x.pieceId)===id&&this.gameData.petSkins.some(sk=>sk.id===x.resID2)&&this.gameData.roles[x.resID2]?.actions?.standby))result.push({id,lv:30,count:5,source});
+      for(const [id,row] of Object.entries(n.equipment2_piece))if(!n.equipment2_shop[id]&&!n.equipment2_shop[row.equipment2Id]&&row.requireNum>0&&n.trumps.some(x=>x.rawId===row.equipment2Id))result.push({id,lv:18,count:1,source:'Bảo vật — bổ sung offline'});
+      for(const [id,row] of Object.entries(n.lingshou_piece))if(!n.lingshou_shop[id]&&!n.lingshou_shop[row.lingshouId]&&row.requireNum>0&&n.lingshou.some(x=>x.rawId===row.lingshouId))result.push({id,lv:30,count:1,source:'Linh thú — bổ sung offline'});
+      return result.filter(r=>h.materials[r.id]||n.equipment2_piece[r.id]||n.lingshou_piece[r.id]||n.pets.some(p=>String(p.pieceId)===r.id));
+    },
+    activitySupplyMission(){
+      if(!this.campaignNativeMode())return null;
+      const n=this.gameData.nativeCampaignR10,p=this.data.nativeCampaign;
+      return Object.values(n.missions).filter(x=>p.stars[x.id]===3&&!this.nativeMissionAccess(x.id)).sort((a,b)=>b.chapter-a.chapter||b.hubIndex-a.hubIndex||b.missionIndex-a.missionIndex)[0]||null;
+    },
+    activitySpendSupply(item,mid){
+      const q=this.activitySupplyOffers().find(x=>x.id===String(item)),m=this.activitySupplyMission();
+      if(!q||!m||m.id!==Number(mid)||this.data.playerLv<q.lv)return 'Chưa mở nguồn tiếp tế hoặc ải đã đổi';
+      this.refreshFood();if(this.data.food<m.energy+10)return 'Cần '+(m.energy+10)+' Lương';
+      const err=this.spendNativeMission(mid);if(err)return err;this.data.food-=10;this.save();return '';
+    },
+    activityWinSupply(item){
+      const r=this.activitySupplyOffers().find(x=>x.id===String(item));if(!r||this.data.playerLv<r.lv)return '';
+      const a=this.activityState();a.wins.supply=(a.wins.supply||0)+1;
+      const reward=this.grantMissionItem(r.id,r.count);this.save();return reward+' (tiếp tế offline)';
+    },
+    spendActivityBattle(mode,stage){
+      if(!this.campaignNativeMode()||!['tower','arena'].includes(mode))return '';
+      const d=this.data,a=this.activityState(),day=this.activityDay();
+      if(d.playerLv<this.gate(mode))return 'Chưa mở hoạt động';
+      if(mode==='tower'&&stage?.nativeTowerFloor!==d.towerFloor)return 'Tầng này đã hoàn thành';
+      const key='battle:'+mode,old=a.daily[key],count=old?.day===day?old.count:0;
+      if(count>=5)return 'Hết 5 lượt hoạt động hôm nay (offline UTC)';
+      this.refreshFood();if(d.food<5)return 'Cần 5 Lương';
+      if(d.food>=d.maxFood)d.foodClock=Date.now();
+      d.food-=5;a.daily[key]={day,count:count+1};this.save();return '';
+    },
+    activityWinBattle(mode){
+      if(!this.campaignNativeMode())return '';
+      const a=this.activityState();a.wins[mode]=(a.wins[mode]||0)+1;
+      if(mode==='tower'){a.essence81+=1000;this.save();return '+1.000 Tinh Hoa (offline)';}
+      if(mode==='arena'){a.reputation+=2500;a.beast101+=900;this.save();return '+2.500 Danh Vọng · +900 Hồn Thú (offline)';}
+      return '';
+    },
     lootCount(id){return this.data.nativeCampaign?.loot?.[String(id)]||0;},
     consumeLoot(id,count){
       if(!Number.isInteger(count)||count<=0||this.lootCount(id)<count)return false;
@@ -358,10 +490,14 @@
       else if(id==='11')d.heroRice+=count;
       else if(id==='21')d.knb+=count;
       else if(id==='31')this.addExp(count);
+      else if(id==='41'){count=Math.min(count,Math.max(0,1000-d.food));if(!count)return '';d.food+=count;}
+      else if(['61','62','63','64','65','66'].includes(id))d.essence+=count;
+      else if(id==='81')this.activityState().essence81+=count;
+      else if(id==='101')this.activityState().beast101+=count;
       else if(id==='5003')d.trainDan+=count;
       else if(id==='5004')d.breakStone+=count;
       else if(ni.materials[id])d.nativeMaterials[id]=(d.nativeMaterials[id]||0)+count;
-      else if(nh.materials[id])this.addHeroMaterial(id,count);
+      else if(nh.materials[id]||nh.card_piece[id])this.addHeroMaterial(id,count);
       else{
         const e=ni.equipment.find(x=>String(x.rawId)===id);
         if(e&&!d.ownedEquip.includes(e.id)){d.ownedEquip.push(e.id);d.nativeGearLevels[e.id]=0;count=1;}
@@ -369,7 +505,7 @@
         else if(ni.gems.some(x=>String(x.rawId)===id)){for(let j=0;j<count;j++)this.addNativeGem('gem_'+id);}
         else if(this.gameData.trumps.some(x=>x.id==='tr_'+id)){if(!d.ownedTrumps.includes('tr_'+id))d.ownedTrumps.push('tr_'+id);else return '';}
         else if(this.gameData.lingshou.some(x=>x.id==='ls_'+id)){if(!d.ownedLingshou.includes('ls_'+id))d.ownedLingshou.push('ls_'+id);else return '';}
-        else if(this.nativeLevelRewardItem(id)||ni.magic.some(x=>String(x.rawId)===id)||ni.equipment2_piece[id]||ni.lingshou_piece[id]||ni.pets.some(x=>String(x.pieceId)===id))d.nativeCampaign.loot[id]=(d.nativeCampaign.loot[id]||0)+count;
+        else if(this.nativeLevelRewardItem(id)||ni.item_box[id]||this.activityName(id)!=='ID '+id||ni.magic.some(x=>String(x.rawId)===id)||ni.equipment2_piece[id]||ni.lingshou_piece[id]||ni.pets.some(x=>String(x.pieceId)===id))d.nativeCampaign.loot[id]=(d.nativeCampaign.loot[id]||0)+count;
         else return '';
       }
       return '+'+count.toLocaleString('vi-VN')+' '+(this.nativeLevelRewardItem(id)?.name||id);
@@ -805,6 +941,7 @@
       this.nativeMigrate();
       this.heroMigrate();
       this.campaignMigrate();
+      this.activityState();
       this.fillJourneyTeam();
     },
 

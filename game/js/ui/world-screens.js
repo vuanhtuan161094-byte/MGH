@@ -187,7 +187,7 @@
       document.querySelectorAll('[data-r11-sweep]').forEach(b=>b.onclick=()=>{const r=S.sweepNativeMission(Number(b.dataset.r11Sweep));this.app.refreshHeader();this.openNativeHub(hid);UI.toast(r.count?('Quét '+r.count+' lượt · '+r.reward):r.error);});
       const star=document.getElementById('btn-native-hub-stars');if(star)star.onclick=()=>{const r=S.claimNativeHubStars(hid);if(r===null)return UI.toast('Chưa đủ sao hoặc đã nhận!');this.app.refreshHeader();this.openNativeHub(hid);UI.toast(r);};
     },
-    launchNativeMission(mid){
+    launchNativeMission(mid,supplyId=null){
       const S=global.MHGH_State,gd=this.app.gameData,n=gd.nativeCampaignR10,m=n.missions[mid];
       if(!m||S.nativeMissionAccess(mid))return global.MHGH_UI.toast('Nhiệm vụ chưa mở!');
       const supported=row=>row&&[1,2,3].includes(row.effectType)&&(row.effectType!==1||[1,6,41,42,43,44,45,73,83].includes(row.targetNum))&&(row.effectType!==2||[1,6,51,52,53,54,55].includes(row.targetNum))?row:null;
@@ -196,7 +196,7 @@
         return {id:z.resID,name:z.displayName,elem:'dark',hp:z.hp,atk:z.attack,def:z.defense,spd:z.speed||48,crit:(z.critRate||0)/10,rec:z.resume||0,isBoss:z.enemyType===3,nativeMonsterId:z.id,
           hero:{id:z.resID,skillName:ultimate?.name||'Tuyệt kỹ chưa phục hồi',skillKind:'single',skillMult:1,nativeNormal:normal,nativeUltimate:ultimate,nativeEnemy:true}};
       }));
-      this.startBattleWithConfig({mode:'native_campaign',stage:{id:mid,num:String(mid),name:m.name,boss:m.type===3},bgKey:m.bgPic.replace('.png',''),waves});
+      this.startBattleWithConfig({mode:'native_campaign',stage:{id:mid,num:String(mid),name:m.name,boss:m.type===3,supplyId},bgKey:m.bgPic.replace('.png',''),waves});
     },
 
     openStagePopup(st) {
@@ -323,7 +323,7 @@
       body.innerHTML = `
         <div class="info-panel" style="text-align:center;">
           <div style="font-size:16px;font-weight:900;color:#ffe891;">🏯 Danh Tướng Lầu — Tầng ${floor}</div>
-          <div style="font-size:11.5px;color:#69f0ae;margin-top:3px;">Vượt mỗi tầng nhận +500 KNB, +10 Đột Phá Đan &amp; +60.000 Bạc!</div>
+          <div style="font-size:11.5px;color:#69f0ae;margin-top:3px;">Vượt mỗi tầng nhận +500 KNB, +10 Đột Phá Đan &amp; +60.000 Bạc!${S.campaignNativeMode()?' · +1.000 Tinh Hoa; 5 Lương, tối đa 5 lượt/ngày (offline)':''}</div>
         </div>
         ${floors.map(fl => {
           const boss = gd.heroes[(fl * 7) % gd.heroes.length];
@@ -354,7 +354,7 @@
           ];
           this.startBattleWithConfig({
             mode: 'tower',
-            stage: { num: `Tầng ${fl}`, name: `Danh Tướng ${boss.name}`, rewardGold: 60000, rewardKnb: 500, rewardExp: 320 },
+            stage: { num: `Tầng ${fl}`, name: `Danh Tướng ${boss.name}`, nativeTowerFloor:fl,rewardGold: 60000, rewardKnb: 500, rewardExp: 320 },
             bgKey: 'huashan',
             waves: [wave],
           });
@@ -381,7 +381,7 @@
       body.innerHTML = `
         <div class="info-panel" style="background-image:url('./assets/orig_ui/lunjian_panel.webp');background-size:cover;text-align:center;">
           <div style="font-size:15px;font-weight:900;color:#ffe891;">⚔ Hoa Sơn Luận Kiếm — Hạng #${rank}</div>
-          <div style="font-size:11.5px;color:#69f0ae;margin-top:3px;">Thắng trận: ${S.data.arenaWins} · Thưởng thăng hạng +800 KNB &amp; +80 Hồn Tướng</div>
+          <div style="font-size:11.5px;color:#69f0ae;margin-top:3px;">Thắng trận: ${S.data.arenaWins} · Thưởng thăng hạng +800 KNB &amp; +80 Hồn Tướng${S.campaignNativeMode()?' · +2.500 Danh Vọng, +900 Hồn Thú; 5 Lương, tối đa 5 lượt/ngày (offline)':''}</div>
         </div>
         ${S.heroNativeMode()?`<div class="info-panel"><strong>Luận Kiếm — 15 lượt (offline)</strong><div>${nativeRow?'Lượt '+nativeFloor+' · '+Object.entries(nativeRow.rewards).map(([id,v])=>v.value+' '+(id==='1'?'Bạc':gd.nativeHeroesR82.materials[id]?.name||id)).join(' · '):'Đã hoàn thành toàn bộ lượt'}</div><small>Thưởng & hệ số đối thủ từ native; đội hình AI V4, không reset khi chưa có quy tắc nguồn.</small><button id="btn-native-lunjian" class="btn-gold btn-sm" ${nativeRow?'':'disabled'}>Khiêu chiến lượt ${nativeFloor}</button></div>`:''}
         ${rivals.map((rv, idx) => {
@@ -611,6 +611,10 @@
           };
         });
       } else if (this.kyngoTab === 'wine') {
+        if(S.campaignNativeMode()){
+          body.innerHTML='<div class="info-panel"><strong>Đối Tửu Đương Ca</strong><div>12:00–13:59 · 18:00–19:59 · 21:00–22:59 (giờ thiết bị offline). Mỗi khung +50 Lương, một lần.</div><button id="btn-r111-drink" class="btn-gold">Cạn chén</button></div>';
+          body.querySelector('#btn-r111-drink').onclick=()=>{if(!S.claimActivityDrink())return UI.toast('Chưa đến giờ, đã nhận hoặc Lương đầy!');this.app.refreshHeader();UI.toast('+50 Lương');};return;
+        }
         body.innerHTML = `
           <div class="info-panel" style="text-align:center;">
             <div style="font-size:15px;font-weight:900;color:#ffe891;">🍶 Đối Tửu Đương Ca — Hồi Lương Thực</div>
@@ -644,6 +648,12 @@
           UI.toast(`Tung ra ${roll} điểm! Trúng ngay +${rewardKnb} KNB!`);
         };
       } else if (this.kyngoTab === 'daokiem') {
+        if(S.campaignNativeMode()){
+          const m=S.activitySupplyMission(),offers=S.activitySupplyOffers();
+          body.innerHTML=`<div class="info-panel"><strong>Đao Kiếm — Tiếp tế offline</strong><div>${m?'Tái chiến '+UI.esc(m.name)+' · '+(m.energy+10)+' Lương':'Cần thắng 3 sao ít nhất một nhiệm vụ'}</div><small>Chọn một vật phẩm, thắng trận mới nhận. Số lượng và điều kiện chuyển thể offline; không phải tỷ lệ rơi server. Không dùng càn quét cho tiếp tế.</small><div><input id="r111-supply-filter" placeholder="Tìm vật phẩm" style="width:100%"></div></div><div id="r111-supply-list">${offers.map(x=>`<div class="h-card" data-r111-supply-row="${UI.esc(S.activityName(x.id).toLowerCase())}"><div class="hc-body"><strong>${UI.esc(S.activityName(x.id))} ×${x.count}</strong><div>Lv.${x.lv} · ${UI.esc(x.source)}</div></div><button class="btn-gold btn-sm" data-r111-supply="${x.id}" ${m&&S.data.playerLv>=x.lv?'':'disabled'}>Khiêu chiến</button></div>`).join('')}</div>`;
+          body.querySelector('#r111-supply-filter').oninput=e=>{const q=e.target.value.toLowerCase();body.querySelectorAll('[data-r111-supply-row]').forEach(row=>row.style.display=row.dataset.r111SupplyRow.includes(q)?'':'none');};
+          body.querySelectorAll('[data-r111-supply]').forEach(b=>b.onclick=()=>{if(m)this.launchNativeMission(m.id,b.dataset.r111Supply);});return;
+        }
         body.innerHTML = `
           <div class="info-panel" style="text-align:center;">
             <div style="font-size:15px;font-weight:900;color:#ffe891;">⚔ Đao Kiếm Luận Anh Hùng (Ải ${k.daokiemStage})</div>
@@ -699,6 +709,16 @@
         </div>
       `;
 
+      if(S.campaignNativeMode()){
+        const oldGold=body.querySelector('#btn-guild-don-gold'),oldKnb=body.querySelector('#btn-guild-don-knb');
+        oldGold.textContent='Cống hiến 6.000 Gạo · +50 XP/CH';oldKnb.textContent='Cống hiến 500 KNB · +500 XP/CH';
+        oldGold.onclick=()=>{if(!S.activityDonate(1))return UI.toast('Thiếu Gạo hoặc hết lượt/ngày');this.app.refreshHeader();this.renderGuild();};
+        oldKnb.onclick=()=>{if(!S.activityDonate(2))return UI.toast('Thiếu KNB hoặc hết lượt/ngày');this.app.refreshHeader();this.renderGuild();};
+        const market=document.createElement('button');market.className='btn-gold btn-sm';market.textContent='Tiệm Bang Hội';market.id='btn-r111-guild-market';market.onclick=()=>global.MHGH_GearInv.openNativeActivityMarket('guild');body.appendChild(market);
+        const high=document.createElement('button');high.className='btn-blue btn-sm';high.textContent='Cống hiến 10.000 KNB · +10.000 XP/CH';high.onclick=()=>{if(!S.activityDonate(3))return UI.toast('Thiếu KNB hoặc hết lượt/ngày');this.app.refreshHeader();this.renderGuild();};body.appendChild(high);
+        const note=document.createElement('small');note.textContent='Chi phí/XP native; CH bằng XP và chu kỳ ngày UTC là chuyển thể offline.';body.appendChild(note);
+        body.querySelector('#btn-guild-boss').onclick=()=>this.launchQuickPve('Boss Bang Hội — Hắc Phong Lão Yêu (offline)','ch2_dark',1.4,()=>{g.bossHpPct=Math.max(0,g.bossHpPct-25);if(!g.bossHpPct)g.bossHpPct=100;g.contrib+=1000;S.data.knb+=600;});return;
+      }
       body.querySelector('#btn-guild-don-gold').onclick = () => {
         if (S.data.gold < 20000) return UI.toast('Không đủ 20K Bạc!');
         S.data.gold -= 20000; g.contrib += 400; g.exp += 400;
@@ -727,7 +747,7 @@
       const S = global.MHGH_State;
       if(cfg.mode==='native_campaign'){
         if(!S.campaignNativeMode())return false;
-        const err=S.spendNativeMission(cfg.stage?.id);if(err){global.MHGH_UI.toast(err);this.app.refreshHeader();return false;}
+        const err=cfg.stage?.supplyId?S.activitySpendSupply(cfg.stage.supplyId,cfg.stage.id):S.spendNativeMission(cfg.stage?.id);if(err){global.MHGH_UI.toast(err);this.app.refreshHeader();return false;}
         this.app.refreshHeader();
       }
       if (cfg.mode === 'campaign') {
@@ -741,6 +761,7 @@
         this.app.refreshHeader();
       }
       if(cfg.mode==='lunjian'&&(!S.heroNativeMode()||!S.canAccess('arena')||cfg.stage?.nativeFloor!==S.data.nativeLunjianFloor||!S.gameData.nativeHeroesR82.map_lunjian[cfg.stage.nativeFloor])){global.MHGH_UI.toast('Lượt đã hoàn thành hoặc chưa mở!');return false;}
+      if(S.campaignNativeMode()&&['tower','arena'].includes(cfg.mode)){const err=S.spendActivityBattle(cfg.mode,cfg.stage);if(err){global.MHGH_UI.toast(err);this.app.refreshHeader();return false;}this.app.refreshHeader();}
       this.r8Settled = false;
       this.lastBattleConfig = cfg;
       const scr = document.getElementById('scr-battle');
@@ -885,7 +906,7 @@
       if (res.mode !== 'sandbox') this.r8Settled = true;
       let bonusText = '';
       if(res.mode==='native_campaign'){
-        if(res.victory)bonusText=S.settleNativeMission(st.id,res.stars);
+        if(res.victory){bonusText=S.settleNativeMission(st.id,res.stars);if(st.supplyId)bonusText+=' · '+S.activityWinSupply(st.supplyId);}
         this.app.refreshHeader();
       }else if(res.victory&&res.mode==='lunjian'&&S.heroNativeMode()){
         const floor=st.nativeFloor,row=S.gameData.nativeHeroesR82.map_lunjian[floor];
@@ -919,10 +940,12 @@
         } else if (res.mode === 'tower') {
           S.data.towerFloor++;
           S.data.breakStone += 10;
+          if(S.campaignNativeMode())bonusText+=' · '+S.activityWinBattle('tower');
         } else if (res.mode === 'arena') {
           S.data.arenaWins++;
           if (st.targetRank) S.data.arenaRank = Math.min(S.data.arenaRank, st.targetRank);
           S.data.essence += 80;
+          if(S.campaignNativeMode())bonusText+=' · '+S.activityWinBattle('arena');
         } else if (st.onWinBonus) {
           st.onWinBonus();
         }

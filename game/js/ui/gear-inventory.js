@@ -497,6 +497,15 @@
     },
 
     // 4. THƯƠNG HỘI (EXACT 3×3 WOODEN SHOP SHELF)
+    openNativeActivityMarket(kind){
+      const S=global.MHGH_State,UI=global.MHGH_UI,labels={materials:'Tiệm Thần Bí',soul:'Tiệm Võ Hồn',rare:'Nguyên liệu đặc biệt',trump:'Tiệm Bảo Vật',ling:'Tiệm Linh Thú',arena:'Đổi Danh Vọng',guild:'Tiệm Bang Hội'},wallets={knb:'KNB',soul:'Võ Hồn',essence81:'Tinh Hoa',beast101:'Hồn Thú',reputation:'Danh Vọng',guild:'Cống Hiến'};
+      const rows=S.activityMarket(kind);if(!rows.length)return UI.toast('Chưa có dữ liệu tiệm');
+      const wallet=rows[0].wallet;
+      const html=`<div class="info-panel"><strong>${labels[kind]}</strong><div>${wallets[wallet]} hiện có: ${UI.fmtNum(S.activityWallet(wallet))}</div><small>Giá và giới hạn từ bảng native; hàng cố định / ngày UTC là chuyển thể offline. ${kind==='rare'?'Tiền thanh toán dùng Võ Hồn (offline).':''} Rương chưa rõ phần thưởng bị khóa.</small></div><div style="display:flex;gap:5px;flex-wrap:wrap">${Object.entries(labels).map(([k,v])=>`<button class="btn-sm ${k===kind?'btn-gold':'btn-blue'}" data-r111-market="${k}">${v}</button>`).join('')}</div>`+rows.map(r=>{const id=r.item||r.id,name=S.activityName(id),q=S.activityBuyQuote(kind,r.id,1);return `<div class="h-card"><div class="hc-body"><strong>${UI.esc(name)} ×${r.amount}</strong><div>${UI.fmtNum(r.price)} ${wallets[r.wallet]} · Lv.${r.lv}${r.gl?' · Bang '+r.gl:''}${r.daily?' · '+r.daily+'/ngày':''}${r.adapter?' · offline':''}</div></div><button data-r111-buy="${r.id}" class="btn-gold btn-sm" ${q?'':'disabled'}>Đổi</button></div>`;}).join('');
+      UI.openModal(labels[kind],html);
+      document.querySelectorAll('[data-r111-market]').forEach(b=>b.onclick=()=>this.openNativeActivityMarket(b.dataset.r111Market));
+      document.querySelectorAll('[data-r111-buy]').forEach(b=>b.onclick=()=>{const r=S.buyNativeActivity(kind,b.dataset.r111Buy);if(!r)return UI.toast('Thiếu tài nguyên, hết lượt hoặc chưa mở!');this.app.refreshHeader();this.openNativeActivityMarket(kind);UI.toast(r);});
+    },
     renderShop() {
       const S = global.MHGH_State;
       const gd = this.app.gameData;
@@ -513,6 +522,7 @@
       const cur = catalog.find(x => x.id === this.selectedShopId) || catalog[0];
 
       body.innerHTML = `
+        ${S.campaignNativeMode()?`<div class="info-panel"><strong>Trao đổi nguyên liệu</strong><div style="display:flex;gap:5px;flex-wrap:wrap">${[['materials','Thần Bí'],['soul','Võ Hồn'],['rare','Nguyên liệu'],['trump','Bảo Vật'],['ling','Linh Thú'],['arena','Danh Vọng'],['guild','Bang Hội']].map(([k,n])=>`<button class="btn-blue btn-sm" data-r111-shop="${k}">${n}</button>`).join('')}</div><small>Điểm từ hoạt động offline; các gói V4 dưới đây giữ tương thích.</small></div>`:''}
         <div class="shop-grid-3x3">
           ${catalog.map(item => `
             <button class="shop-card ${cur && cur.id === item.id ? 'selected' : ''}" data-shop-pick="${item.id}" type="button">
@@ -538,6 +548,7 @@
         ` : ''}
       `;
 
+      body.querySelectorAll('[data-r111-shop]').forEach(b=>b.onclick=()=>this.openNativeActivityMarket(b.dataset.r111Shop));
       body.querySelectorAll('[data-shop-pick]').forEach(b => {
         b.onclick = () => {
           global.MHGH_Audio.playSfx('button_pressed');
@@ -633,9 +644,9 @@
       if(S.nativeMode()&&this.bagTab==='items')for(const [k,v] of Object.entries(S.data.nativeMaterials))if(v>0){const m=gd.nativeItemsR81.materials[k];if(m)cells.push({key:'native_mat_'+k,name:m.name,cnt:v,icon:['3008','3010'].includes(k)?'assets/items/shop/'+k+'.webp':null,desc:m.sourceHint,act:()=>this.app.navigate('equip'),actLbl:'Tới thăng bậc'});}
       if(S.heroNativeMode()&&this.bagTab==='items'){
         cells.push({key:'native_hero_rice',name:'Gạo',cnt:S.data.heroRice,icon:null,desc:'Dùng tăng cấp và tăng sao võ hiệp (native; khác Lương xuất chiến).',act:()=>this.app.navigate('heroes'),actLbl:'Tới võ hiệp'});
-        for(const [k,v] of Object.entries(S.data.heroMaterials))if(v>0){const n=gd.nativeHeroesR82.materials[k];if(n)cells.push({key:'hero_mat_'+k,name:n.name,cnt:v,icon:null,desc:n.source,act:()=>this.app.navigate('heroes'),actLbl:'Tới võ hiệp'});}
+        for(const [k,v] of Object.entries(S.data.heroMaterials))if(v>0){const n=gd.nativeHeroesR82.materials[k],piece=gd.nativeHeroesR82.card_piece[k];cells.push({key:'hero_mat_'+k,name:n?.name||S.activityName(k),cnt:v,icon:null,desc:(n?.source||'Mảnh native')+(piece?.changeSoulNum>0?' · Luyện hóa 1 = '+piece.changeSoulNum+' Võ Hồn':''),act:piece?.changeSoulNum>0?()=>{if(S.refineNativePiece(k)){this.app.refreshHeader();this.renderBag();UI.toast('Luyện hóa thành công');}}:()=>this.app.navigate('heroes'),actLbl:piece?.changeSoulNum>0?'Luyện hóa 1':'Tới võ hiệp'});}
       }
-      if(S.campaignNativeMode()&&this.bagTab==='items')for(const [id,v] of Object.entries(S.data.nativeCampaign.loot))if(v>0){const item=S.nativeLevelRewardItem(id);if(item)cells.push({key:'campaign_loot_'+id,name:item.name,cnt:v,icon:gd.nativeItemsR81.magic.find(x=>String(x.rawId)===id)?.icon||null,desc:(item.source||item.sourceHint||'Dữ liệu native')+' · Dùng ở chức năng tương ứng nếu đã hỗ trợ',act:gd.nativeItemsR81.magic.some(x=>String(x.rawId)===id)?()=>{this.eqTab='soul';this.app.navigate('equip');}:null,actLbl:gd.nativeItemsR81.magic.some(x=>String(x.rawId)===id)?'Tới Phụ Linh':'Xem nguồn'});}
+      if(S.campaignNativeMode()&&this.bagTab==='items')for(const [id,v] of Object.entries(S.data.nativeCampaign.loot))if(v>0){const item=S.nativeLevelRewardItem(id);{const box=gd.nativeItemsR81.item_box[id],canOpen=S.canOpenNativeBox(id),magic=gd.nativeItemsR81.magic.some(x=>String(x.rawId)===id),piece=gd.nativeItemsR81.equipment2_piece[id]||gd.nativeItemsR81.lingshou_piece[id];cells.push({key:'campaign_loot_'+id,name:item?.name||S.activityName(id),cnt:v,icon:gd.nativeItemsR81.magic.find(x=>String(x.rawId)===id)?.icon||null,desc:(item?.source||item?.sourceHint||'Dữ liệu native')+(box?' · '+(canOpen?'Mở nhận đúng vật phẩm trong bảng gốc':'Chưa đủ điều kiện hoặc nội dung chưa xác minh'):''),act:canOpen?()=>{const r=S.openNativeBox(id);if(r){this.app.refreshHeader();this.renderBag();UI.toast(r);}}:magic?()=>{this.eqTab='soul';this.app.navigate('equip');}:piece?.changePointNum>0?()=>{if(S.refineNativePiece(id)){this.app.refreshHeader();this.renderBag();UI.toast('Luyện hóa thành công');}}:null,actLbl:canOpen?'Mở / dùng 1':magic?'Tới Phụ Linh':piece?.changePointNum>0?'Luyện hóa 1':'HOLD'});}}
       const cur = cells.find(c => c.key === this.selectedBagKey) || cells[0];
       if (cur) this.selectedBagKey = cur.key;
 
@@ -668,6 +679,7 @@
       const comp=body.querySelector('#btn-native-compose');if(comp)comp.onclick=()=>{if(!S.composeNativeGem(cur.key))UI.toast('Cần 3 ngọc rời cùng cấp và mở khóa khảm!');this.app.refreshHeader();this.renderBag();};
       const sellBtn = body.querySelector('#btn-bag-sell');
       if (sellBtn) sellBtn.onclick = () => {
+        if(S.campaignNativeMode())return UI.toast('Dùng đúng giao dịch native của vật phẩm; không đổi chung thành 5.000 Bạc.');
         if (!cur || cur.cnt <= 0) return UI.toast('Không có vật phẩm để luyện hóa!');
         if (S.data.gemBag.includes(cur.key)) {
           if (S.usedByOther('eqGems',cur.key,null,null)) return UI.toast('Ngọc đang được khảm!');
