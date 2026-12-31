@@ -357,6 +357,7 @@
       if (u.debuffDef > 0) icons.push('assets/orig_ui/buff_def_dn.webp');
       if (u.stun > 0) icons.push('assets/orig_ui/buff_stun.webp');
       if (u.silence > 0) icons.push('assets/orig_ui/buff_silence.webp');
+      for(const [type,icon] of [[7,'buff_crit_up'],[10,'buff_atk_up'],[11,'buff_def_up'],[13,'buff_heal'],[14,'buff_heal']])if(this._nativeSum(u,type)>0&&!icons.includes('assets/orig_ui/'+icon+'.webp'))icons.push('assets/orig_ui/'+icon+'.webp');
       return icons.slice(0, 3);
     }
 
@@ -826,10 +827,12 @@
         if(k){u[k]=Math.max(u[k]||0,row.rounds);this._spawnFloat(u.homeX,u.homeY-110,{3:'Trầm mặc',4:'Choáng',5:'Ngủ'}[row.effectType],'status','#ffd740');}
         return;
       }
-      if(row.buffType!==1||![7,8,9,10,11,12,13,14,18,19,21,22,23].includes(row.effectType))return;
+      if(row.buffType!==1||![7,8,9,10,11,12,13,14,18,19,20,21,22,23].includes(row.effectType))return;
+      if(row.effectType===20&&!(u.hero?.nativeMoraleMax>0))return;
       u.nativeBuffs=u.nativeBuffs||[];
       u.nativeBuffs=u.nativeBuffs.filter(b=>!(b.row.id===row.id&&b.source===source.uid));u.nativeBuffs.push({row,source:source.uid,left:row.rounds});
       if(row.effectType===9)this._nativeResizeHp(u);
+      if(row.effectType===20)u.rage=Math.max(0,Math.min(100,u.rage+100*this._nativeSum(u,20)/u.hero.nativeMoraleMax));
       if(row.effectType===21){u.stun=0;u.sleep=0;u.silence=0;}
       this._spawnFloat(u.homeX,u.homeY-110,row.effectValue<0?'Giảm thuộc tính':'Hiệu ứng '+row.id,'status',row.effectValue<0?'#ff8a80':'#69f0ae');
     }

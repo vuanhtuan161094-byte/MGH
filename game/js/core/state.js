@@ -769,6 +769,7 @@
           crit: st.crit,rec:st.rec,critDmg:st.critDmg,
           hero: Object.assign({}, def, {
             nativeNormal:this.nativeSkill(id,false),nativeUltimate:this.nativeSkill(id,true),
+            nativeMoraleMax:this.combatNativeMode()?this.gameData.nativeCombatR9.cardCombat[this.heroCard(id)?.id]?.moraleMax:null,
             skillMult: (def.skillMult || 1.35) * (st.skillMultBonus || 1),
             skillLv: prog.skillLv || 1,
           }),
