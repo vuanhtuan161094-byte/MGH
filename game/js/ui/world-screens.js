@@ -771,7 +771,7 @@
         petSkinId: S.data.petSkinId,
         petLv: S.data.petLv,
         nativePlayerLevel:S.combatNativeMode()?S.data.playerLv:0,
-        nativePetHeal:S.nativePetHealMode(),
+        nativePetHeal:S.nativePetHealMode(),nativePetConfig:S.r121PetConfig(),
         speed: S.data.settings.speed || 1,
         autoBattle: !!S.data.settings.autoBattle,
         quality: S.data.settings.quality || 'high',

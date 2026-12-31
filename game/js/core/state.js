@@ -671,7 +671,37 @@
       const p={...this.r121Progress(id)},success=Math.random()<q.chance;if(success){p.breakLv++;p.fail=0;}else p.fail++;
       d.nativeCollectibleProgress=d.nativeCollectibleProgress||{};d.nativeCollectibleProgress[id]=p;this.save();return success;
     },
-    nativePetHealMode(){return this.combatNativeMode()&&this.data.nativePetMode==='heal';},
+    r121PetState(){return this.data.nativePetProgress||{star:1,xp:0,active:40001};},
+    r121PetLevel(xp=null){
+      const n=this.gameData.nativeHeroesR82,p=this.r121PetState(),v=xp??p.xp;let lv=1;
+      while(lv<Math.min(40,this.data.playerLv)&&Number.isFinite(n.card_level[lv+1]?.xp)&&v>=n.card_level[lv+1].xp)lv++;
+      return lv;
+    },
+    r121PetSkillIds(){return [40001,40002,40003];},
+    r121PetSelect(id){
+      if(!this.combatNativeMode()||!this.r121PetSkillIds().includes(id)||id>40000+this.r121PetState().star)return false;
+      this.data.nativePetProgress={...this.r121PetState(),active:id};this.data.nativePetMode='native';this.save();return true;
+    },
+    r121PetConfig(){
+      if(!this.combatNativeMode()||!['native','heal'].includes(this.data.nativePetMode))return null;
+      return {id:this.data.nativePetMode==='heal'?40001:this.r121PetState().active};
+    },
+    r121PetFeed(id){
+      const p=this.r121PetState(),xp=({'99011':100,'99012':300,'99013':1000})[id],cap=this.gameData.nativeHeroesR82.card_level[Math.min(40,this.data.playerLv)]?.xp;
+      if(!this.combatNativeMode()||p.star>=3||!xp||!Number.isFinite(cap)||p.xp+xp>cap||!this.r121Consume(id,1))return false;
+      this.data.nativePetProgress={...p,xp:p.xp+xp};this.save();return true;
+    },
+    r121PetStarQuote(){
+      if(!this.combatNativeMode())return null;const p=this.r121PetState(),row=[[20,30000,2,3302,10],[40,100000,20,3303,10]][p.star-1];
+      if(!row||this.r121PetLevel()<row[0])return null;
+      return {rice:row[1],materials:[['3301',row[2]],[String(row[3]),row[4]]]};
+    },
+    r121PetStar(){
+      const q=this.r121PetStarQuote(),d=this.data;if(!q||d.heroRice<q.rice||q.materials.some(([k,v])=>this.r121Count(k)<v))return false;
+      for(const [k,v] of q.materials)this.r121Consume(k,v);d.heroRice-=q.rice;
+      const p=this.r121PetState();d.nativePetProgress={...p,star:p.star+1,active:40001+p.star};d.nativePetMode='native';this.save();return true;
+    },
+    nativePetHealMode(){return !!this.r121PetConfig();},
     nativeSkill(id,ultimate=true,desiredLevel=null) {
       if(!this.combatNativeMode())return null;
       const c=this.heroCard(id),n=this.gameData.nativeCombatR9;if(!c)return null;

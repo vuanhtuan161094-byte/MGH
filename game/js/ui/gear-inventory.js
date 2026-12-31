@@ -421,6 +421,7 @@
               </button>
             `).join('')}
           </div>
+          ${S.combatNativeMode()?`<div class="info-panel"><strong>Thần thú native: ${S.r121PetState().star} sao · Lv.${S.r121PetLevel()}</strong><div>EXP ${S.r121PetState().xp}; hỗ trợ tiến cấp tới 3 sao, 4–10 HOLD.</div>${S.r121PetSkillIds().map(id=>`<button class="btn-blue btn-sm" data-r121-petskill="${id}" ${id>40000+S.r121PetState().star?'disabled':''}>${UI.esc(gd.nativeCombatR9.skills[id].name)}</button>`).join('')}<div>${['99011','99012','99013'].map(id=>`<button class="btn-sm btn-gold" data-r121-petfeed="${id}" ${S.r121Count(id)>0?'':'disabled'}>${S.activityName(id)} ×${S.r121Count(id)}</button>`).join('')}</div>${S.r121PetStarQuote()?`<div>${S.r121PetStarQuote().rice} Gạo · ${S.r121PetStarQuote().materials.map(([k,v])=>S.activityName(k)+' '+S.r121Count(k)+'/'+v).join(' · ')}</div><button id="btn-r121-petstar" class="btn-gold">Tăng sao</button>`:''}</div>`:''}
           <button id="btn-pet-lvup" class="btn-jade" style="width:100%;" type="button">⬆ Bồi Dưỡng Thần Thú (${UI.fmtNum(S.data.petLv * 4500)} Bạc)</button>
         </div>
 
@@ -453,6 +454,9 @@
           UI.toast(`Đã xuất chiến Thần Thú: ${gd.petSkins.find(x => x.id === S.data.petSkinId).name}!`);
         };
       });
+      body.querySelectorAll('[data-r121-petskill]').forEach(b=>b.onclick=()=>{if(S.r121PetSelect(Number(b.dataset.r121Petskill)))this.renderPets();});
+      body.querySelectorAll('[data-r121-petfeed]').forEach(b=>b.onclick=()=>{if(!S.r121PetFeed(b.dataset.r121Petfeed))return UI.toast('Vượt giới hạn hoặc chưa đủ vật phẩm!');this.app.refreshHeader();this.renderPets();});
+      const star=body.querySelector('#btn-r121-petstar');if(star)star.onclick=()=>{if(!S.r121PetStar())return UI.toast('Thiếu nguyên liệu!');this.app.refreshHeader();this.renderPets();};
       const petMode=body.querySelector('#btn-r12-pet-mode');if(petMode)petMode.onclick=()=>{S.data.nativePetMode=S.nativePetHealMode()?'legacy':'heal';S.save();this.renderPets();};
       const bUp = body.querySelector('#btn-pet-lvup');
       if (bUp) bUp.onclick = () => {

@@ -169,6 +169,7 @@
       this.nativePlayerLevel=config.nativePlayerLevel||0;
       this.nativePetHeal=!!config.nativePetHeal&&this.nativePlayerLevel>0;
       this.nativePetUses=0;
+      this.nativePetConfig=config.nativePetConfig||{id:40001};
       this.stage = config.stage || null;
       this.bgUrl = this.gameData.bgs[config.bgKey] || 'assets/bg/ch1_light.webp';
       this.speed = config.speed || 1;
@@ -230,7 +231,7 @@
       const petSkinId = config.petSkinId || (this.gameData.pet && this.gameData.pet.id) || 'feiyunchedian1';
       const petDef = (this.gameData.petSkins || []).find(p => p.id === petSkinId) || this.gameData.pet;
       const petLv = config.petLv || 15;
-      const petRule=this.nativePetHeal?this.gameData.nativeCombatR9.petSkills[40001]:null;
+      const petRule=this.nativePetHeal?this.gameData.nativeCombatR9.petSkills[this.nativePetConfig?.id||40001]:null;
       if(petRule)this.petRage=100*petRule.moraleInit/petRule.moraleMax;
       this.petUnit = {
         uid: 'pet_0',
@@ -251,7 +252,7 @@
           namePic: null,
           voice: null,
           fallbackFx: petDef.fx,
-          nativeUltimate:petRule?this.gameData.nativeCombatR9.skills[40001]:null,
+          nativeUltimate:petRule?this.gameData.nativeCombatR9.skills[this.nativePetConfig?.id||40001]:null,
         },
         role: this.gameData.roles[petDef.id],
         maxHp: 99999, hp: 99999,
@@ -564,7 +565,7 @@
           if (u.debuffAtk > 0) u.debuffAtk--;
           if (u.debuffDef > 0) u.debuffDef--;
         });
-        if(this.nativePetHeal){const r=this.gameData.nativeCombatR9.petSkills[40001];this.petRage=Math.min(100,this.petRage+100*r.addmorale/r.moraleMax);}
+        if(this.nativePetHeal){const r=this.gameData.nativeCombatR9.petSkills[this.nativePetConfig?.id||40001];this.petRage=Math.min(100,this.petRage+100*r.addmorale/r.moraleMax);}
         this.round++;
       }
       this.betweenTimer = 0.22;
@@ -800,8 +801,12 @@
     }
     _canNativePetHeal(){
       if(!this.nativePetHeal)return true;
-      const r=this.gameData.nativeCombatR9.petSkills[40001];
-      return this.nativePetUses<r.shifangnumber&&this.ourUnits.some(u=>u.hp>0&&u.hp<u.maxHp);
+      const r=this.gameData.nativeCombatR9.petSkills[this.nativePetConfig?.id||40001];
+      if(this.nativePetUses>=r.shifangnumber)return false;
+      const id=this.nativePetConfig?.id||40001;
+      if(id===40003)return this.ourUnits.some(u=>u.hp<=0)&&this.ourUnits.some(u=>u.hp>0);
+      if(id===40002)return this.ourUnits.some(u=>u.hp>0&&(u.hp<u.maxHp||u.stun||u.sleep||u.silence||u.debuffAtk||u.debuffDef||u.nativeBuffs?.some(x=>x.row.effectValue<0)));
+      return this.ourUnits.some(u=>u.hp>0&&u.hp<u.maxHp);
     }
     _nativeHitChance(u,t){
       if(!this.nativePlayerLevel||this.nativePlayerLevel<15)return 1;
@@ -870,6 +875,17 @@
     _nativeEffects(act){
       const n=this.gameData.nativeCombatR9,row=act.nativeSkill,u=act.actor;
       if(row.effectType===101&&u.isPet){const target=act.allyPool.filter(a=>a.hp>0&&a.hp<a.maxHp).sort((a,b)=>a.hp/a.maxHp-b.hp/b.maxHp)[0];if(target)this._nativeHp(target,row.effectValue*this._nativeStat(target,'rec'));return;}
+      if(u.isPet&&row.effectType===102){
+        const allies=act.allyPool.filter(a=>a.hp>0);
+        const target=allies.sort((a,b)=>a.hp/a.maxHp-b.hp/b.maxHp).find(a=>a.hp<a.maxHp||a.stun||a.sleep||a.silence||a.debuffAtk||a.debuffDef||a.nativeBuffs?.some(x=>x.row.effectValue<0));
+        if(target){target.stun=target.sleep=target.silence=target.debuffAtk=target.debuffDef=0;const hpBefore=this._nativeSum(target,9);target.nativeBuffs=(target.nativeBuffs||[]).filter(x=>x.row.effectValue>=0);if(hpBefore!==this._nativeSum(target,9))this._nativeResizeHp(target);this._nativeRegister(target,n.buffs[row.buffId],u);}
+        return;
+      }
+      if(u.isPet&&row.effectType===103){
+        const target=this.ourUnits.filter(a=>a.hp<=0).sort((a,b)=>b.maxHp-a.maxHp)[0];
+        if(target){target.hp=target.maxHp;target.rage=100;target.stun=target.sleep=target.silence=0;target.action='standby';target.wetTick=0;this._spawnFloat(target.homeX,target.homeY-96,'Tái Sinh','heal');}
+        return;
+      }
       if(row.effectType===2){
         const allies=act.allyPool.filter(a=>a.hp>0);
         const targets=row.targetNum===1?[u]:row.targetNum===6?allies:this._nativeSample(allies.filter(a=>a.hp<a.maxHp),row.targetNum-50);

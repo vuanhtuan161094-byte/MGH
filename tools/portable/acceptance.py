@@ -65,10 +65,30 @@ try:
         page.locator("#btn-enter-game").click(timeout=60000)
         assert page.evaluate("()=>JSON.stringify({stars:MHGH_State.data.nativeCampaign.stars,gold:MHGH_State.data.gold,rice:MHGH_State.data.heroRice})")==saved
         page.screenshot(path="portable-playable.png")
+        # Isolated advanced fixture; no claims of earned endgame.
+        fixture=page.evaluate("""()=>{const S=MHGH_State,d=S.data,id=d.squad[0],p=S.getHeroProg(id);d.playerLv=50;d.gold=1000000;d.heroRice=1000000;
+          d.ownedTrumps=['tr_8001','tr_8002','tr_8003'];p.trump='tr_8001';
+          const before=S.computeHeroStats(id,true),guard=S.r121Feed('trump','tr_8002','tr_8001');
+          const first=S.r121Feed('trump','tr_8001','tr_8002'),second=S.r121Feed('trump','tr_8001','tr_8003'),after=S.computeHeroStats(id,true);
+          if(guard||!first||!second||S.r121Level('trump','tr_8001')!==1||after.atk<=before.atk||d.ownedTrumps.length!==1)throw Error('treasure growth '+JSON.stringify({guard,first,second,lv:S.r121Level('trump','tr_8001'),before:before.atk,after:after.atk}));
+          d.ownedLingshou=['ls_60001','ls_60002'];p.lingshou='ls_60001';const l0=S.computeHeroStats(id,true),l=S.r121Feed('lingshou','ls_60001','ls_60002'),l1=S.computeHeroStats(id,true);
+          if(!l||S.r121Level('lingshou','ls_60001')!==2||l1.hp<=l0.hp)throw Error('lingshou growth');
+          const raw=S.gameData.nativeHeroesR82.card_level;d.nativePetProgress={star:1,xp:raw[20].xp-100,active:40001};
+          d.nativeCampaign.loot['99011']=1;d.nativeCampaign.loot['3301']=2;d.nativeCampaign.loot['3302']=10;
+          const gold=d.heroRice,feed=S.r121PetFeed('99011'),star=S.r121PetStar();
+          if(!feed||!star||S.r121PetState().star!==2||S.r121PetConfig().id!==40002||d.heroRice!==gold-30000||S.r121PetSelect(40003))throw Error('pet first star');
+          const B=MHGH_App.battle,N=S.gameData.nativeCombatR9;
+          const t={uid:'fixture',hp:500,maxHp:1000,baseMaxHp:1000,rec:100,nativeBuffs:[],stun:2,sleep:1,silence:1,debuffAtk:1,debuffDef:1,homeX:0,homeY:0};
+          const u={uid:'pet_fixture',isPet:true};B._nativeEffects({actor:u,nativeSkill:N.skills[40002],allyPool:[t],hitTargets:[]});
+          if(t.stun||t.silence||!t.nativeBuffs.some(x=>x.row.id===423))throw Error('cleanse');
+          const old=B.ourUnits;const dead={uid:'dead_fixture',hp:0,maxHp:800,homeX:0,homeY:0};B.ourUnits=[t,dead];B._nativeEffects({actor:u,nativeSkill:N.skills[40003],allyPool:[t],hitTargets:[]});B.ourUnits=old;
+          if(dead.hp!==800||dead.rage!==100)throw Error('revive');
+          return {treasureLevel:S.r121Level('trump','tr_8001'),treasureAtkDelta:after.atk-before.atk,lingshouLevel:S.r121Level('lingshou','ls_60001'),lingshouHpDelta:l1.hp-l0.hp,petStar:S.r121PetState().star,cleanse:true,revive:true};}""")
+        print("R121_FIXTURE",json.dumps(fixture),flush=True)
         assert not errors,errors
         assert not external,external
         browser.close()
-    receipt={"status":"PASS","origin":origin,"exe_sha256":hashlib.sha256(exe.read_bytes()).hexdigest(),"port_conflict":"PASS","duplicate_launch":"PASS","server_restart_save":"PASS","real_first_mission":"PASS","external_requests":external,"js_errors":errors,"scope":"Windows executable with --no-browser, Edge automation on same localhost origin; default-browser opening not exercised; external page requests blocked; service worker disabled for network proof."}
+    receipt={"status":"PASS","origin":origin,"exe_sha256":hashlib.sha256(exe.read_bytes()).hexdigest(),"port_conflict":"PASS","duplicate_launch":"PASS","server_restart_save":"PASS","real_first_mission":"PASS","r121_fixture":fixture,"external_requests":external,"js_errors":errors,"scope":"Windows executable with --no-browser, Edge automation on same localhost origin; default-browser opening not exercised; external page requests blocked; service worker disabled for network proof."}
     print(json.dumps(receipt),flush=True)
     Path("portable-receipt.json").write_text(json.dumps(receipt,indent=2))
 finally:
