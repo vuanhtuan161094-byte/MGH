@@ -63,6 +63,9 @@ with sync_playwright() as p:
     capture(page,"F02_heroes","heroes")
     capture(page,"F03_hero_detail",action=lambda:page.evaluate("()=>MHGH_App.openHeroDetail(MHGH_State.data.squad[0])"))
     capture(page,"F04_formation","formation")
+    for name,screen in [("F08_treasure","trumps"),("F09_pet","pets"),("F10_gacha","gacha"),("F11_pve","pve")]:
+        capture(page,name,screen)
+        assert page.evaluate("s=>MHGH_App.currentScreen===s",screen),screen
     capture(page,"F05_campaign","campaign")
     capture(page,"F06_mission",action=lambda:page.locator('[data-native-hub="1001"]').first.click())
     def fresh_battle():
@@ -109,6 +112,7 @@ with sync_playwright() as p:
     page.evaluate("()=>MHGH_UI.closeModal()")
     assert page.evaluate("()=>JSON.stringify(MHGH_State.data)")==saved
     capture(page,"A09_pet","pets")
+    assert page.evaluate("()=>{const b=document.querySelector('#pets-body'),l=b.querySelector('.r151-pet-left').getBoundingClientRect(),r=b.querySelector('.r151-pet-right').getBoundingClientRect();return getComputedStyle(b).display==='grid'&&r.left>=l.right-2&&Math.abs(r.top-l.top)<4}"),"pet two-column layout"
     saved=page.evaluate("()=>JSON.stringify(MHGH_State.data)")
     capture(page,"A10_pet_passive",action=lambda:page.locator('[data-r151-pet-tab="passive"]').click())
     assert page.locator('[data-r122-passive]').first.is_visible()
@@ -118,6 +122,8 @@ with sync_playwright() as p:
     assert page.evaluate("()=>JSON.stringify(MHGH_State.data)")==saved
     capture(page,"A15_gacha","gacha")
     assert page.locator('[data-pull]').count()==3
+    assert page.evaluate("()=>[...document.querySelectorAll('.r151-recruit-hall .gd-door')].every(e=>getComputedStyle(e).visibility==='hidden')")
+    page.evaluate("()=>{const S=MHGH_State,p=S.getHeroProg(S.data.squad[0]);p.train.hp=12345;p.train.atk=7654;p.train.def=4321;p.train.rec=2345;S.data.trainDan=123456}")
     capture(page,"A21_train","train")
     assert page.locator('[data-do-train]').count()==3
     capture(page,"A24_pve","pve")
@@ -141,6 +147,7 @@ for j,path in enumerate(chosen):
 im.save(OUT/"native_asset_samples.jpg",quality=85);emit_image(OUT/"native_asset_samples.jpg")
 for name,group in [
  ("fresh_sheet",["F01_home_desktop","F02_heroes","F03_hero_detail","F04_formation","F05_campaign","F06_mission","F07_combat"]),
+ ("fresh_target_sheet",["F08_treasure","F09_pet","F10_gacha","F11_pve"]),
  ("advanced_sheet1",["A02_hero_detail","A04_equipment","A05_magic","A06_gems","A07_treasure","A08_treasure_growth"]),
  ("advanced_sheet2",["A09_pet","A10_pet_passive","A11_pet_ling","A15_gacha","A21_train","A24_pve"]),
  ("mobile_sheet",["M01_equip","M02_treasure","M03_pet","M04_gacha","M05_train","M06_pve"])]:
@@ -148,4 +155,4 @@ for name,group in [
 receipt={"baseline":"1b8cd5a50ca00a06ef13fcade35a7e965aedeaec","screens":results,"failures":failures,"page_errors":errors,"blocked_external":blocked,"advanced_fixture":fixture,"source_samples":[p.name for p in chosen],"scope":"visual review only; fresh and isolated advanced normal saves; no production gameplay changes"}
 (OUT/"receipt.json").write_text(json.dumps(receipt,ensure_ascii=False,indent=2),encoding="utf8")
 print("R151_RECEIPT "+json.dumps({"captures":len(results),"failures":failures,"page_errors":errors,"blocked":blocked},ensure_ascii=False),flush=True)
-assert len(results)==26 and not failures and not errors and not blocked,(len(results),failures,errors,blocked)
+assert len(results)==30 and not failures and not errors and not blocked,(len(results),failures,errors,blocked)

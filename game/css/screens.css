@@ -1355,7 +1355,7 @@ body.theme-jade #app-shell{--panel-bg:linear-gradient(145deg,#2e3c30,#17231c);--
 #trumps-body .r151-treasure .hc-desc{line-height:1.55}
 #trumps-body .r151-treasure>button{grid-column:2;max-width:none;justify-self:end;min-width:96px}
 #trumps-body .r151-treasure .hc-desc button{margin:5px 0 0 6px}
-.r151-pet-layout{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;align-content:start}
+#pets-body.r151-pet-layout{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;align-content:start}
 .r151-pet-left,.r151-pet-right{min-width:0}
 #pets-body .r151-pet-left .pet-stage-box{height:260px;max-width:none;margin:0 0 8px;background:radial-gradient(ellipse at 50% 60%,#99805745,transparent 65%),url('../assets/orig_ui/pet_bg.webp') center/cover,#231b15;box-shadow:inset 0 0 0 3px #382b20}
 #pets-body .r151-pet-left .pet-stage-box canvas{object-fit:contain}
@@ -1387,7 +1387,7 @@ body.theme-jade #app-shell{--panel-bg:linear-gradient(145deg,#2e3c30,#17231c);--
 .r151-recruit-hall{background:url('../assets/orig_ui/gacha_bg.webp') center/100% 100% no-repeat;border:1px solid #b19360;padding:8px;min-height:0}
 .r151-recruit-hall .gacha-doors{margin:0;gap:6px;align-items:stretch}
 .r151-recruit-hall .gacha-door-card{background:none;border:0!important;box-shadow:none;padding:5px 3px 8px;gap:7px;min-width:0}
-.r151-recruit-hall .gd-door{height:clamp(130px,28vh,230px);filter:drop-shadow(0 3px 4px #0b0806)}
+.r151-recruit-hall .gd-door{height:clamp(130px,28vh,230px);visibility:hidden} /* Native gacha_bg already contains three finished doors; redundant original overlay includes opaque black bands. Keep layout space and preserve underlying assets. */
 .r151-recruit-hall .gacha-door-card>div{background:#211a15eb;border:1px solid #ad8c55;width:100%;padding:7px 4px;color:#f4dfb5!important;line-height:1.3}
 .r151-recruit-hall .gacha-door-card .gd-cost{min-height:54px;display:grid;place-items:center;color:#fff0cb!important}
 .r151-recruit-hall .gd-btn{margin-top:auto;background:#281d15bb;padding:4px;border:1px solid #ab8d58;min-width:65%}
@@ -1402,7 +1402,7 @@ body.theme-jade #app-shell{--panel-bg:linear-gradient(145deg,#2e3c30,#17231c);--
  .r151-eq-art{width:132px;height:132px}
  .r151-eq-ident h2{font-size:28px}
  .r151-treasure-gallery{grid-template-columns:repeat(2,minmax(0,1fr))}
- .r151-pet-layout{grid-template-columns:minmax(0,.95fr) minmax(0,1.15fr);align-content:start}
+ #pets-body.r151-pet-layout{grid-template-columns:minmax(0,.95fr) minmax(0,1.15fr);align-content:start}
  #pets-body .r151-pet-left{position:sticky;top:0}
  #pets-body .r151-pet-left .pet-stage-box{height:345px}
  #train-body{grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);grid-template-rows:auto auto 1fr;align-items:start}
