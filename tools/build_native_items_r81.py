@@ -39,7 +39,8 @@ def build(xapk,root,decoded=None):
         for k,r in sorted(table(name).items(),key=lambda x:int(x[0])):
             b=ib[k]
             path="png/item/"+folder+"/"+b["icon"]
-            png=obb.read(path)
+            source=obb.read(path)
+            png=decode(source) if source.startswith(b"CFFC#x$") else source
             assert png[:8]==b'\x89PNG\r\n\x1a\n'
             (dest/(k+".png")).write_bytes(png)
             v={"id":prefix+k,"rawId":int(k),"name":b["name"],"color":b["color"],
@@ -48,7 +49,7 @@ def build(xapk,root,decoded=None):
                 part=r["part"];slot=["helm","weapon","armor","belt","shoe"][part-1]
                 v.update(slot=slot,name=["Mũ","Kiếm","Áo","Đai","Giày"][part-1]+" "+b["name"],effectType=r["effectType"],effectValue=r["effectValue"],strengthValue=r["strengthValue"],requireLevel=r["requireLevel"])
             arr.append(v)
-            out["icons"].append({"id":int(k),"source":path,"sha256":hashlib.sha256(png).hexdigest()})
+            out["icons"].append({"id":int(k),"source":path,"sourceSha256":hashlib.sha256(source).hexdigest(),"sha256":hashlib.sha256(png).hexdigest()})
         out[kind]=arr
     assert [len(out[k]) for k in CATS]==[119,243,95,165,25]
     out["pets"]=list(table("pet_skin").values())
@@ -56,7 +57,9 @@ def build(xapk,root,decoded=None):
     out["strengthCosts"]={k:v["silver"] for k,v in table("equipment_level").items()}
     mats={k for r in out["upgrades"].values() for k in r["materials"]}
     out["materials"]={k:{"name":ib[k]["name"],"sourceHint":ib[k]["desc2"]} for k in sorted(mats)}
-    out["gemComposeNeed"]=int(table("global_setting")["GemEachComposeNeed"]["value"])
+    settings=table("global_setting")
+    out["gemComposeNeed"]=int(settings["GemEachComposeNeed"]["value"])
+    out["strengthMods"]={str(i):settings["strengthTypeMod"+str(i)]["value"] for i in (1,2,3,4,6)}
     for n in ["equipment2_level","equipment2_star","equipment2_piece","equipment2_shop","lingshou_level","lingshou_upgrade","lingshou_piece","lingshou_shop","item_box","item_shop","exchange_point","pet_mission_drop"]:
         out[n]=table(n)
     h,mission,sub,monster=[table(n) for n in ["map_huimu","map_guanqia","map_ziguanqia","map_guaiwu"]]

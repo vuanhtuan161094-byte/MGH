@@ -819,6 +819,7 @@
         bonusText = `+${UI.fmtNum(gainGold)} Bạc · +${gainKnb} KNB · +${gainExp} EXP`;
 
         if (res.mode === 'campaign' && st.id) {
+          bonusText += S.grantNativeHub(st.id);
           const prevStars = S.data.campaign.stageStars[st.id] || 0;
           S.data.campaign.stageStars[st.id] = Math.max(prevStars, res.stars);
           if (st.id >= S.data.campaign.maxStage) S.data.campaign.maxStage = Math.min(49, st.id + 1);

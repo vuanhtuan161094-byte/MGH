@@ -52,12 +52,62 @@
     },
 
     // 1. TRANG BỊ 3-PANE (LEFT 5 HEROES | MIDDLE 4 SLOTS | RIGHT STATS + UPGRADE)
+    renderNativeEquip() {
+      const S=global.MHGH_State,gd=this.app.gameData,n=gd.nativeItemsR81,UI=global.MHGH_UI;
+      const root=document.getElementById('equip-layout');
+      if(!root||!S.canAccess('equip'))return;
+      if(!S.data.ownedHeroes.includes(this.selectedHeroId))this.selectedHeroId=S.data.squad[0];
+      const hero=this.selectedHeroId,p=S.getHeroProg(hero),slots=S.equipmentSlots();
+      const labels={helm:'Mũ',weapon:'Kiếm',armor:'Áo',belt:'Đai',shoe:'Giày'};
+      const effects={1:'HP',2:'Công',3:'Thủ',4:'Hồi',6:'Tốc'};
+      const fallback={helm:'slot_manual',weapon:'slot_weapon',armor:'slot_armor',belt:'slot_accessory',shoe:'slot_accessory'};
+      if(!slots.includes(this.selectedSlot))this.selectedSlot='weapon';
+      if(S.gate(this.eqTab)>S.data.playerLv)this.eqTab='str';
+      const slot=this.selectedSlot,item=S.findEquipment(p.equip[slot]),lv=item?S.nativeLevel(item.id):0;
+      const avail=n.equipment.filter(e=>e.slot===slot&&S.data.ownedEquip.includes(e.id)&&!S.usedByOther('equip',e.id,hero,slot));
+      const recipe=item&&n.upgrades[item.rawId],next=recipe&&S.findEquipment('ne_'+recipe.upgradeId);
+      const heroList=S.data.squad.map(id=>`<button class="equip-hero-btn ${id===hero?'active':''}" data-eq-h="${id}"><img src="./${gd.roles[id]?.p3||''}" alt=""><span>${UI.esc(S.getHeroDef(id).name)}</span></button>`).join('');
+      const slotList=slots.map(k=>{const e=S.findEquipment(p.equip[k]);return `<button class="eq-slot-btn ${k===slot?'active':''}" data-eq-sl="${k}"><img src="./${e?e.icon:'assets/orig_ui/'+fallback[k]+'.webp'}" alt=""><small>${labels[k]}${e?' +'+S.nativeLevel(e.id):''}</small></button>`;}).join('');
+      const title=item?`<div style="display:flex;align-items:center;gap:6px"><img style="width:46px;height:46px" src="./${item.icon}" alt=""><div><strong>${UI.esc(item.name)}</strong><div>${effects[item.effectType]} +${UI.fmtNum(S.nativeValue(item))} · +${lv}</div></div></div>`:`<strong>Chưa có ${labels[slot]}</strong>`;
+      let detail='';
+      if(this.eqTab==='str'){
+        detail=title+(item?`<p>Phí cường hóa: ${UI.fmtNum(S.nativeCost(item)||0)} Bạc · Giới hạn +${S.levelCap('strengthLimit')}</p><div style="display:flex;gap:4px"><button id="btn-eq-up1" class="btn-gold btn-sm">+1</button><button id="btn-eq-up5" class="btn-imperial btn-sm">+5</button></div>`:'')+
+          (next?`<div class="info-panel" style="margin-top:6px"><img style="width:32px;height:32px" src="./${next.icon}" alt=""> ${UI.esc(next.name)}<div>Yêu cầu cường hóa +${recipe.requireLevel}</div>${Object.entries(recipe.materials).map(([k,v])=>`<div>${UI.esc(n.materials[k].name)}: ${S.data.nativeMaterials[k]||0}/${v.value}</div>`).join('')}<button id="btn-native-upgrade" class="btn-gold btn-sm">Thăng bậc</button></div>`:'')+
+          `<button id="btn-eq-swap" class="btn-jade btn-sm" style="margin-top:6px">Chọn trang bị (${avail.length})</button>`+(item?'<button id="btn-native-unequip" class="btn-imperial btn-sm">Tháo</button>':'')+
+          '<div style="font-size:10px;margin-top:6px">Bách Chiến: hồi Kháng Kim, Phá Trận, Trại Kim. Giày: đổi điểm Tỷ Võ (chưa mở đường đổi). Hồi: chưa nối công thức chiến đấu.</div>';
+      }else if(this.eqTab==='gem'){
+        const gems=n.gems.filter(g=>(S.data.nativeGemCounts[g.id]||0)>S.nativeGemUsed(g.id,hero,slot));
+        detail=title+`<div>Ngọc đã khảm: ${UI.esc(gd.gems.find(g=>g.id===p.eqGems[slot])?.name||'Trống')}</div><button id="btn-native-unsocket" class="btn-imperial btn-sm">Tháo ngọc</button>`+
+          gems.map(g=>`<button data-native-gem="${g.id}" class="btn-blue btn-sm"><img src="./${g.icon}" style="width:22px;height:22px" alt="">${UI.esc(g.name)}</button>`).join('');
+      }else{
+        detail=title+'<p>Phụ Linh: 25 phù gốc đã phục hồi. Chưa áp dụng hiệu ứng bộ và nguồn kiếm; không trừ nguyên liệu khi chưa có cơ chế xác nhận.</p>';
+      }
+      root.innerHTML=`<div class="equip-hero-col">${heroList}</div><div class="equip-slot-col">${slotList}</div><div class="equip-detail-pane">${detail}</div>`;
+      const refresh=()=>{this.app.refreshHeader();this.renderNativeEquip();};
+      root.querySelectorAll('[data-eq-h]').forEach(b=>b.onclick=()=>{this.selectedHeroId=b.dataset.eqH;this.renderNativeEquip();});
+      root.querySelectorAll('[data-eq-sl]').forEach(b=>b.onclick=()=>{this.selectedSlot=b.dataset.eqSl;this.renderNativeEquip();});
+      for(const [key,count] of [['#btn-eq-up1',1],['#btn-eq-up5',5]]){const b=root.querySelector(key);if(b)b.onclick=()=>{if(!S.strengthenNative(hero,slot,count))UI.toast('Không đủ Bạc hoặc đã đạt giới hạn!');refresh();};}
+      const up=root.querySelector('#btn-native-upgrade');if(up)up.onclick=()=>{if(!S.upgradeNative(hero,slot))UI.toast('Chưa đủ cấp/nguyên liệu hoặc đã sở hữu bậc kế tiếp!');refresh();};
+      const off=root.querySelector('#btn-native-unequip');if(off)off.onclick=()=>{S.equipNative(hero,slot,null);refresh();};
+      const swap=root.querySelector('#btn-eq-swap');if(swap)swap.onclick=()=>{
+        if(!avail.length)return UI.toast('Chưa có trang bị phù hợp!');
+        const modal=UI.openModal('Chọn '+labels[slot],avail.map(e=>`<div class="h-card"><img class="hc-ico" src="./${e.icon}" alt=""><div class="hc-body"><strong>${UI.esc(e.name)}</strong><div>${effects[e.effectType]} +${S.nativeValue(e)}</div></div><button data-pick-eq="${e.id}" class="btn-gold btn-sm">Mặc</button></div>`).join(''));
+        modal.querySelectorAll('[data-pick-eq]').forEach(b=>b.onclick=()=>{if(!S.equipNative(hero,slot,b.dataset.pickEq))return UI.toast('Trang bị không có sẵn!');UI.closeModal();refresh();});
+      };
+      root.querySelectorAll('[data-native-gem]').forEach(b=>b.onclick=()=>{
+        const id=b.dataset.nativeGem;if(!item||!S.canAccess('gem')||(S.data.nativeGemCounts[id]||0)<=S.nativeGemUsed(id,hero,slot))return UI.toast('Cần trang bị và ngọc có sẵn!');
+        p.eqGems[slot]=id;S.save();refresh();
+      });
+      const uns=root.querySelector('#btn-native-unsocket');if(uns)uns.onclick=()=>{delete p.eqGems[slot];S.save();refresh();};
+    },
+
     renderEquip() {
       const S = global.MHGH_State;
       const gd = this.app.gameData;
       const UI = global.MHGH_UI;
       const root = document.getElementById('equip-layout');
       if (!root) return;
+      if(S.nativeMode()) return this.renderNativeEquip();
       if (S.gate(this.eqTab) > S.data.playerLv) this.eqTab = 'str';
       if (!S.data.ownedHeroes.includes(this.selectedHeroId)) this.selectedHeroId = S.data.squad[0];
       const prog = S.getHeroProg(this.selectedHeroId);
@@ -552,8 +602,9 @@
               S.data.gold += 50000;
               S.data.trainDan += 15;
               S.data.breakStone += 8;
-              const g = gd.gems[Math.floor(Math.random() * gd.gems.length)];
-              if (g && !S.data.gemBag.includes(g.id)) S.data.gemBag.push(g.id);
+              const pool=S.nativeMode()?gd.gems.filter(g=>[10001,10002,10003,10004,10101,10102,10103,10104,10201,10202,10203,10204].includes(g.rawId)):gd.gems;
+              const g = pool[Math.floor(Math.random() * pool.length)];
+              if(g&&S.nativeMode())S.addNativeGem(g.id);else if (g && !S.data.gemBag.includes(g.id)) S.data.gemBag.push(g.id);
               S.save();
               global.MHGH_Audio.playSfx('mx72_cf_star');
               this.app.refreshHeader();
@@ -565,13 +616,14 @@
         ];
       } else {
         cells = gd.gems.filter(g => S.data.gemBag.includes(g.id)).map(g => ({
-          key: g.id, name: g.name, icon: g.icon, cnt: 1,
+          key: g.id, name: g.name, icon: g.icon, cnt: S.nativeMode()?(S.data.nativeGemCounts[g.id]||0):1,
           desc: `Khảm vào trang bị: HP +${g.hp} · Công +${g.atk} · Thủ +${g.def}`,
           act: () => { this.eqTab = 'gem'; this.app.navigate('equip'); },
           actLbl: 'Khảm Vào Trang Bị',
         }));
       }
 
+      if(S.nativeMode()&&this.bagTab==='items')for(const [k,v] of Object.entries(S.data.nativeMaterials))if(v>0){const m=gd.nativeItemsR81.materials[k];if(m)cells.push({key:'native_mat_'+k,name:m.name,cnt:v,icon:'assets/items/shop/3008.webp',desc:m.sourceHint,act:()=>this.app.navigate('equip'),actLbl:'Tới thăng bậc'});}
       const cur = cells.find(c => c.key === this.selectedBagKey) || cells[0];
       if (cur) this.selectedBagKey = cur.key;
 
@@ -590,7 +642,7 @@
             <div style="font-size:12px;color:#e3c89a;margin:5px 0 10px;">${UI.esc(cur.desc)}</div>
             <div style="display:flex;gap:8px;">
               <button id="btn-bag-use" class="btn-gold" style="flex:1;" type="button">${cur.actLbl}</button>
-              <button id="btn-bag-sell" class="btn-imperial" type="button">Luyện Hóa (+5K Bạc)</button>
+              ${S.nativeMode()&&this.bagTab==='gems'?'<button id="btn-native-compose" class="btn-gold" type="button">Ghép 3 ngọc</button>':'<button id="btn-bag-sell" class="btn-imperial" type="button">Luyện Hóa (+5K Bạc)</button>'}
             </div>
           </div>
         ` : '<div class="info-panel">Túi trống.</div>'}
@@ -601,6 +653,7 @@
       });
       const useBtn = body.querySelector('#btn-bag-use');
       if (useBtn && cur && cur.act) useBtn.onclick = () => cur.act();
+      const comp=body.querySelector('#btn-native-compose');if(comp)comp.onclick=()=>{if(!S.composeNativeGem(cur.key))UI.toast('Cần 3 ngọc rời cùng cấp và mở khóa khảm!');this.app.refreshHeader();this.renderBag();};
       const sellBtn = body.querySelector('#btn-bag-sell');
       if (sellBtn) sellBtn.onclick = () => {
         if (!cur || cur.cnt <= 0) return UI.toast('Không có vật phẩm để luyện hóa!');
@@ -675,6 +728,7 @@
           b.onclick = () => this.app.openHeroDetail(b.dataset.bookHero);
         });
       } else if (this.bookTab === 'equip') {
+        if(S.nativeMode()){body.innerHTML=S.equipmentCatalog().map(e=>`<div class="h-card"><img class="hc-ico" src="./${e.icon}" alt=""><div class="hc-body"><div class="hc-title">${UI.esc(e.name)}</div><div class="hc-desc">${UI.esc(e.description)} · ${UI.esc(e.sourceHint)}</div></div></div>`).join('');return;}
         body.innerHTML = gd.equipment.map(e => `
           <div class="h-card">
             <img class="hc-ico" src="./${e.icon}" alt="">

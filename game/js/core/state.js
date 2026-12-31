@@ -203,6 +203,135 @@
   const State = {
     isNormal() { return this.data.profile === 'normal'; },
     isDemo() { return DEMO_SLOT && this.data.profile === 'demo'; },
+    nativeMode() { return this.isNormal() && !!this.gameData.nativeItemsR81; },
+    equipmentSlots() { return this.nativeMode() ? ['helm','weapon','armor','belt','shoe'] : ['weapon','armor','helm','shoe']; },
+    equipmentCatalog() { return this.nativeMode() ? this.gameData.nativeItemsR81.equipment : this.gameData.equipment; },
+    findEquipment(id) { return this.equipmentCatalog().find(e=>e.id===id); },
+    nativeLevel(id) { return Number(this.data.nativeGearLevels?.[id] || 0); },
+    nativeValue(item) { return item.effectValue + Math.ceil(this.nativeLevel(item.id)*item.strengthValue); },
+    nativeCost(item) {
+      const n=this.gameData.nativeItemsR81;
+      return Math.round(n.strengthCosts[this.nativeLevel(item.id)+1]*n.strengthMods[item.effectType]);
+    },
+    nativeFlat(entries) {
+      const v={hp:0,atk:0,def:0,spd:0,rec:0}, keys={1:'hp',2:'atk',3:'def',4:'rec',6:'spd'};
+      for (const [type,value] of entries||[]) if(keys[type] && Number.isFinite(value)) v[keys[type]]+=value;
+      return v;
+    },
+    applyNativeCatalogs() {
+      if (!this.nativeMode()) return;
+      const gd=this.gameData,n=gd.nativeItemsR81;
+      // Existing V4 acquisition routes retained for these supported IDs only. Exact
+      // flat native values replace synthetic stats; remaining effect codes are HOLD.
+      for(const [key,field] of [['trumps','baseEffectID'],['lingshou','baseEffect']]) {
+        gd[key]=gd[key].map(old=>{
+          const item=n[key].find(x=>x.id===old.id);
+          return item ? {...old,...this.nativeFlat(item.raw[field]),name:item.name,icon:item.icon,
+            nativeRaw:item.raw,desc:item.description+' · '+item.sourceHint+' · Hiệu ứng đặc biệt chưa phục hồi',
+            specialHeroes:[]} : old;
+        });
+      }
+      gd.gems=n.gems.map(item=>({...item,...this.nativeFlat([[item.raw.effectType,item.raw.effectValue]]),desc:item.description}));
+      gd.petSkins=gd.petSkins.map(old=>{
+        const item=n.pets.find(x=>x.resID2===old.id);
+        return item?{...old,name:item.name,nativePieceId:item.pieceId,nativePieceCount:item.pieceCount}:old;
+      });
+    },
+    nativeMigrate() {
+      if (!this.nativeMode()) return;
+      const d=this.data, n=this.gameData.nativeItemsR81;
+      if (!d.nativeGearLevels) d.nativeGearLevels={};
+      if (!d.nativeMaterials) d.nativeMaterials={};
+      if (!d.nativeGearClaimed) d.nativeGearClaimed={};
+      if (!d.nativeGemCounts) d.nativeGemCounts=Object.fromEntries(d.gemBag.map(id=>[id,1]));
+      if(d.nativeItemsVersion===1) return;
+      const map=id=>n.equipment.some(x=>x.id===id)?id:(this.gameData.equipment.find(x=>x.id===id)?'ne_'+this.gameData.equipment.find(x=>x.id===id).rawId:id);
+      d.nativeLegacyEquipment=Object.fromEntries(d.ownedHeroes.map(id=>[id,JSON.parse(JSON.stringify({equip:d.heroes[id].equip,eqLv:d.heroes[id].eqLv,eqSoul:d.heroes[id].eqSoul,eqGems:d.heroes[id].eqGems}))]));
+      d.ownedEquip=[...new Set(d.ownedEquip.map(map))];
+      const used=new Set();
+      for(const id of d.ownedHeroes){
+        const p=d.heroes[id],old=p.equip||{},levels=p.eqLv||{};
+        const newEquip={helm:null,weapon:null,armor:null,belt:null,shoe:null},newLv={};
+        for(const [slot,oldId] of Object.entries(old)){
+          if(!oldId)continue;
+          const item=n.equipment.find(x=>x.id===map(oldId));
+          if(!item)continue;
+          if(!d.ownedEquip.includes(item.id))d.ownedEquip.push(item.id);
+          d.nativeGearLevels[item.id]=Math.max(d.nativeGearLevels[item.id]||0,Math.max(0,Number(levels[slot])||0));
+          if(!used.has(item.id)&&!newEquip[item.slot]){newEquip[item.slot]=item.id;newLv[item.slot]=d.nativeGearLevels[item.id];used.add(item.id);}
+        }
+        p.equip=newEquip;p.eqLv=newLv;
+        // Old socket and soul state retained in migration snapshot; do not silently
+        // apply it to a different native item or slot.
+        p.eqGems={};p.eqSoul={};
+      }
+      d.nativeItemsVersion=1;
+    },
+    equipNative(hero,slot,id) {
+      if(!this.nativeMode()||!this.canAccess('equip')||!this.data.ownedHeroes.includes(hero))return false;
+      const p=this.getHeroProg(hero);
+      if(id===null){p.equip[slot]=null;this.save();return true;}
+      const item=this.findEquipment(id);
+      if(!item||item.slot!==slot||!this.data.ownedEquip.includes(id)||this.usedByOther('equip',id,hero,slot)||this.data.playerLv<item.requireLevel)return false;
+      p.equip[slot]=id;p.eqLv[slot]=this.nativeLevel(id);this.save();return true;
+    },
+    strengthenNative(hero,slot,count=1) {
+      if(!this.nativeMode()||!this.canAccess('equip')||!this.data.ownedHeroes.includes(hero))return 0;
+      const p=this.getHeroProg(hero),id=p.equip[slot],item=this.findEquipment(id);
+      if(!item||item.slot!==slot||!this.data.ownedEquip.includes(id))return 0;
+      let done=0;
+      for(let i=0;i<count;i++){
+        const lv=this.nativeLevel(id),cost=this.nativeCost(item);
+        if(lv>=this.levelCap('strengthLimit')||!Number.isFinite(cost)||cost<0||this.data.gold<cost)break;
+        this.data.gold-=cost;this.data.nativeGearLevels[id]=lv+1;p.eqLv[slot]=lv+1;done++;
+      }
+      if(done)this.save();
+      return done;
+    },
+    upgradeNative(hero,slot) {
+      if(!this.nativeMode()||!this.canAccess('equip')||!this.data.ownedHeroes.includes(hero))return false;
+      const d=this.data,n=this.gameData.nativeItemsR81,p=this.getHeroProg(hero),id=p.equip[slot],item=this.findEquipment(id);
+      const r=item&&n.upgrades[item.rawId],next=r&&this.findEquipment('ne_'+r.upgradeId);
+      if(!r||!next||next.slot!==slot||!d.ownedEquip.includes(id)||d.ownedEquip.includes(next.id)||this.nativeLevel(id)<r.requireLevel||d.gold<r.silver)return false;
+      for(const [k,v] of Object.entries(r.materials))if((d.nativeMaterials[k]||0)<v.value)return false;
+      for(const [k,v] of Object.entries(r.materials))d.nativeMaterials[k]-=v.value;
+      d.gold-=r.silver;
+      d.nativeGearLevels[next.id]=this.nativeLevel(id);delete d.nativeGearLevels[id];
+      d.ownedEquip=d.ownedEquip.filter(x=>x!==id);d.ownedEquip.push(next.id);
+      p.equip[slot]=next.id;p.eqLv[slot]=this.nativeLevel(next.id);this.save();return true;
+    },
+    grantNativeHub(stageId) {
+      if(!this.nativeMode())return '';
+      const d=this.data,n=this.gameData.nativeItemsR81,r=n.routes[stageId];if(!r)return '';
+      const counts={...r.materials},names=[];
+      // Explicit offline compressed-hub adapter: actual mission material sums and
+      // rare candidate materials are deterministic; equipment candidates once per hub.
+      for(const e of r.rareCandidates){
+        if(n.materials[e.item])counts[e.item]=(counts[e.item]||0)+1;
+        else if(!d.nativeGearClaimed[stageId]){
+          const id='ne_'+e.item,item=this.findEquipment(id);
+          if(item&&!d.ownedEquip.includes(id)){d.ownedEquip.push(id);d.nativeGearLevels[id]=0;names.push(item.name);}
+        }
+      }
+      d.nativeGearClaimed[stageId]=true;
+      for(const [k,v] of Object.entries(counts)){d.nativeMaterials[k]=(d.nativeMaterials[k]||0)+v;names.push(n.materials[k].name+' ×'+v);}
+      return names.length?' · '+names.join(' · '):'';
+    },
+    nativeGemUsed(id,hero=null,slot=null) {
+      return this.data.ownedHeroes.reduce((a,h)=>a+Object.entries(this.getHeroProg(h).eqGems||{}).filter(([k,v])=>v===id&&(h!==hero||k!==slot)).length,0);
+    },
+    addNativeGem(id) {
+      if(!this.data.gemBag.includes(id))this.data.gemBag.push(id);
+      this.data.nativeGemCounts[id]=(this.data.nativeGemCounts[id]||0)+1;
+    },
+    composeNativeGem(id) {
+      if(!this.nativeMode()||!this.canAccess('gem'))return false;
+      const n=this.gameData.nativeItemsR81,g=n.gems.find(x=>x.id===id),need=n.gemComposeNeed;
+      const next=g&&n.gems.find(x=>x.rawId===g.raw.nextLevelId);
+      if(!next||next.id===id||(this.data.nativeGemCounts[id]||0)-this.nativeGemUsed(id)<need)return false;
+      this.data.nativeGemCounts[id]-=need;if(!this.data.nativeGemCounts[id])this.data.gemBag=this.data.gemBag.filter(x=>x!==id);
+      this.addNativeGem(next.id);this.save();return true;
+    },
     gate(key) {
       const rules = this.gameData.nativeProgressionR8;
       return this.isNormal() && rules ? (rules.gates[key] || 0) : 0;
@@ -311,6 +440,7 @@
         if (typeof p.breakLv !== 'number') p.breakLv = 0;
         if (typeof p.skillLv !== 'number') p.skillLv = 1;
       });
+      this.nativeMigrate();
     },
 
     save() {
@@ -391,10 +521,13 @@
       }
 
       // Equipment + Cường Hóa + Phụ Linh + Ngọc
-      ['weapon', 'armor', 'helm', 'shoe'].forEach(slot => {
+      this.equipmentSlots().forEach(slot => {
         const eqId = p.equip && p.equip[slot];
-        const eq = eqId && (gd.equipment || []).find(e => e.id === eqId);
-        if (eq) {
+        const eq = eqId && this.findEquipment(eqId);
+        if (eq && this.nativeMode()) {
+          const v=this.nativeFlat([[eq.effectType,this.nativeValue(eq)]]);
+          hp+=v.hp;atk+=v.atk;df+=v.def;spd+=v.spd;
+        } else if (eq) {
           const elv = (p.eqLv && p.eqLv[slot]) || 1;
           const soul = (p.eqSoul && p.eqSoul[slot]) || 0;
           const mult = 1 + soul * 0.08;
@@ -409,6 +542,7 @@
           hp += gem.hp || 0;
           atk += gem.atk || 0;
           df += gem.def || 0;
+          if(this.nativeMode())spd+=gem.spd||0;
         }
       });
 
@@ -418,6 +552,7 @@
         hp += tr.hp || 0;
         atk += tr.atk || 0;
         df += tr.def || 0;
+        if(this.nativeMode())spd+=tr.spd||0;
       }
 
       // Linh Thú
@@ -427,6 +562,7 @@
         hp += Math.round((ls.hp || 0) * specMult);
         atk += Math.round((ls.atk || 0) * specMult);
         df += Math.round((ls.def || 0) * specMult);
+        if(this.nativeMode())spd+=ls.spd||0;
       }
 
       // Active Duyên Phận Bonds & Leader Skill when in squad

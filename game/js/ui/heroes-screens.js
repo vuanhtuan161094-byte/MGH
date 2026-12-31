@@ -136,13 +136,13 @@
 
       const slotIcon = (slot) => {
         const eqId = prog.equip && prog.equip[slot];
-        const eq = eqId && gd.equipment.find(e => e.id === eqId);
-        const lv = (prog.eqLv && prog.eqLv[slot]) || 1;
-        const fallback = { weapon: 'slot_weapon', armor: 'slot_armor', helm: 'slot_manual', shoe: 'slot_accessory' }[slot];
+        const eq = eqId && S.findEquipment(eqId);
+        const lv = S.nativeMode()&&eq?S.nativeLevel(eq.id):((prog.eqLv && prog.eqLv[slot]) || 1);
+        const fallback = { weapon: 'slot_weapon', armor: 'slot_armor', helm: 'slot_manual', shoe: 'slot_accessory', belt: 'slot_accessory' }[slot];
         return `
           <button class="det-slot" data-jump-equip="${slot}" type="button">
             <img src="./${eq ? eq.icon : 'assets/orig_ui/' + fallback + '.webp'}" alt="${slot}">
-            <span class="ds-lbl">${UI.SLOT_LABEL[slot]}</span>
+            <span class="ds-lbl">${S.nativeMode()?({helm:"Mũ",weapon:"Kiếm",armor:"Áo",belt:"Đai",shoe:"Giày"}[slot]):UI.SLOT_LABEL[slot]}</span>
             ${eq ? `<span class="ds-lv">+${lv}</span>` : ''}
           </button>
         `;
@@ -164,6 +164,7 @@
             ${slotIcon('armor')}
             ${slotIcon('helm')}
             ${slotIcon('shoe')}
+            ${S.nativeMode()?slotIcon('belt'):''}
           </div>
           ${this.detailLiveAnim
             ? `<canvas id="hero-det-canvas" class="hero-det-canvas" width="260" height="290"></canvas>`

@@ -8,7 +8,7 @@ permissions:
 jobs:
   pack:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 15
     permissions:
       contents: write
     steps:
@@ -23,6 +23,8 @@ jobs:
       - name: Transfer only item definitions and exact native icons
         run: |
           python3 tools/build_native_items_r81.py "$RUNNER_TEMP/mgh.xapk"
-          git add game/assets/data/native_items_r81.json game/assets/items/native/
+          python3 game/tools/build_sw.py
+          find game/js -name '*.js' -print0 | xargs -0 -r -n1 node --check
+          git add game/assets/data/native_items_r81.json game/assets/items/native/ game/sw.js
           git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Import verified native item catalog and category-qualified original icons'
           git push origin HEAD:refs/heads/development
