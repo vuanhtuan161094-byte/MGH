@@ -20,6 +20,7 @@
       document.querySelectorAll('[data-eqtab]').forEach(b => {
         b.onclick = () => {
           global.MHGH_Audio.playSfx('button_pressed');
+          if (!global.MHGH_State.canAccess(b.dataset.eqtab)) return;
           this.eqTab = b.dataset.eqtab;
           document.querySelectorAll('[data-eqtab]').forEach(x => x.classList.toggle('active', x === b));
           this.renderEquip();
@@ -57,6 +58,7 @@
       const UI = global.MHGH_UI;
       const root = document.getElementById('equip-layout');
       if (!root) return;
+      if (S.gate(this.eqTab) > S.data.playerLv) this.eqTab = 'str';
       if (!S.data.ownedHeroes.includes(this.selectedHeroId)) this.selectedHeroId = S.data.squad[0];
       const prog = S.getHeroProg(this.selectedHeroId);
       const slot = this.selectedSlot || 'weapon';
@@ -136,7 +138,7 @@
           <button id="btn-eq-soul" class="btn-jade" style="width:100%;margin-top:10px;" type="button" ${!eq ? 'disabled' : ''}>✨ Phụ Linh Lên Bậc +${eqSoul + 1}</button>
         `;
       } else {
-        const availGems = gd.gems.filter(g => S.data.gemBag.includes(g.id));
+        const availGems = gd.gems.filter(g => S.data.gemBag.includes(g.id) && (S.isDemo() || !S.usedByOther('eqGems',g.id,this.selectedHeroId,slot)));
         rightHtml = `
           <div>
             <div style="font-weight:900;color:#ffe891;font-size:13px;margin-bottom:6px;">💠 Khảm Ngọc (${UI.SLOT_LABEL[slot]})</div>
@@ -177,7 +179,7 @@
         let done = 0;
         for (let i = 0; i < n; i++) {
           const cur = prog.eqLv[slot] || 1;
-          if (cur >= 120) break;
+          if (cur >= S.levelCap('strengthLimit')) break;
           const c = cur * 1800;
           if (S.data.gold < c) break;
           S.data.gold -= c;
@@ -198,7 +200,8 @@
 
       const bSwap = root.querySelector('#btn-eq-swap');
       if (bSwap) bSwap.onclick = () => {
-        const list = gd.equipment.filter(e => e.slot === slot);
+        const list = gd.equipment.filter(e => e.slot === slot && (S.isDemo() || (S.data.ownedEquip.includes(e.id) && !S.usedByOther('equip',e.id,this.selectedHeroId,slot)) || e.id === prog.equip[slot]));
+        if (!list.length) return UI.toast('Chưa có trang bị phù hợp trong kho!');
         const html = list.map(e => `
           <div class="h-card">
             <img class="hc-ico" src="./${e.icon}" alt="">
@@ -212,8 +215,11 @@
         const bd = UI.openModal(`Chọn ${UI.SLOT_LABEL[slot]}`, html);
         bd.querySelectorAll('[data-pick-eq]').forEach(btn => {
           btn.onclick = () => {
-            prog.equip[slot] = btn.dataset.pickEq;
-            if (!S.data.ownedEquip.includes(btn.dataset.pickEq)) S.data.ownedEquip.push(btn.dataset.pickEq);
+            const id = btn.dataset.pickEq;
+            if (id === prog.equip[slot]) { UI.closeModal(); return; }
+            if (!S.isDemo() && (!S.data.ownedEquip.includes(id) || S.usedByOther('equip',id,this.selectedHeroId,slot))) return UI.toast('Trang bị không có sẵn!');
+            prog.equip[slot] = id;
+            if (S.isDemo() && !S.data.ownedEquip.includes(id)) S.data.ownedEquip.push(id);
             S.save();
             global.MHGH_Audio.playSfx('hero_picked');
             UI.closeModal();
@@ -226,6 +232,7 @@
 
       const bSoul = root.querySelector('#btn-eq-soul');
       if (bSoul) bSoul.onclick = () => {
+        if (!eq || !S.canAccess('soul')) return;
         const need = (eqSoul + 1) * 5;
         if (S.data.soulDust < need) return UI.toast(`Cần ${need} Linh Thạch!`);
         S.data.soulDust -= need;
@@ -239,7 +246,9 @@
 
       root.querySelectorAll('[data-socket-gem]').forEach(b => {
         b.onclick = () => {
-          prog.eqGems[slot] = b.dataset.socketGem;
+          const id = b.dataset.socketGem;
+          if (!S.canAccess('gem') || !eq || !S.data.gemBag.includes(id) || (!S.isDemo() && S.usedByOther('eqGems',id,this.selectedHeroId,slot))) return UI.toast('Ngọc hoặc trang bị chưa có sẵn!');
+          prog.eqGems[slot] = id;
           S.save();
           global.MHGH_Audio.playSfx('cf_star');
           this.app.refreshHeader();
@@ -297,6 +306,7 @@
       body.querySelectorAll('[data-act-trump]').forEach(b => {
         b.onclick = () => {
           const id = b.dataset.actTrump;
+          if (!S.isDemo() && S.usedByOther('trump',id,this.selectedHeroId)) return UI.toast('Bảo vật đang được sử dụng!');
           if (!S.data.ownedTrumps.includes(id)) {
             if (S.data.knb < 200) return UI.toast('Cần 200 KNB để đúc Bảo Vật!');
             S.data.knb -= 200;
@@ -368,6 +378,7 @@
 
       body.querySelectorAll('[data-pet-skin]').forEach(b => {
         b.onclick = () => {
+          if (!S.isDemo() && !S.data.petUnlocked.includes(b.dataset.petSkin)) return UI.toast('Thần thú chưa mở khóa!');
           S.data.petSkinId = b.dataset.petSkin;
           S.save();
           global.MHGH_Audio.playSfx('cf_star');
@@ -390,6 +401,8 @@
       body.querySelectorAll('[data-act-ls]').forEach(b => {
         b.onclick = () => {
           const id = b.dataset.actLs;
+          if (!S.canAccess('ling')) return;
+          if (!S.isDemo() && S.usedByOther('lingshou',id,this.selectedHeroId)) return UI.toast('Linh thú đang được sử dụng!');
           if (!S.data.ownedLingshou.includes(id)) {
             if (S.data.knb < 200) return UI.toast('Cần 200 KNB!');
             S.data.knb -= 200;
@@ -482,7 +495,7 @@
           const g = cur.grant || {};
           if (g.essence) S.data.essence += g.essence;
           if (g.summonTicket) S.data.summonTicket += g.summonTicket;
-          if (g.food) S.data.food += g.food;
+          if (g.food) S.data.food = Math.max(S.data.food,Math.min(1000,S.data.food+g.food));
           if (g.gold) S.data.gold += g.gold;
           if (g.trainDan) S.data.trainDan += g.trainDan;
           if (g.skillBook) S.data.skillBook += g.skillBook;
@@ -583,8 +596,16 @@
       if (useBtn && cur && cur.act) useBtn.onclick = () => cur.act();
       const sellBtn = body.querySelector('#btn-bag-sell');
       if (sellBtn) sellBtn.onclick = () => {
+        if (!cur || cur.cnt <= 0) return UI.toast('Không có vật phẩm để luyện hóa!');
+        if (S.data.gemBag.includes(cur.key)) {
+          if (S.usedByOther('eqGems',cur.key,null,null)) return UI.toast('Ngọc đang được khảm!');
+          S.data.gemBag = S.data.gemBag.filter(id=>id!==cur.key);
+        } else if (['trainDan','breakStone','skillBook','summonTicket','essence','soulDust','chests'].includes(cur.key) && S.data[cur.key] > 0) {
+          S.data[cur.key]--;
+        } else return UI.toast('Không có vật phẩm để luyện hóa!');
         S.data.gold += 5000;
         S.save();
+        this.renderBag();
         global.MHGH_Audio.playSfx('mx27_crystal_drop');
         this.app.refreshHeader();
         UI.toast('Luyện Hóa vật phẩm dư nhận +5.000 Bạc!');

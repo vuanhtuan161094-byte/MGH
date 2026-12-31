@@ -28,6 +28,7 @@
     _initDraggableGmButton() {
       const btn = document.getElementById('btn-float-gm');
       if (!btn) return;
+      if (!global.MHGH_State.isDemo()) { btn.style.display = 'none'; return; }
       let startX = 0, startY = 0, origL = 4, origT = 360, dragging = false, moved = false;
       btn.addEventListener('pointerdown', (e) => {
         dragging = true; moved = false;
@@ -59,6 +60,7 @@
 
     openGmModal() {
       const S = global.MHGH_State;
+      if (!S.isDemo()) return;
       const gd = this.app.gameData;
       const UI = global.MHGH_UI;
       const tabs = `
@@ -290,6 +292,8 @@
 
         <div class="info-panel">
           <div style="font-weight:900;color:#ffe891;font-size:13.5px;margin-bottom:8px;">💾 Quản Lý Dữ Liệu Lưu Trữ (Offline)</div>
+          <div style="margin-bottom:6px;">Hồ sơ: ${S.isDemo() ? 'GM thử nghiệm riêng' : (S.isNormal() ? 'Chơi thường R8' : 'Save V4 kế thừa')}</div>
+          <button id="btn-profile-switch" class="btn-blue btn-sm" style="width:100%;margin-bottom:6px;" type="button">${S.isDemo() ? 'Về hồ sơ chơi chính' : 'Mở hồ sơ GM riêng'}</button>
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
             <button id="btn-save-export" class="btn-blue btn-sm" type="button">📤 Sao Chép Save</button>
             <button id="btn-save-reset" class="btn-imperial btn-sm" type="button">🗑 Xóa Dữ Liệu Chơi Lại</button>
@@ -297,6 +301,12 @@
         </div>
       `;
 
+      body.querySelector('#btn-profile-switch').onclick = () => {
+        S.save();
+        const url = new URL(global.location.href);
+        if (S.isDemo()) url.searchParams.delete('mode'); else url.searchParams.set('mode','demo');
+        global.location.href = url.href;
+      };
       body.querySelectorAll('[data-theme-set]').forEach(b => {
         b.onclick = () => {
           st.theme = b.dataset.themeSet;

@@ -5,7 +5,9 @@
 (function (global) {
   'use strict';
 
-  const SAVE_KEY = 'mhgh_master_v4_save';
+  // Separate storage namespaces: existing V4 save remains the main slot.
+  const DEMO_SLOT = new URLSearchParams(global.location.search).get('mode') === 'demo';
+  const SAVE_KEY = 'mhgh_master_v4_save' + (DEMO_SLOT ? '_r8_demo' : '');
   const IDB_NAME = 'mhgh_master_v4_db';
   const IDB_STORE = 'saves';
 
@@ -181,7 +183,64 @@
     };
   }
 
+  function createProfile(gd) {
+    const state = createDefaultState(gd);
+    state.profile = DEMO_SLOT ? 'demo' : 'normal';
+    state.foodClock = Date.now();
+    if (DEMO_SLOT) return state;
+    // Provisional local campaign start, not a claim of native starter parity.
+    Object.assign(state, {playerLv:1, playerExp:0, vip:0, gold:0, knb:0,
+      food:200,maxFood:200,essence:0,summonTicket:0,trainDan:0,skillBook:0,
+      breakStone:0,soulDust:0,chests:0,gemBag:[],ownedEquip:[],ownedTrumps:[],
+      ownedLingshou:[],petLv:1,petUnlocked:['feiyunchedian1'],mailClaimed:true});
+    state.gm.enabled = false;
+    state.gm.autoLevel = false;
+    state.guild = {name:'Bang Hội',lv:1,exp:0,contrib:0,donatedToday:0,bossHpPct:100};
+    state.squad.forEach(id => {state.heroes[id] = makeHeroProg(id,false);});
+    return state;
+  }
+
   const State = {
+    isNormal() { return this.data.profile === 'normal'; },
+    isDemo() { return DEMO_SLOT && this.data.profile === 'demo'; },
+    gate(key) {
+      const rules = this.gameData.nativeProgressionR8;
+      return this.isNormal() && rules ? (rules.gates[key] || 0) : 0;
+    },
+    canAccess(key) {
+      const need = this.gate(key);
+      if (this.data.playerLv >= need) return true;
+      global.MHGH_UI.toast('Mở khóa ở cấp ' + need + '!');
+      return false;
+    },
+    levelCap(key) {
+      const rules = this.gameData.nativeProgressionR8;
+      if (!this.isNormal() || !rules) return 120;
+      return Math.min(120, rules[key][Math.min(149, Math.max(0, this.data.playerLv - 1))] || 120);
+    },
+    refreshFood(now = Date.now()) {
+      if (!this.isNormal()) return false;
+      const d = this.data, rule = this.gameData.nativeProgressionR8.food;
+      if (!Number.isFinite(d.foodClock) || d.foodClock > now) { d.foodClock = now; return true; }
+      if (d.food >= rule.max) {
+        if (d.foodClock !== now) { d.foodClock = now; return true; }
+        return false;
+      }
+      const ticks = Math.floor((now-d.foodClock)/(rule.secondsPerPoint*1000));
+      if (ticks <= 0) return false;
+      d.food = Math.min(rule.max,d.food+ticks);
+      d.foodClock = d.food >= rule.max ? now : d.foodClock+ticks*rule.secondsPerPoint*1000;
+      return true;
+    },
+    usedByOther(field,id,heroId,slot) {
+      return this.data.ownedHeroes.some(h => {
+        const p = this.data.heroes[h];
+        if (!p) return false;
+        if (field === 'equip' || field === 'eqGems')
+          return Object.entries(p[field] || {}).some(([k,v])=>v===id && (h!==heroId || k!==slot));
+        return h!==heroId && p[field]===id;
+      });
+    },
     data: null,
     gameData: null,
 
@@ -196,13 +255,15 @@
         const idbVal = await idbRead();
         if (idbVal && typeof idbVal === 'object') loaded = idbVal;
       }
-      const def = createDefaultState(gd);
+      const def = createProfile(gd);
       if (loaded && loaded.version === '4.0-MASTER') {
         this.data = this._merge(def, loaded);
+        this.data.profile = DEMO_SLOT ? 'demo' : (loaded.profile === 'normal' ? 'normal' : 'legacy');
       } else {
         this.data = def;
       }
       this._ensureIntegrity();
+      this.refreshFood();
       this.save();
       return this.data;
     },
@@ -221,6 +282,15 @@
 
     _ensureIntegrity() {
       const s = this.data;
+      if (!DEMO_SLOT) { s.gm.enabled = false; s.gm.autoLevel = false; s.gm.botDiff = 1; }
+      // Preserve previously equipped legacy possessions; don't delete old gear.
+      for (const [bag,field] of [['ownedEquip','equip'],['gemBag','eqGems'],['ownedTrumps','trump'],['ownedLingshou','lingshou']]) {
+        if (!Array.isArray(s[bag])) s[bag] = [];
+        if (s.profile === 'legacy') for (const p of Object.values(s.heroes || {})) {
+          const vals = typeof p[field] === 'object' && p[field] ? Object.values(p[field]) : [p[field]];
+          for (const id of vals) if (id && !s[bag].includes(id)) s[bag].push(id);
+        }
+      }
       const validIds = new Set((this.gameData.heroes || []).map(h => h.id));
       s.ownedHeroes = (s.ownedHeroes || []).filter(id => validIds.has(id));
       if (s.ownedHeroes.length === 0) s.ownedHeroes = STARTER_IDS.filter(id => validIds.has(id));
@@ -247,13 +317,13 @@
       try {
         global.localStorage.setItem(SAVE_KEY, JSON.stringify(this.data));
       } catch (_) {}
-      idbWrite(this.data);
+      idbWrite(JSON.parse(JSON.stringify(this.data)));
     },
 
     async resetAll() {
       try { global.localStorage.removeItem(SAVE_KEY); } catch (_) {}
       await idbClear();
-      this.data = createDefaultState(this.gameData);
+      this.data = createProfile(this.gameData);
       this._ensureIntegrity();
       this.save();
     },
@@ -419,7 +489,7 @@
       while (s.playerExp >= need && s.playerLv < 120) {
         s.playerExp -= need;
         s.playerLv++;
-        s.food = Math.min(s.maxFood + 30, s.food + 30);
+        s.food = this.isNormal() ? Math.min(1000, s.food + 10) : Math.min(s.maxFood + 30, s.food + 30);
         if (s.gm.autoLevel) {
           s.squad.forEach(id => {
             const p = this.getHeroProg(id);
@@ -438,7 +508,8 @@
     importJson(str) {
       const parsed = JSON.parse(str);
       if (!parsed || !parsed.ownedHeroes) throw new Error('Dữ liệu save không hợp lệ!');
-      this.data = this._merge(createDefaultState(this.gameData), parsed);
+      this.data = this._merge(createProfile(this.gameData), parsed);
+      this.data.profile = DEMO_SLOT ? 'demo' : (parsed.profile === 'normal' ? 'normal' : 'legacy');
       this._ensureIntegrity();
       this.save();
     },

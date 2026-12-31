@@ -253,7 +253,8 @@
       const lvBtn = body.querySelector('#btn-hero-lvup');
       if (lvBtn) lvBtn.onclick = () => {
         const cost = prog.lv * 1200;
-        if (prog.lv >= 120) return UI.toast('Võ hiệp đã đạt cấp tối đa 120!');
+        const cap = S.levelCap('cardLevelLimit');
+        if (prog.lv >= cap) return UI.toast('Giới hạn cấp Võ Hiệp hiện tại: '+cap+'!');
         if (S.data.gold < cost) return UI.toast('Không đủ Bạc!');
         S.data.gold -= cost;
         prog.lv++;
@@ -440,7 +441,7 @@
       const def = S.getHeroDef(this.selectedHeroId);
       const role = gd.roles[def.id];
       const prog = S.getHeroProg(def.id);
-      const cap = 500 + prog.lv * 10;
+      const cap = S.isNormal() ? 16 + prog.lv * 16 + (prog.breakLv || 0)*240 : 500 + prog.lv * 10;
 
       const bar = (key, label, val) => {
         const pct = Math.min(100, Math.round((val / cap) * 100));
@@ -495,6 +496,7 @@
         b.onclick = () => {
           const times = Number(b.dataset.doTrain);
           if (S.data.trainDan < times) return UI.toast(`Cần ${times} Tiên Đan (đang có ${S.data.trainDan})!`);
+          if (['hp','atk','def','rec'].every(k => prog.train[k] >= cap)) return UI.toast('Đã đạt giới hạn bồi dưỡng!');
           S.data.trainDan -= times;
           prog.train.hp = Math.min(cap, prog.train.hp + times * 6);
           prog.train.atk = Math.min(cap, prog.train.atk + times * 4);
@@ -521,8 +523,8 @@
       const role = gd.roles[def.id];
       const prog = S.getHeroProg(def.id);
       const curSt = S.computeHeroStats(def.id, true);
-      const needStone = (prog.breakLv + 1) * 8;
-      const needGold = (prog.breakLv + 1) * 15000;
+      const needStone = S.isNormal() ? (gd.nativeProgressionR8.breakStone5004[prog.breakLv] || 0) : (prog.breakLv + 1) * 8;
+      const needGold = S.isNormal() ? 0 : (prog.breakLv + 1) * 15000;
 
       body.innerHTML = `
         <div style="display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;">

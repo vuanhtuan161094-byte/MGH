@@ -200,9 +200,7 @@
     launchCampaignStage(st) {
       const S = global.MHGH_State;
       const UI = global.MHGH_UI;
-      if (S.data.food >= 6) S.data.food -= 6;
-      S.save();
-      this.app.refreshHeader();
+      // All campaign entry and retry costs are settled in startBattleWithConfig.
 
       const scale = 0.48 + (st.id - 1) * 0.14;
       const rawWaves = (st.waves && st.waves.length) ? st.waves : [st.enemies];
@@ -547,7 +545,8 @@
           </div>
         `;
         body.querySelector('#btn-kn-wine').onclick = () => {
-          S.data.food = Math.min(S.data.maxFood + 120, S.data.food + 80);
+          if (!S.isDemo() && k.wineUsed >= 1) return UI.toast('Đã nhận thưởng rượu; chu kỳ native chưa phục hồi.');
+          S.data.food = Math.max(S.data.food,Math.min(S.isNormal()?1000:S.data.maxFood+120,S.data.food+80));
           S.data.gold += 20000;
           k.wineUsed++;
           S.save(); global.MHGH_Audio.playSfx('mx24_cure'); this.app.refreshHeader();
@@ -562,7 +561,7 @@
           </div>
         `;
         body.querySelector('#btn-kn-dice').onclick = () => {
-          if (k.diceRolls <= 0) k.diceRolls = 3;
+          if (k.diceRolls <= 0) { if (S.isDemo()) k.diceRolls = 3; else return UI.toast('Đã hết lượt xúc xắc!'); }
           k.diceRolls--;
           const roll = 1 + Math.floor(Math.random() * 6);
           const rewardKnb = roll * 250;
@@ -592,6 +591,8 @@
           </div>
         `;
         body.querySelector('#btn-kn-disp').onclick = () => {
+          if (!S.isDemo() && k.dispatchClaimed) return UI.toast('Đã nhận thưởng tuần tra; chu kỳ native chưa phục hồi.');
+          k.dispatchClaimed = true;
           S.data.gold += 120000; S.data.trainDan += 25; S.data.soulDust += 10;
           S.save(); global.MHGH_Audio.playSfx('cf_star'); this.app.refreshHeader();
           UI.toast('Thu hoạch tuần tra: +120K Bạc, +25 Tiên Đan, +10 Linh Thạch!');
@@ -650,6 +651,17 @@
     // 8. LAUNCH BATTLE & RENDER 2ndGenUI HUD (WITH BUFF ICONS + 6 ORBS + WHITE BẠCH KỲ LÂN)
     startBattleWithConfig(cfg) {
       const S = global.MHGH_State;
+      if (cfg.mode === 'campaign') {
+        const stage = cfg.stage;
+        if (!stage || stage.id > S.data.campaign.maxStage) { global.MHGH_UI.toast('Ải chưa mở!'); return false; }
+        S.refreshFood();
+        if (S.data.food < 6) { S.save(); global.MHGH_UI.toast('Cần 6 Lương để xuất chiến!'); this.app.refreshHeader(); return false; }
+        if (S.isNormal() && S.data.food >= S.data.maxFood) S.data.foodClock = Date.now();
+        S.data.food -= 6;
+        S.save();
+        this.app.refreshHeader();
+      }
+      this.r8Settled = false;
       this.lastBattleConfig = cfg;
       const scr = document.getElementById('scr-battle');
       if (scr) scr.classList.add('active');
@@ -662,6 +674,7 @@
         quality: S.data.settings.quality || 'high',
       });
       this.app.battle.startBattle(fullCfg);
+      return true;
     },
 
     updateBattleHud(snap) {
@@ -768,7 +781,7 @@
       `;
       UI.openModal('Tạm Dừng Chiến Đấu', html, { locked: true });
       document.getElementById('btn-bp-resume').onclick = () => { UI.closeModal(); this.app.battle.setPaused(false); };
-      document.getElementById('btn-bp-restart').onclick = () => { UI.closeModal(); if (this.lastBattleConfig) this.startBattleWithConfig(this.lastBattleConfig); };
+      document.getElementById('btn-bp-restart').onclick = () => { UI.closeModal(); if (this.lastBattleConfig && this.startBattleWithConfig(this.lastBattleConfig) === false) this.exitBattleScreen(); };
       document.getElementById('btn-bp-exit').onclick = () => {
         UI.closeModal();
         this.exitBattleScreen();
@@ -788,8 +801,10 @@
       const S = global.MHGH_State;
       const UI = global.MHGH_UI;
       const st = res.stage || {};
+      if (res.mode !== 'sandbox' && this.r8Settled) return;
+      if (res.mode !== 'sandbox') this.r8Settled = true;
       let bonusText = '';
-      if (res.victory) {
+      if (res.victory && res.mode !== 'sandbox') {
         S.data.stats.battlesWon = (S.data.stats.battlesWon || 0) + 1;
         const gainGold = (st.rewardGold || 10000) + (res.lootGold || 0);
         const gainKnb = st.rewardKnb || 100;
@@ -845,7 +860,7 @@
       UI.openModal('', modalHtml, { raw: true, locked: true });
       document.getElementById('btn-end-retry').onclick = () => {
         UI.closeModal();
-        if (this.lastBattleConfig) this.startBattleWithConfig(this.lastBattleConfig);
+        if (this.lastBattleConfig && this.startBattleWithConfig(this.lastBattleConfig) === false) this.exitBattleScreen();
       };
       document.getElementById('btn-end-done').onclick = () => {
         UI.closeModal();

@@ -52,6 +52,7 @@
 
         this.refreshHeader();
         this.renderCurrentScreen();
+        setInterval(() => { if (global.MHGH_State.refreshFood()) { global.MHGH_State.save(); this.refreshHeader(); } }, 30000);
 
         // Register Smart Hybrid Service Worker
         global.MHGH_PWA.register();
@@ -110,6 +111,7 @@
       global.MHGH_HeroesUI.stopDetailAnim();
       global.MHGH_GearInv.stopPetAnim();
 
+      if (!global.MHGH_State.canAccess(screenName)) return;
       this.currentScreen = screenName;
       document.querySelectorAll('#screen-container > .screen').forEach(s => {
         s.classList.toggle('active', s.id === `scr-${screenName}`);

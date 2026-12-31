@@ -51,7 +51,7 @@
       const d = S.data;
       const UI = global.MHGH_UI;
       const vipImg = document.getElementById('hdr-vip-img');
-      if (vipImg) vipImg.src = `./assets/orig_ui/vip_${Math.min(15, Math.max(1, d.vip || 15))}.webp`;
+      if (vipImg) { vipImg.style.display = d.vip > 0 ? '' : 'none'; if (d.vip > 0) vipImg.src = `./assets/orig_ui/vip_${Math.min(15, Math.max(1, d.vip))}.webp`; }
       const lvEl = document.getElementById('hdr-lv');
       if (lvEl) lvEl.textContent = `Lv.${d.playerLv}`;
       const nmEl = document.getElementById('hdr-name');
@@ -144,6 +144,7 @@
       const btn = document.getElementById('btn-claim-mail');
       if (btn && !claimed) {
         btn.onclick = () => {
+          if (S.data.mailClaimed || S.isNormal()) return;
           S.data.mailClaimed = true;
           S.data.gold += 200000;
           S.data.knb += 5000;
