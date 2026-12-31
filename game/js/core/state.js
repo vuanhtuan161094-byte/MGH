@@ -592,6 +592,7 @@
     r12ItemEffects(id,inSquad){
       const gd=this.gameData,p=this.getHeroProg(id),out=[];
       const tr=gd.trumps.find(x=>x.id===p.trump),ls=gd.lingshou.find(x=>x.id===p.lingshou);
+      out.push(...this.r122Affinity(id));
       // R11 already adds flat codes. Use only the remaining known codes here.
       for(const row of [...this.r121Rows('trump',p.trump),...this.r121Rows('lingshou',p.lingshou)])if(![1,2,3,4,6].includes(row[0]))out.push([row[0],row[1]]);
       for(const slot of this.equipmentSlots()){
@@ -619,7 +620,7 @@
     r121Progress(id){return this.data.nativeCollectibleProgress?.[id]||{xp:0,breakLv:0,fail:0};},
     r121Cap(kind,id){
       const p=this.r121Progress(id),n=this.gameData.nativeItemsR81;
-      return kind==='trump'?20:(n.lingshou_upgrade[p.breakLv+1]?.requireLevel||100);
+      return kind==='trump'?(n.equipment2_star[p.star||0]?.maxLevel||20):(n.lingshou_upgrade[p.breakLv+1]?.requireLevel||100);
     },
     r121Level(kind,id,xp=null){
       const item=this.r121Item(kind,id);if(!item)return 0;
@@ -636,7 +637,7 @@
     r121FeedQuote(kind,id,fodder){
       const target=this.r121Item(kind,id),feed=this.r121Item(kind,fodder),owned=this.r121Owned(kind);
       if(!target||!feed||id===fodder||!owned.includes(id)||!owned.includes(fodder)||this.data.ownedHeroes.some(h=>this.getHeroProg(h)[kind]===fodder))return null;
-      const fp=this.r121Progress(fodder);if(fp.breakLv)return null;
+      const fp=this.r121Progress(fodder);if(fp.breakLv||fp.star)return null;
       const rows=kind==='trump'?target.raw.baseEffectID:target.raw.baseEffect;
       if(!rows.some(x=>this.r12AttributeCodes().includes(x[0])&&x[2]>0))return null;
       const p=this.r121Progress(id),lv=this.r121Level(kind,id),cap=this.r121Cap(kind,id);
@@ -652,7 +653,7 @@
       d.nativeCollectibleProgress[id]={...this.r121Progress(id),xp:this.r121Progress(id).xp+q.gain};
       d[bag]=d[bag].filter(x=>x!==fodder);delete d.nativeCollectibleProgress[fodder];this.save();return true;
     },
-    r121MaterialNames(){return {'3301':'Đá Nữ Oa','3302':'Dị Linh','3303':'Yêu Linh','99011':'Thú Noãn','99012':'Thú Hồn','99013':'Thú Linh','68001':'Lục Cốt','68002':'Lam Cốt','68003':'Tử Cốt','68004':'Hoàng Cốt','68005':'Xích Cốt'};},
+    r121MaterialNames(){return {'3301':'Đá Nữ Oa','3302':'Dị Linh','3303':'Yêu Linh','3304':'Ma Linh','3305':'Quỷ Linh','4305':'Thủy Linh','4306':'Hỏa Linh','4307':'Lôi Linh','4308':'Ám Linh','4309':'Tử Linh','3020':'Hòa Thị Bích','50264':'Huyền Tinh','50265':'Lam Thủy Tinh','50266':'Tử Thủy Tinh','50267':'Xích Thủy Tinh','99011':'Thú Noãn','99012':'Thú Hồn','99013':'Thú Linh','68001':'Lục Cốt','68002':'Lam Cốt','68003':'Tử Cốt','68004':'Hoàng Cốt','68005':'Xích Cốt'};},
     r121Count(id){return this.lootCount(id)+(this.data.nativeMaterials?.[id]||0)+(this.data.heroMaterials?.[id]||0);},
     r121Consume(id,count){
       if(!Number.isInteger(count)||count<=0||this.r121Count(id)<count)return false;
@@ -671,35 +672,71 @@
       const p={...this.r121Progress(id)},success=Math.random()<q.chance;if(success){p.breakLv++;p.fail=0;}else p.fail++;
       d.nativeCollectibleProgress=d.nativeCollectibleProgress||{};d.nativeCollectibleProgress[id]=p;this.save();return success;
     },
+    r122Profession(cardId){
+      const groups=["141-145,171-175,186-190,216-220,266-270,346-350,361-365,561-565,606-610,641-645,776-780,1141-1145,1171-1175,1186-1190,1216-1220,1266-1270,1346-1350,1361-1365,1561-1565,1606-1610,1641-1645,1776-1780,2001,3001-3005,5041-5045,5126-5130,6041-6045,6126-6130","106-110,116-130,136-140,151-155,166-170,181-185,206-210,226-240,256-265,271-275,286-290,296-300,311-315,321-345,356-360,371-396,405-416,421-432,437-521,571-575,581-585,601-605,646-660,666-725,751-755,761-765,781-785,791-795,801-820,826-835,841-850,871-875,881-885,891-895,901-910,921-930,951-955,961-965,971-975,981-990,1001-1002,1004-1006,1106-1110,1116-1130,1136-1140,1151-1155,1166-1170,1181-1185,1206-1210,1226-1240,1256-1265,1271-1275,1286-1290,1296-1300,1311-1315,1321-1345,1356-1360,1371-1380,1571-1575,1581-1585,1601-1605,1646-1660,1666-1725,1751-1755,1761-1765,1781-1785,1791-1795,1801-1820,1826-1835,1841-1850,1871-1875,1881-1885,1891-1895,1901-1910,1921-1930,1951-1955,1961-1965,1971-1975,1981-1990,5001-5005,5011-5015,5026-5035,5046-5075,5081-5085,5091-5095,5101-5105,5121-5125,5156-5160,6001-6005,6011-6015,6026-6035,6046-6075,6081-6085,6091-6095,6101-6105,6121-6125,6156-6160","146-150,156-165,191-195,221-225,276-280,291-295,301-305,316-320,351-355,401-404,566-570,611-615,661-665,771-775,786-790,796-800,886-890,946-950,966-970,976-980,1003,1146-1150,1156-1165,1191-1195,1221-1225,1276-1280,1291-1295,1301-1305,1316-1320,1351-1355,1566-1570,1611-1615,1661-1665,1771-1775,1786-1790,1796-1800,1886-1890,1946-1950,1966-1970,1976-1980,5006-5010,5016-5025,5036-5040,5076-5080,5096-5100,5111-5115,5131-5135,5141-5145,6006-6010,6016-6025,6036-6040,6076-6080,6096-6100,6111-6115,6131-6135,6141-6145","201-205,251-255,281-285,397-400,417-420,596-600,726-730,856-860,1201-1205,1251-1255,1281-1285,1596-1600,1726-1730,1856-1860,5151-5155,6151-6155","101-105,111-115,131-135,176-180,196-200,211-215,241-250,306-310,366-370,433-436,531-535,551-560,586-590,631-635,731-750,756-760,766-770,821-825,836-840,851-855,861-870,876-880,896-900,911-920,931-945,956-960,991-1000,1101-1105,1111-1115,1131-1135,1176-1180,1196-1200,1211-1215,1241-1250,1306-1310,1366-1370,1531-1535,1551-1560,1586-1590,1631-1635,1731-1750,1756-1760,1766-1770,1821-1825,1836-1840,1851-1855,1861-1870,1876-1880,1896-1900,1911-1920,1931-1945,1956-1960,1991-2000,5086-5090,5106-5110,5116-5120,5136-5140,5146-5150,6086-6090,6106-6110,6116-6120,6136-6140,6146-6150"];
+      return groups.findIndex(g=>g.split(',').some(r=>{const [a,b]=r.split('-').map(Number);return cardId>=a&&cardId<=(b??a); }))+1;
+    },
+    r122Affinity(id){
+      const c=this.heroCard(id),p=this.getHeroProg(id),tr=this.r121Item('trump',p.trump);if(!c||!tr||!this.r121Owned('trump').includes(tr.id))return [];
+      const a={101:[[8023,23,60]],102:[[8023,23,120],[8078,17,.2]],103:[[8023,23,180],[8078,17,.4],[8079,20,.02]],104:[[8023,23,240],[8078,17,.6],[8079,20,.03],[8117,17,.6]],105:[[8023,23,300],[8078,17,1],[8079,20,.04],[8117,17,1.2],[8215,20,.06]],1001:[[8042,17,.2],[8050,18,.2],[8071,16,.2]],1002:[[8030,17,.2],[8046,18,.2],[8062,16,.2]],1003:[[8033,17,.2],[8052,18,.2],[8063,16,.2]]};
+      const exact=a[c.id]||(c.id>=1101&&c.id<=1105?a[105]:[]);return exact.filter(x=>x[0]===tr.rawId).map(x=>x.slice(1));
+    },
+    r122TrumpQuote(id){
+      const item=this.r121Item('trump',id),p=this.r121Progress(id),n=this.gameData.nativeItemsR81,recipe=item&&this.nativeCollectibleQuote('trump',id);
+      const row=n.equipment2_star[(p.star||0)+1];if(!item||!recipe||!row||row.newRandomAttr!==0||!this.r121Owned('trump').includes(id)||this.r121Level('trump',id)<this.r121Cap('trump',id))return null;
+      const materials=Object.entries(row.materials).map(([k,v])=>[k==='-1'?String(recipe.piece):k,v.value]);
+      return {materials,gold:row.silver,point:row.point,chance:Math.min(1,(row.chance+(p.starFail||0)*row.chanceAddon)/1000)};
+    },
+    r122TrumpStar(id){
+      const q=this.r122TrumpQuote(id),d=this.data;if(!q||d.gold<q.gold||this.activityWallet('essence81')<q.point||q.materials.some(([k,v])=>this.r121Count(k)<v))return null;
+      for(const [k,v] of q.materials)this.r121Consume(k,v);d.gold-=q.gold;this.activityPay('essence81',q.point);
+      const p={...this.r121Progress(id)},ok=Math.random()<q.chance;if(ok){p.star=(p.star||0)+1;p.starFail=0;}else p.starFail=(p.starFail||0)+1;
+      d.nativeCollectibleProgress=d.nativeCollectibleProgress||{};d.nativeCollectibleProgress[id]=p;this.save();return ok;
+    },
     r121PetState(){return this.data.nativePetProgress||{star:1,xp:0,active:40001};},
+    r122PetRows(){return [[20,5,30000,2,3302,10,2000,100],[40,20,100000,20,3303,10,2300,115],[60,35,270000,100,3304,10,2645,132],[77,50,600000,400,3305,10,3042,152],[80,65,823000,1000,4305,50,3498,175],[85,80,1118000,1900,4306,100,3869,193.5],[90,85,1395000,3100,4307,200,4268,213.5],[95,90,1680000,4600,4308,500,4667,233.5],[100,95,1950000,6500,4309,1000,5066,253.5],[0,100,2200000,0,0,0,5465,273.5]];},
     r121PetLevel(xp=null){
       const n=this.gameData.nativeHeroesR82,p=this.r121PetState(),v=xp??p.xp;let lv=1;
-      while(lv<Math.min(40,this.data.playerLv)&&Number.isFinite(n.card_level[lv+1]?.xp)&&v>=n.card_level[lv+1].xp)lv++;
+      while(lv<Math.min(100,this.data.playerLv)&&Number.isFinite(n.card_level[lv+1]?.xp)&&v>=n.card_level[lv+1].xp)lv++;
       return lv;
     },
-    r121PetSkillIds(){return [40001,40002,40003];},
+    r121PetSkillIds(){return [40001,40002,40003,40005,40006,40007,40010];},
     r121PetSelect(id){
       if(!this.combatNativeMode()||!this.r121PetSkillIds().includes(id)||id>40000+this.r121PetState().star)return false;
       this.data.nativePetProgress={...this.r121PetState(),active:id};this.data.nativePetMode='native';this.save();return true;
     },
+    r122PetSkin(){return this.gameData.nativeItemsR81.pets.find(x=>x.resID2===this.data.petSkinId);},
+    r122Slots(){return Math.min(10,this.r122PetSkin()?.position?.[this.r121PetState().star]?.value||0);},
+    r122PassivePool(){const n=this.gameData.nativeCombatR9;return Object.values(n.petPassive).filter(x=>[1,3].includes(x.type)&&x.effectType===4&&n.buffs[x.buffId]?.buffType===1&&[7,8,9,10,11,12,13,15,16,17,18].includes(n.buffs[x.buffId].effectType));},
+    r122PassiveCost(){return this.r121PetState().refreshDay===this.activityDay()?50:0;},
+    r122Refresh(slot){
+      if(!this.combatNativeMode()||!Number.isInteger(slot)||slot<0||slot>=this.r122Slots())return false;
+      const p=this.r121PetState(),skills=[...(p.passives||[])],pool=this.r122PassivePool().filter(x=>!skills.includes(x.id)),cost=this.r122PassiveCost();
+      if(!pool.length||this.data.knb<cost)return false;
+      // Server distribution unknown: explicit uniform offline roll, no duplicates, no paid no-op.
+      const row=pool[Math.floor(Math.random()*pool.length)];this.data.knb-=cost;skills[slot]=row.id;
+      this.data.nativePetProgress={...p,passives:skills,refreshDay:this.activityDay()};this.data.nativePetMode='native';this.save();return row;
+    },
     r121PetConfig(){
       if(!this.combatNativeMode()||!['native','heal'].includes(this.data.nativePetMode))return null;
-      return {id:this.data.nativePetMode==='heal'?40001:this.r121PetState().active};
+      const p=this.r121PetState(),row=this.r122PetRows()[p.star-1],skin=this.r122PetSkin();
+      const id=this.data.nativePetMode==='heal'?40001:p.active;
+      return {id:this.r121PetSkillIds().includes(id)?id:40001,rec:row[6]+Math.max(0,this.r121PetLevel()-1)*row[7],passives:(p.passives||[]).slice(0,this.r122Slots()).filter(Boolean),skin};
     },
     r121PetFeed(id){
-      const p=this.r121PetState(),xp=({'99011':100,'99012':300,'99013':1000})[id],cap=this.gameData.nativeHeroesR82.card_level[Math.min(40,this.data.playerLv)]?.xp;
-      if(!this.combatNativeMode()||p.star>=3||!xp||!Number.isFinite(cap)||p.xp+xp>cap||!this.r121Consume(id,1))return false;
+      const p=this.r121PetState(),xp=({'99011':100,'99012':300,'99013':1000})[id],cap=this.gameData.nativeHeroesR82.card_level[Math.min(100,this.data.playerLv)]?.xp;
+      if(!this.combatNativeMode()||!xp||!Number.isFinite(cap)||p.xp+xp>cap||!this.r121Consume(id,1))return false;
       this.data.nativePetProgress={...p,xp:p.xp+xp};this.save();return true;
     },
     r121PetStarQuote(){
-      if(!this.combatNativeMode())return null;const p=this.r121PetState(),row=[[20,30000,2,3302,10],[40,100000,20,3303,10]][p.star-1];
-      if(!row||this.r121PetLevel()<row[0])return null;
-      return {rice:row[1],materials:[['3301',row[2]],[String(row[3]),row[4]]]};
+      if(!this.combatNativeMode())return null;const p=this.r121PetState(),row=this.r122PetRows()[p.star-1];
+      if(!row||p.star>=10||this.r121PetLevel()<row[0]||this.data.playerLv<row[1])return null;
+      return {rice:row[2],materials:[['3301',row[3]],[String(row[4]),row[5]]]};
     },
     r121PetStar(){
       const q=this.r121PetStarQuote(),d=this.data;if(!q||d.heroRice<q.rice||q.materials.some(([k,v])=>this.r121Count(k)<v))return false;
       for(const [k,v] of q.materials)this.r121Consume(k,v);d.heroRice-=q.rice;
-      const p=this.r121PetState();d.nativePetProgress={...p,star:p.star+1,active:40001+p.star};d.nativePetMode='native';this.save();return true;
+      const p=this.r121PetState(),next=40001+p.star;d.nativePetProgress={...p,star:p.star+1,active:this.r121PetSkillIds().includes(next)?next:p.active};d.nativePetMode='native';this.save();return true;
     },
     nativePetHealMode(){return !!this.r121PetConfig();},
     nativeSkill(id,ultimate=true,desiredLevel=null) {
@@ -1291,7 +1328,7 @@
           spd: st.spd,
           crit: st.crit,rec:st.rec,critDmg:st.critDmg,hit:st.hit,dodge:st.dodge,anti:st.anti,abs:st.abs,reduce:st.reduce,damageAdd:st.damageAdd,
           hero: Object.assign({}, def, {
-            nativeNormal:this.nativeSkill(id,false),nativeUltimate:this.nativeSkill(id,true),
+            nativeNormal:this.nativeSkill(id,false),nativeUltimate:this.nativeSkill(id,true),nativeProfession:this.r122Profession(this.heroCard(id)?.id)||1,
             nativeMoraleMax:this.combatNativeMode()?this.gameData.nativeCombatR9.cardCombat[this.heroCard(id)?.id]?.moraleMax:null,
             nativeMoraleInit:this.combatNativeMode()?this.gameData.nativeCombatR9.cardCombat[this.heroCard(id)?.id]?.moraleInit:null,
             skillMult: (def.skillMult || 1.35) * (st.skillMultBonus || 1),

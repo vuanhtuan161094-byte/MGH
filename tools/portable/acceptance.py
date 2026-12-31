@@ -85,10 +85,26 @@ try:
           if(dead.hp!==800||dead.rage!==100)throw Error('revive');
           return {treasureLevel:S.r121Level('trump','tr_8001'),treasureAtkDelta:after.atk-before.atk,lingshouLevel:S.r121Level('lingshou','ls_60001'),lingshouHpDelta:l1.hp-l0.hp,petStar:S.r121PetState().star,cleanse:true,revive:true};}""")
         print("R121_FIXTURE",json.dumps(fixture),flush=True)
+        r122=page.evaluate("""()=>{const S=MHGH_State,d=S.data,N=S.gameData.nativeCombatR9,I=S.gameData.nativeItemsR81,B=MHGH_App.battle;d.playerLv=100;d.gold=1e12;d.heroRice=1e12;d.knb=100;const raw=S.gameData.nativeHeroesR82.card_level;d.nativePetProgress.xp=raw[100].xp;
+          const stages=[];while(S.r121PetState().star<10){const q=S.r121PetStarQuote();if(!q)throw Error('star gate');for(const [k,v] of q.materials)d.nativeCampaign.loot[k]=v;if(!S.r121PetStar())throw Error('star transaction');stages.push(S.r121PetState().star);}
+          if(S.r121PetConfig().id!==40010||S.r121PetSelect(40004)||S.r121PetStar())throw Error('pet skill gates');
+          const pool=S.r122PassivePool();if(pool.length!==175)throw Error('passive pool '+pool.length);
+          d.petSkinId='feiyunchedian1';const old=d.knb;if(!S.r122Refresh(0)||d.knb!==old||!S.r122Refresh(1)||d.knb!==old-50||S.r122Slots()!==5||S.r122Refresh(5))throw Error('passive slots cost');
+          const unit={uid:'r122test',hp:1000,maxHp:1000,baseMaxHp:1000,nativeBuffs:[],hero:{nativeProfession:5},atk:100,homeX:0,homeY:0},oldUnits=B.ourUnits;
+          B.ourUnits=[unit];B._r122ApplyPassives({skin:S.r122PetSkin(),passives:[1004,1005]});if(B._nativeStat(unit,'atk')!==145&&Math.abs(B._nativeStat(unit,'atk')-150)>1e-6)throw Error('passive modifiers '+B._nativeStat(unit,'atk'));B.ourUnits=oldUnits;
+          const ally={uid:'heal',hp:50,maxHp:1000,nativeBuffs:[],rage:0,homeX:0,homeY:0},pet={uid:'pet',isPet:true,rec:500,nativeBuffs:[]};
+          B._nativeEffects({actor:pet,nativeSkill:N.skills[40005],allyPool:[ally]});if(ally.rage!==100)throw Error('morale');
+          B._nativeEffects({actor:pet,nativeSkill:N.skills[40006],allyPool:[ally]});if(ally.hp!==450)throw Error('team heal');
+          d.nativeCollectibleProgress.tr_8001={xp:I.equipment2_level[20].xp1,breakLv:0,fail:0};const q=S.r122TrumpQuote('tr_8001');if(!q)throw Error('trump quote');for(const [k,v] of q.materials)d.nativeCampaign.loot[k]=v;S.activityState().essence81=q.point;
+          const rand=Math.random;let ok;try{Math.random=()=>0;ok=S.r122TrumpStar('tr_8001');}finally{Math.random=rand;}if(!ok||S.r121Cap('trump','tr_8001')!==22)throw Error('trump star');
+          d.nativeCollectibleProgress.ls_60001={xp:I.lingshou_level[10].xp1,breakLv:0,fail:0};const l=S.r121LingQuote('ls_60001');if(!l)throw Error('ling quote');for(const [k,v] of l.materials)d.nativeCampaign.loot[k]=v;
+          try{Math.random=()=>0;ok=S.r121LingBreak('ls_60001');}finally{Math.random=rand;}if(!ok||S.r121Cap('lingshou','ls_60001')!==20)throw Error('ling break');
+          return {stages,active:S.r121PetConfig().id,passivePool:pool.length,slots:S.r122Slots(),trumpCap:22,lingBreak:1,teamHeal:ally.hp,knbSpent:old-d.knb};}""")
+        print("R122_FIXTURE",json.dumps(r122),flush=True)
         assert not errors,errors
         assert not external,external
         browser.close()
-    receipt={"status":"PASS","origin":origin,"exe_sha256":hashlib.sha256(exe.read_bytes()).hexdigest(),"port_conflict":"PASS","duplicate_launch":"PASS","server_restart_save":"PASS","real_first_mission":"PASS","r121_fixture":fixture,"external_requests":external,"js_errors":errors,"scope":"Windows executable with --no-browser, Edge automation on same localhost origin; default-browser opening not exercised; external page requests blocked; service worker disabled for network proof."}
+    receipt={"status":"PASS","origin":origin,"exe_sha256":hashlib.sha256(exe.read_bytes()).hexdigest(),"port_conflict":"PASS","duplicate_launch":"PASS","server_restart_save":"PASS","real_first_mission":"PASS","r121_fixture":fixture,"r122_fixture":r122,"external_requests":external,"js_errors":errors,"scope":"Windows executable with --no-browser, Edge automation on same localhost origin; default-browser opening not exercised; external page requests blocked; service worker disabled for network proof."}
     print(json.dumps(receipt),flush=True)
     Path("portable-receipt.json").write_text(json.dumps(receipt,indent=2))
 finally:

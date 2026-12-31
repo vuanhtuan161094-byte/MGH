@@ -256,7 +256,7 @@
         },
         role: this.gameData.roles[petDef.id],
         maxHp: 99999, hp: 99999,
-        atk: 650 + petLv * 95, def: 999, spd: 50, crit: 25,
+        atk: 650 + petLv * 95, def: 999, spd: 50, crit: 25,rec:this.nativePetConfig?.rec||0,nativeBuffs:[],baseMaxHp:99999,
         rage: 0,
         homeX: PET_POS[0], homeY: PET_POS[1],
         x: PET_POS[0], y: PET_POS[1],
@@ -273,6 +273,7 @@
 
       this.enemyUnits = this._buildEnemyUnits(this.wavesConfig[0]);
       this.focusedEnemyIdx = 0;
+      if(this.nativePetHeal)this._r122ApplyPassives(this.nativePetConfig);
 
       // Show Wave 1 banner if multi-wave!
       if (this.wavesConfig.length > 1) {
@@ -799,13 +800,29 @@
       if(code===73||code===83)return foes.slice().sort((a,b)=>code===73?this._nativeStat(b,'atk')-this._nativeStat(a,'atk'):b.crit-a.crit).slice(0,1);
       return [];
     }
+    _r122ApplyPassives(config){
+      const n=this.gameData.nativeCombatR9,skin=config.skin;
+      for(const id of config.passives||[]){
+        const row=n.petPassive[id],buff=row&&n.buffs[row.buffId];if(!buff||![1,3].includes(row.type))continue;
+        let extra=0;for(let i=1;i<=4;i++)if(skin?.['maintype'+i]===row.type&&skin?.['subtype'+i]===row.subtype){extra=skin['buff'+i];break;}
+        const targets=row.effectTarget===6?this.ourUnits:this.ourUnits.filter(u=>u.hero?.nativeProfession===row.effectTarget-10);
+        for(const u of targets)this._nativeRegister(u,{...buff,id:600000+row.id,effectValue:buff.effectValue+extra},this.petUnit);
+      }
+    }
+    _r122Cleanse(target,buff,source){
+      if(!target||target.hp<=0)return;
+      target.stun=target.sleep=target.silence=target.debuffAtk=target.debuffDef=0;
+      const before=this._nativeSum(target,9);target.nativeBuffs=(target.nativeBuffs||[]).filter(x=>x.row.effectValue>=0);
+      if(before!==this._nativeSum(target,9))this._nativeResizeHp(target);if(buff)this._nativeRegister(target,buff,source);
+    }
     _canNativePetHeal(){
       if(!this.nativePetHeal)return true;
       const r=this.gameData.nativeCombatR9.petSkills[this.nativePetConfig?.id||40001];
       if(this.nativePetUses>=r.shifangnumber)return false;
       const id=this.nativePetConfig?.id||40001;
-      if(id===40003)return this.ourUnits.some(u=>u.hp<=0)&&this.ourUnits.some(u=>u.hp>0);
-      if(id===40002)return this.ourUnits.some(u=>u.hp>0&&(u.hp<u.maxHp||u.stun||u.sleep||u.silence||u.debuffAtk||u.debuffDef||u.nativeBuffs?.some(x=>x.row.effectValue<0)));
+      if(id===40003||id===40010)return this.ourUnits.some(u=>u.hp<=0)&&this.ourUnits.some(u=>u.hp>0);
+      if(id===40005)return this.ourUnits.some(u=>u.hp>0&&u.rage<100);
+      if(id===40002||id===40007)return this.ourUnits.some(u=>u.hp>0&&(u.hp<u.maxHp||u.stun||u.sleep||u.silence||u.debuffAtk||u.debuffDef||u.nativeBuffs?.some(x=>x.row.effectValue<0)));
       return this.ourUnits.some(u=>u.hp>0&&u.hp<u.maxHp);
     }
     _nativeHitChance(u,t){
@@ -875,6 +892,9 @@
     _nativeEffects(act){
       const n=this.gameData.nativeCombatR9,row=act.nativeSkill,u=act.actor;
       if(row.effectType===101&&u.isPet){const target=act.allyPool.filter(a=>a.hp>0&&a.hp<a.maxHp).sort((a,b)=>a.hp/a.maxHp-b.hp/b.maxHp)[0];if(target)this._nativeHp(target,row.effectValue*this._nativeStat(target,'rec'));return;}
+      if(u.isPet&&row.effectType===105){for(const t of act.allyPool)if(t.hp>0)t.rage=100;return;}
+      if(u.isPet&&row.effectType===106){for(const t of act.allyPool)if(t.hp>0)this._nativeHp(t,row.effectValue*this._nativeStat(u,'rec'));return;}
+      if(u.isPet&&row.effectType===107){for(const t of act.allyPool)this._r122Cleanse(t,n.buffs[row.buffId],u);return;}
       if(u.isPet&&row.effectType===102){
         const allies=act.allyPool.filter(a=>a.hp>0);
         const target=allies.sort((a,b)=>a.hp/a.maxHp-b.hp/b.maxHp).find(a=>a.hp<a.maxHp||a.stun||a.sleep||a.silence||a.debuffAtk||a.debuffDef||a.nativeBuffs?.some(x=>x.row.effectValue<0));
