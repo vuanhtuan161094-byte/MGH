@@ -100,15 +100,26 @@ with sync_playwright() as p:
     test("earned_tower_points_to_exact_native_trump",tower)
     def guild():
         d=progress_to(21);assert d["lv"]>=21,d
-        nav("guild");old=ev("()=>({rice:MHGH_State.data.heroRice,xp:MHGH_State.data.guild.xp,contrib:MHGH_State.data.guild.contrib})")
+        nav("guild");old=ev("()=>({rice:MHGH_State.data.heroRice,xp:MHGH_State.data.guild.exp,contrib:MHGH_State.data.guild.contrib})")
         click("#btn-guild-don-gold")
-        d=ev("()=>({rice:MHGH_State.data.heroRice,xp:MHGH_State.data.guild.xp,contrib:MHGH_State.data.guild.contrib})")
+        d=ev("()=>({rice:MHGH_State.data.heroRice,xp:MHGH_State.data.guild.exp,contrib:MHGH_State.data.guild.contrib})")
         assert d["rice"]==old["rice"]-6000 and d["xp"]==old["xp"]+50 and d["contrib"]==old["contrib"]+50,(old,d)
         click("#btn-r111-guild-market")
         click('[data-r111-buy="22513"]')
         assert ev("()=>MHGH_State.data.guild.contrib")==d["contrib"]-30
         return d
     test("earned_guild_donation_and_exact_exchange",guild)
+    def arena():
+        d=progress_to(26);assert d["lv"]>=26,d
+        training=ev("""()=>{const S=MHGH_State,d=S.data;for(const h of d.squad)while(S.heroLevelNative(h)){};return {lv:d.squad.map(x=>S.getHeroProg(x).lv),rice:d.heroRice}}""")
+        nav("arena");old=ev("()=>({rep:MHGH_State.activityWallet('reputation'),beast:MHGH_State.activityWallet('beast101'),wins:MHGH_State.data.arenaWins})")
+        click('[data-arena-i="0"]');end()
+        d=ev("()=>({rep:MHGH_State.activityWallet('reputation'),beast:MHGH_State.activityWallet('beast101'),wins:MHGH_State.data.arenaWins})")
+        assert d["rep"]==old["rep"]+2500 and d["beast"]==old["beast"]+900 and d["wins"]==old["wins"]+1,(training,old,d)
+        nav("shop");click('[data-r111-shop="arena"]');click('[data-r111-buy="1"]')
+        assert ev("()=>MHGH_State.data.ownedEquip.includes('ne_1061')&&MHGH_State.activityWallet('reputation')===0")
+        return {"training":training,"earned":d,"owned":"ne_1061"}
+    test("earned_arena_points_to_native_bach_chien_shoes",arena)
     def persistence():
         old=ev("()=>JSON.stringify({wallet:MHGH_State.data.nativeActivity,items:MHGH_State.data.nativeCampaign.loot,owned:MHGH_State.data.ownedTrumps,level:MHGH_State.data.playerLv})")
         boot()

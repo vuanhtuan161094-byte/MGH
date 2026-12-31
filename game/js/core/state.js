@@ -314,7 +314,7 @@
       if(!this.campaignNativeMode())return [];
       const n=this.gameData.nativeItemsR81,h=this.gameData.nativeHeroesR82;
       if(kind==='materials')return ['3006','3007','5004','3101','3102','3104','50220','4227'].map(id=>{const r=n.item_shop[id];return r&&r.buyType===3&&r.requireVipLevel<=1?{id,price:r.price,wallet:'knb',lv:r.requireLevel,daily:r.buyLimit,amount:1}:null;}).filter(Boolean);
-      if(kind==='soul')return Object.entries(h.materials).filter(([id,r])=>h.card_piece[id]&&r.buySoulNum>0).map(([id,r])=>({id,price:r.buySoulNum,wallet:'soul',lv:1,amount:1}));
+      if(kind==='soul')return Object.entries(h.materials).filter(([id,r])=>r.buySoulNum>0).map(([id,r])=>({id,price:r.buySoulNum,wallet:'soul',lv:1,amount:1}));
       if(kind==='rare')return [{id:'100000',price:1500,wallet:'soul',lv:5,amount:1,adapter:true},{id:'4300',price:1000,wallet:'soul',lv:30,amount:1,adapter:true}];
       if(kind==='trump'||kind==='ling'){
         const table=kind==='trump'?n.equipment2_shop:n.lingshou_shop,items=kind==='trump'?n.trumps:n.lingshou,pieces=kind==='trump'?n.equipment2_piece:n.lingshou_piece;
@@ -363,9 +363,9 @@
       const r={1:{wallet:'rice',amount:6000,cap:5,xp:50},2:{wallet:'knb',amount:500,cap:5,xp:500},3:{wallet:'knb',amount:10000,cap:1,xp:10000}}[id];
       const a=this.activityState(),day=this.activityDay(),old=a.donate[id],count=old?.day===day?old.count:0;
       if(!r||count>=r.cap||!this.activityPay(r.wallet,r.amount))return false;
-      const g=this.data.guild;g.xp+=r.xp;g.contrib+=r.xp; // contribution=XP offline convention
+      const g=this.data.guild;g.exp=(Number.isFinite(g.exp)?g.exp:0)+r.xp;g.contrib+=r.xp; // contribution=XP offline convention
       const levels=[0,15000,69375,212500,528125,1173750,2353750,4440000,8088750,14237500,22780000,36448000];
-      while(g.lv<levels.length&&g.xp>=levels[g.lv])g.lv++;
+      while(g.lv<levels.length&&g.exp>=levels[g.lv])g.lv++;
       a.donate[id]={day,count:count+1};this.save();return true;
     },
     claimActivityDrink(now=Date.now()){
