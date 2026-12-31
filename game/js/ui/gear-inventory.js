@@ -446,7 +446,13 @@
       const UI = global.MHGH_UI;
       const body = document.getElementById('shop-body');
       if (!body) return;
-      const catalog = gd.shopCatalog || [];
+      const catalog = (gd.shopCatalog || []).map(item => {
+        // Describe actual local grants, not the misleading native-like product titles.
+        if (item.id === 'sh_1') return {...item,name:'Gói Hồn Tướng',desc:'Nhận +250 Hồn Tướng (cơ chế V4)'};
+        if (item.id === 'sh_2') return {...item,name:'Gói Hồn Tướng & Bạc',desc:'Nhận +250 Hồn Tướng và +20.000 Bạc (cơ chế V4)'};
+        if (item.id === 'sh_3') return {...item,name:'Kho Lương Đại Quân',desc:'Bổ sung Lương đến tối đa 1.000 (cơ chế V4)'};
+        return item;
+      });
       const cur = catalog.find(x => x.id === this.selectedShopId) || catalog[0];
 
       body.innerHTML = `
@@ -485,6 +491,7 @@
       const buyBtn = body.querySelector('#btn-shop-buy');
       if (buyBtn && cur) {
         buyBtn.onclick = () => {
+          if (cur.grant && cur.grant.food && S.data.food >= 1000) return UI.toast('Lương đã đầy!');
           if (cur.currency === 'knb') {
             if (S.data.knb < cur.price) return UI.toast('Không đủ KNB!');
             S.data.knb -= cur.price;

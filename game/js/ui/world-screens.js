@@ -373,7 +373,7 @@
 
       body.innerHTML = `
         <div class="info-panel" style="display:flex;justify-content:space-between;align-items:center;">
-          <span>📜 Anh Hùng Thiếp: <strong style="color:#69f0ae;">${S.data.summonTicket}</strong></span>
+          <span>📜 Phiếu chiêu mộ (V4): <strong style="color:#69f0ae;">${S.data.summonTicket}</strong></span>
           <span>💎 KNB: <strong style="color:#ffe891;">${UI.fmtNum(S.data.knb)}</strong></span>
           <span>👥 ${S.data.ownedHeroes.length}/${gd.heroes.length}</span>
         </div>
@@ -382,7 +382,7 @@
           <div class="gacha-door-card">
             <img class="gd-door" src="./assets/orig_ui/gacha_door_common.webp" alt="Chiêu Mộ Thường">
             <div style="font-size:11px;font-weight:900;color:#ffe891;">Bách Lý Tầm Hiệp</div>
-            <div class="gd-cost">1 Thiếp / 50K Bạc</div>
+            <div class="gd-cost">${S.isNormal() ? "1 Phiếu / 100 KNB" : "1 Phiếu / 50K Bạc"}</div>
             <button class="gd-btn" data-pull="single_common" type="button"><img src="./assets/orig_ui/gacha_btn_call.webp" alt="Mời"></button>
           </div>
           <div class="gacha-door-card">
@@ -412,8 +412,12 @@
       let count = 1, guaranteeUr = false;
       if (kind === 'single_common') {
         if (S.data.summonTicket > 0) S.data.summonTicket--;
-        else if (S.data.gold >= 50000) S.data.gold -= 50000;
-        else return UI.toast('Không đủ Anh Hùng Thiếp hoặc 50K Bạc!');
+        else if (S.isNormal()) {
+          const cost = gd.nativeProgressionR8.recruitment.juniorCallCost;
+          if (S.data.knb < cost) return UI.toast('Cần '+cost+' KNB hoặc 1 Phiếu chiêu mộ!');
+          S.data.knb -= cost;
+        } else if (S.data.gold >= 50000) S.data.gold -= 50000;
+        else return UI.toast('Không đủ Phiếu chiêu mộ hoặc 50K Bạc!');
       } else if (kind === 'single_high') {
         if (S.data.knb < 280) return UI.toast('Cần 280 KNB!');
         S.data.knb -= 280;

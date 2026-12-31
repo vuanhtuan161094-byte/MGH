@@ -1,0 +1,31 @@
+name: MGH R8 targeted gameplay acceptance
+on:
+  push:
+    branches: [development]
+    paths: ['.github/workflows/r8-acceptance.yml','tools/r8_acceptance.py']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  gameplay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Preserve artwork and check syntax
+        run: |
+          git diff --exit-code ae46304e1b73f99060a2c7898d5833b7f880db6b HEAD -- game/assets/roles game/assets/orig_ui game/assets/particles game/assets/audio game/css
+          find game/js -name '*.js' -print0 | xargs -0 -r -n1 node --check
+          node --check game/sw.js
+      - run: |
+          python3 -m pip install playwright
+          python3 -m playwright install --with-deps chromium
+      - run: python3 tools/r8_acceptance.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r8-acceptance
+          path: r8-receipt.json
