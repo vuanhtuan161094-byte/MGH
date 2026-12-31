@@ -44,56 +44,6 @@ with sync_playwright() as p:
                   d.nativePetMode='native';d.nativePetProgress={star:10,xp:H.card_level[100].xp,active:40006,passives:[1004,1005]};
                   const a=S.activityState();a.essence81=123456789;a.beast101=87654321;a.reputation=12345678;
                   MHGH_App.refreshHeader();return {profile:S.campaignNativeMode(),player:d.playerLv,heroes:ids.map(id=>({id,lv:S.getHeroProg(id).lv,stars:S.getHeroProg(id).stars,breakLv:S.getHeroProg(id).breakLv,awake:S.awakeningState(id).completed,equip:S.getHeroProg(id).equip,stats:S.computeHeroStats(id,true)})),pet:S.r121PetState(),gold:d.gold,knb:d.knb};}""")
-                print("R14_FIXTURE "+json.dumps(fixture,ensure_ascii=False),flush=True)
-                capture(page,"A01_home_desktop","home")
-                capture(page,"A02_hero_detail",action=lambda:page.evaluate("()=>MHGH_App.openHeroDetail(MHGH_State.data.squad[0])"))
-                capture(page,"A03_awakening",action=lambda:page.locator("#btn-native-awake").click())
-                page.evaluate("()=>MHGH_UI.closeModal()")
-                capture(page,"A04_equipment","equip")
-                capture(page,"A05_magic",action=lambda:page.locator('[data-eqtab="soul"]').first.click())
-                capture(page,"A06_gems",action=lambda:page.locator('[data-eqtab="gem"]').first.click())
-                capture(page,"A07_treasure","trumps")
-                capture(page,"A08_treasure_growth",action=lambda:page.locator('[data-r121-trump]').first.click())
-                page.evaluate("()=>MHGH_UI.closeModal()")
-                capture(page,"A09_pet","pets")
-                capture(page,"A10_bag","bag")
-                capture(page,"A11_shop","shop")
-                capture(page,"A12_market",action=lambda:page.locator('[data-r111-shop="trump"]').first.click())
-                page.evaluate("()=>MHGH_UI.closeModal()")
-                capture(page,"A13_formation","formation")
-                capture(page,"A14_skill","skillup")
-                capture(page,"A15_gacha","gacha")
-                capture(page,"A16_guild","guild")
-                capture(page,"A17_tower","tower")
-                capture(page,"A18_arena","arena")
-                capture(page,"A19_activity","kyngo",lambda:page.locator('[data-kn-tab="daokiem"]').first.click())
-                page.set_viewport_size({"width":430,"height":900})
-                capture(page,"M01_hero_detail",action=lambda:page.evaluate("()=>MHGH_App.openHeroDetail(MHGH_State.data.squad[0])"))
-                capture(page,"M02_pets","pets")
-                capture(page,"M03_equip","equip")
-                ctx.close();browser.close()
-server.shutdown()
-# Actual native files, not generated reconstructions.
-assets=list((ROOT/"assets/orig_ui").glob("*.webp"))
-tokens=["bg_main_base","btn_blue","btn_green","btn_yellow_mid","bg_hero_red","chapter_row_bg","home_ico_trangbi","home_ico_baovat","home_ico_linhthu","buff_atk_up","buff_heal","class_1","ico_knb","btn_back"]
-chosen=[ROOT/"assets/orig_ui"/(x+".webp") for x in tokens]
-chosen=[x for x in chosen if x.exists()]
-im=Image.new("RGB",(900,math.ceil(len(chosen)/4)*145),(35,28,25));d=ImageDraw.Draw(im)
-for j,path in enumerate(chosen):
-                p=Image.open(path).convert("RGBA");p.thumbnail((208,112));x=(j%4)*225;y=(j//4)*145
-                im.paste(p,(x+(225-p.width)//2,y),p);d.text((x+5,y+115),path.stem,fill="white")
-im.save(OUT/"native_asset_samples.jpg",quality=85);emit_image(OUT/"native_asset_samples.jpg")
-for name,group in [
- ("fresh_sheet",["F01_home_desktop","F02_heroes","F03_hero_detail","F04_formation","F05_campaign","F06_mission","F07_combat"]),
- ("advanced_sheet1",["A01_home_desktop","A02_hero_detail","A03_awakening","A04_equipment","A05_magic","A06_gems"]),
- ("advanced_sheet2",["A07_treasure","A08_treasure_growth","A09_pet","A10_bag","A11_shop","A12_market"]),
- ("advanced_sheet3",["A13_formation","A14_skill","A15_gacha","A16_guild","A17_tower","A18_arena","A19_activity"]),
- ("mobile_sheet",["M01_hero_detail","M02_pets","M03_equip"])]:
-                contact(group,name)
-receipt={"baseline":"1b8cd5a50ca00a06ef13fcade35a7e965aedeaec","screens":results,"failures":failures,"page_errors":errors,"blocked_external":blocked,"advanced_fixture":fixture,"source_samples":[p.name for p in chosen],"scope":"visual review only; fresh and isolated advanced normal saves; no production gameplay changes"}
-(OUT/"receipt.json").write_text(json.dumps(receipt,ensure_ascii=False,indent=2),encoding="utf8")
-print("R14_RECEIPT "+json.dumps({"captures":len(results),"failures":failures,"page_errors":errors,"blocked":blocked},ensure_ascii=False),flush=True)
-assert len(results)>=15,"insufficient visual evidence"
             label=mode+"_"+("advanced" if advanced else "fresh")
             page.evaluate("()=>MHGH_App.openHeroDetail(MHGH_State.data.squad[0])")
             page.locator(".r141-"+mode).wait_for()
