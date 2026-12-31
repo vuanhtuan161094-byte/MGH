@@ -1,0 +1,28 @@
+name: R8.1 targeted native item pack
+on:
+  push:
+    branches: [development]
+    paths: ['.github/workflows/r81-item-pack.yml']
+permissions:
+  contents: read
+jobs:
+  pack:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: development
+      - name: Acquire exact pinned source for targeted icon transfer only
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          curl -fL --retry 2 --max-time 240 -A 'APKPure/3.20.51 (Linux; Android 12)' 'https://d.apkpure.net/b/XAPK/mobi.mgh.mong.daihiep?version=latest' -o "$RUNNER_TEMP/mgh.xapk"
+          echo "8c4f7974a301fed31694fe891866686aa05dee7b9873472ac6d15961856f068d  $RUNNER_TEMP/mgh.xapk" | sha256sum -c -
+      - name: Transfer only item definitions and exact native icons
+        run: |
+          python3 tools/build_native_items_r81.py "$RUNNER_TEMP/mgh.xapk"
+          git add game/assets/data/native_items_r81.json game/assets/items/native/
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Import verified native item catalog and category-qualified original icons'
+          git push origin HEAD:refs/heads/development
