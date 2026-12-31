@@ -1,0 +1,25 @@
+{
+  "name": "Mộng Huyễn Giang Hồ — Bản Gốc Offline Đầy Đủ",
+  "short_name": "Mộng Huyễn GH",
+  "description": "Game thẻ tướng võ hiệp cổ điển offline hoàn chỉnh — 146 võ hiệp gốc, 4 Thần Thú, 7 Chương Giang Hồ tương tác & VFX EazyParticles WebGL tối ưu iPhone X.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#1a0907",
+  "theme_color": "#6b0f0c",
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

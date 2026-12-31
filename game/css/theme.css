@@ -1,0 +1,188 @@
+/* css/theme.css — Authentic Dual-Theme Tokens (VC9 Coral-Gold Imperial & Classic Jade) + iPhone X Safe-Area */
+:root {
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --app-max-w: 430px;
+
+  /* VC9 + MHGH.zip Patched Imperial Palace Theme (Default) */
+  --bg-outer: radial-gradient(circle at 50% 20%, #3d1814 0%, #1a0907 68%, #0a0303 100%);
+  --panel-bg: linear-gradient(180deg, rgba(64, 22, 16, 0.94) 0%, rgba(36, 12, 10, 0.96) 100%);
+  --panel-parchment: linear-gradient(180deg, #f8e8c8 0%, #ead1a1 100%);
+  --panel-border: #d9a043;
+  --panel-border-soft: rgba(235, 185, 92, 0.45);
+  --gold-bright: #ffe891;
+  --gold-main: #f6c453;
+  --gold-dark: #9e6518;
+  --crimson: #b8221e;
+  --crimson-deep: #6b0f0c;
+  --jade-accent: #1b8c6b;
+  --text-light: #fff6e0;
+  --text-muted: #e3c89a;
+  --text-ink: #3a1f0e;
+  --subheader-bg: linear-gradient(180deg, #8b1e16 0%, #5a100c 100%);
+  --card-bg: rgba(46, 16, 12, 0.88);
+  --shadow-deep: 0 6px 18px rgba(0, 0, 0, 0.55);
+}
+
+/* Optional Classic Jade Theme (Switchable in Settings) */
+body.theme-jade {
+  --bg-outer: radial-gradient(circle at 50% 20%, #12362d 0%, #091d19 68%, #040d0b 100%);
+  --panel-bg: linear-gradient(180deg, rgba(18, 56, 48, 0.95) 0%, rgba(10, 34, 30, 0.97) 100%);
+  --panel-border: #5bc2a4;
+  --panel-border-soft: rgba(114, 219, 186, 0.45);
+  --subheader-bg: linear-gradient(180deg, #1b5c4d 0%, #0e382e 100%);
+  --card-bg: rgba(14, 44, 38, 0.9);
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  height: 100dvh;
+  overflow: hidden;
+  background: var(--bg-outer);
+  color: var(--text-light);
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Segoe UI", Roboto, sans-serif;
+  touch-action: manipulation;
+  overscroll-behavior: none;
+}
+
+input, textarea, select {
+  user-select: text;
+  -webkit-user-select: text;
+  font-family: inherit;
+}
+
+button {
+  font-family: inherit;
+  border: none;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  padding: 0;
+  outline: none;
+}
+
+button:active {
+  transform: scale(0.95);
+}
+
+#app-shell {
+  position: relative;
+  width: 100%;
+  max-width: var(--app-max-w);
+  height: 100%;
+  height: 100dvh;
+  margin: 0 auto;
+  overflow: hidden;
+  background: #160908;
+  box-shadow: 0 0 42px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(246, 196, 83, 0.25);
+  display: flex;
+  flex-direction: column;
+}
+
+@media (max-width: 450px) {
+  #app-shell {
+    max-width: 100%;
+    box-shadow: none;
+  }
+}
+
+.hidden { display: none !important; }
+
+/* Authentic Martial Arts Buttons */
+.btn-imperial {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 36px;
+  padding: 6px 14px;
+  border-radius: 8px;
+  font-weight: 800;
+  font-size: 13px;
+  color: #fff8de;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
+  background: linear-gradient(180deg, #e07b28 0%, #b53a16 55%, #841e0d 100%);
+  border: 1.5px solid #ffd56b;
+  box-shadow: 0 3px 0 #4d0f07, 0 4px 10px rgba(0, 0, 0, 0.45);
+}
+
+.btn-jade {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 36px;
+  padding: 6px 14px;
+  border-radius: 8px;
+  font-weight: 800;
+  font-size: 13px;
+  color: #f3fff8;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
+  background: linear-gradient(180deg, #27ad7f 0%, #167a58 60%, #0d4f39 100%);
+  border: 1.5px solid #8ef2cb;
+  box-shadow: 0 3px 0 #073123, 0 4px 10px rgba(0, 0, 0, 0.45);
+}
+
+.btn-blue {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 34px;
+  padding: 5px 12px;
+  border-radius: 8px;
+  font-weight: 800;
+  font-size: 12px;
+  color: #eef9ff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
+  background: linear-gradient(180deg, #2b89d9 0%, #19569c 60%, #0f3668 100%);
+  border: 1.5px solid #88d2ff;
+  box-shadow: 0 3px 0 #092040;
+}
+
+.btn-gold {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 36px;
+  padding: 6px 14px;
+  border-radius: 8px;
+  font-weight: 900;
+  font-size: 13px;
+  color: #3d1800;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.55);
+  background: linear-gradient(180deg, #fff19c 0%, #f5b933 55%, #c77d0f 100%);
+  border: 1.5px solid #fff7c9;
+  box-shadow: 0 3px 0 #6e3d03, 0 4px 10px rgba(0, 0, 0, 0.45);
+}
+
+.btn-sm { min-height: 28px; padding: 4px 9px; font-size: 11px; }
+
+/* Bitmap Golden Numbers (fnum_0..9) */
+.fnum-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 0;
+}
+.fnum-row img {
+  height: 15px;
+  width: auto;
+  margin-left: -1px;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.85));
+}
+
+/* Scrollbars (subtle thin) */
+::-webkit-scrollbar { width: 4px; height: 4px; }
+::-webkit-scrollbar-track { background: rgba(0, 0, 0, 0.2); }
+::-webkit-scrollbar-thumb { background: rgba(246, 196, 83, 0.45); border-radius: 4px; }

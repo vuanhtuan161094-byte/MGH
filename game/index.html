@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Mộng Huyễn GH">
+  <meta name="theme-color" content="#6b0f0c">
+  <title>Mộng Huyễn Giang Hồ — Bản Gốc Offline Đầy Đủ (146 Tướng)</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/icon-180.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+  <link rel="stylesheet" href="./css/theme.css">
+  <link rel="stylesheet" href="./css/layout.css">
+  <link rel="stylesheet" href="./css/screens.css">
+  <link rel="stylesheet" href="./css/battle.css">
+</head>
+<body>
+  <div id="app-shell">
+    <!-- 0. LOADING OVERLAY -->
+    <div id="scr-loading" class="full-overlay">
+      <div class="loading-box">
+        <div style="font-size:14px;font-weight:900;color:#ffe891;">MỘNG HUYỄN GIANG HỒ — BẢN GỐC V4.0</div>
+        <div class="loading-bar-bg"><div id="loading-fill" class="loading-bar-fill"></div></div>
+        <div id="loading-text" style="font-size:11.5px;color:#e8cfa4;">Đang nạp 146 võ hiệp gốc, bản đồ 7 chương &amp; VFX WebGL...</div>
+      </div>
+    </div>
+
+    <!-- 1. AUTHENTIC LOGIN SCREEN -->
+    <div id="scr-login" class="full-overlay hidden">
+      <div class="login-top-badge">
+        <div class="login-ver-pill">146 Tướng Gốc · 4 Thần Thú · 100% Offline iPhone X</div>
+      </div>
+      <div class="login-bottom">
+        <div class="login-server-bar">
+          <span><span class="login-server-dot"></span>S1 - Hoa Sơn Luận Kiếm (Offline)</span>
+          <span style="color:#69f0ae;">Sẵn Sàng</span>
+        </div>
+        <button id="btn-enter-game" type="button" aria-label="Vào Game">
+          <img src="./assets/orig_ui/login_vao_game.webp" alt="Vào Game">
+        </button>
+      </div>
+    </div>
+
+    <!-- 2. GLOBAL IMPERIAL HEADER -->
+    <header id="global-header">
+      <div class="hdr-inner">
+        <div class="hdr-identity">
+          <img id="hdr-vip-img" class="hdr-vip-img" src="./assets/orig_ui/vip_15.webp" alt="VIP">
+          <span id="hdr-lv" class="hdr-lv-pill">Lv.30</span>
+          <span id="hdr-name" class="hdr-name">Vô Danh Đại Hiệp</span>
+        </div>
+        <div class="hdr-currencies">
+          <span class="hdr-cur-chip"><img src="./assets/orig_ui/header_coin.webp" alt="Bạc"><span id="hdr-gold">888.8K</span></span>
+          <span class="hdr-cur-chip"><img src="./assets/ui/yuanbao.webp" alt="KNB"><span id="hdr-knb">88.8K</span></span>
+        </div>
+        <div class="hdr-power-row">
+          <img class="hdr-power-ico" src="./assets/orig_ui/ico_power.webp" alt="Lực Chiến">
+          <span id="hdr-power-fnum" class="fnum-row"></span>
+        </div>
+        <div style="display:flex;align-items:center;gap:5px;justify-content:flex-end;">
+          <span class="hdr-energy-wrap">
+            <img src="./assets/orig_ui/ico_food.webp" alt="Lương">
+            <span id="hdr-food">168/168</span>
+          </span>
+          <span id="hdr-offline-dot" class="hdr-offline-dot" title="Chơi Offline"></span>
+        </div>
+      </div>
+    </header>
+
+    <!-- 3. SCREEN VIEWPORT CONTAINER (18+ AUTHENTIC SCREENS) -->
+    <main id="screen-container">
+      <!-- 3.1 HOME HUB -->
+      <section id="scr-home" class="screen active">
+        <div id="home-squad-row" class="home-squad-row"></div>
+
+        <div class="home-utils-row">
+          <button class="home-util-btn" data-nav="kyngo" type="button" aria-label="Ưu Đãi">
+            <img src="./assets/orig_ui/home_ico_uudai.webp" alt="Ưu Đãi">
+          </button>
+          <button class="home-util-btn" data-action="tasks" type="button" aria-label="Nhiệm Vụ">
+            <img src="./assets/orig_ui/home_ico_nhiemvu.webp" alt="Nhiệm Vụ">
+          </button>
+          <button class="home-util-btn" data-action="mail" type="button" aria-label="Hộp Thư">
+            <img src="./assets/orig_ui/home_ico_hopthu.webp" alt="Hộp Thư">
+          </button>
+          <button class="home-util-btn" data-nav="book" type="button" aria-label="Đồ Giám">
+            <img src="./assets/orig_ui/home_ico_dogiam.webp" alt="Đồ Giám">
+          </button>
+          <button class="home-util-btn" data-nav="settings" type="button" aria-label="Cài Đặt">
+            <img src="./assets/orig_ui/home_ico_caidat.webp" alt="Cài Đặt">
+          </button>
+        </div>
+
+        <div class="home-medallions">
+          <button class="med-side" data-nav="arena" type="button" aria-label="Hoa Sơn Luận Kiếm">
+            <img src="./assets/orig_ui/home_btn_pvp.webp" alt="Lôi Đài PVP">
+          </button>
+          <button class="med-center" data-nav="campaign" type="button" aria-label="Giang Hồ">
+            <img src="./assets/orig_ui/home_btn_giangho.webp" alt="Giang Hồ">
+          </button>
+          <button class="med-side" data-nav="pve" type="button" aria-label="Hoạt Động PVE">
+            <img src="./assets/orig_ui/home_btn_pve.webp" alt="Hoạt Động PVE">
+          </button>
+        </div>
+
+        <div class="home-bbar">
+          <button id="btn-bbar-prev" class="bbar-arrow" type="button" aria-label="Trang trước">
+            <img src="./assets/orig_ui/scroll_left.webp" alt="<">
+          </button>
+          <div id="home-bbar-icons" class="bbar-icons"></div>
+          <button id="btn-bbar-next" class="bbar-arrow" type="button" aria-label="Trang sau">
+            <img src="./assets/orig_ui/scroll_right.webp" alt=">">
+          </button>
+        </div>
+      </section>
+
+      <!-- 3.2 GIANG HỒ INTERACTIVE PAINTED CHAPTER MAP -->
+      <section id="scr-campaign" class="screen">
+        <div class="sub-hdr">
+          <button class="sub-hdr-back" data-nav="home" type="button"><img src="./assets/ui/backbtn.webp" alt="Trở về"></button>
+          <div class="sub-hdr-title" id="map-title">Giang Hồ · Chương 1</div>
+          <div class="sub-hdr-right">
+            <button id="btn-sandbox-from-map" class="btn-gold btn-sm" type="button">Thử Chiêu</button>
+          </div>
+        </div>
+        <div class="map-chapter-bar">
+          <button id="btn-ch-prev" class="btn-imperial btn-sm" type="button">◀ Chương Trước</button>
+          <div id="map-chapter-label" style="font-size:12px;font-weight:900;color:#ffe891;text-align:center;">1. Sơ Nhập Giang Hồ</div>
+          <button id="btn-ch-next" class="btn-imperial btn-sm" type="button">Chương Sau ▶</button>
+        </div>
+        <div class="map-viewport">
+          <div id="map-canvas-wrap" class="map-canvas-wrap">
+            <svg id="map-path-svg" class="map-path-svg" viewBox="0 0 640 960" preserveAspectRatio="none"></svg>
+            <div id="map-nodes-layer" class="map-nodes-layer"></div>
+          </div>
+        </div>
+        <div class="map-chest-bar">
+          <span id="map-star-sum">⭐ Sao Chương: 0 / 21</span>
+          <button id="btn-claim-ch-chest" class="btn-gold btn-sm" type="button">🎁 Rương Chương</button>
+        </div>
+      </section>
+
+      <!-- 3.3 QUẢN LÝ VÕ HIỆP (ROSTER + BRONZE MGMT HUB) -->
+      <section id="scr-heroes" class="screen">
+        <div class="sub-hdr">
+          <button class="sub-hdr-back" data-nav="home" type="button"><img src="./assets/ui/backbtn.webp" alt="Trở về"></button>
+          <div class="sub-hdr-title">Quản Lý Võ Hiệp</div>
+          <div class="sub-hdr-right">
+            <button class="btn-jade btn-sm" data-nav="formation" type="button">Đội Ngũ</button>
+          </div>
+        </div>
+        <div id="heroes-body" class="screen-scroll"></div>
+      </section>
+
+      <!-- 3.4 CHI TIẾT TƯỚNG (GIANT PORTRAIT DEFAULT + 30FPS TOGGLE) -->
+      <section id="scr-hero-detail" class="screen">
+        <div class="sub-hdr">
+          <button class="sub-hdr-back" data-nav="heroes" type="button"><img src="./assets/ui/backbtn.webp" alt="Trở về"></button>
+          <div class="sub-hdr-title" id="hero-detail-title">Chi Tiết Võ Hiệp</div>
+          <div class="sub-hdr-right">
+            <button id="btn-det-sandbox" class="btn-gold btn-sm" type="button">Thử Chiêu</button>
+          </div>
+        </div>
+        <div id="hero-detail-body" class="screen-scroll"></div>
+      </section>
+
+      <!-- 3.5 ĐỘI NGŨ (5 STAT COLUMNS + ACTIVE DUYÊN PHẬN) -->
+      <section id="scr-formation" class="screen">
+        <div class="sub-hdr">
+          <button class="sub-hdr-back" data-nav="home" type="button"><img src="./assets/ui/backbtn.webp" alt="Trở về"></button>
+          <div class="sub-hdr-title">Đội Ngũ &amp; Duyên Phận</div>
+          <div class="sub-hdr-right">
+            <button class="btn-gold btn-sm" data-nav="pets" type="button">Thần Thú</button>
+          </div>
+        </div>
+        <div id="formation-body" class="screen-scroll"></div>
+      </section>
+
+      <!-- 3.6 TRANG BỊ (3-TAB: CƯỜNG HÓA / PHỤ LINH / NGỌC · 3-PANE) -->
+      <section id="scr-equip" class="screen">
+        <div class="sub-hdr">
+          <button class="sub-hdr-back" data-nav="home" type="button"><img src="./assets/ui/backbtn.webp" alt="Trở về"></button>
+          <div class="sub-hdr-title">Trang Bị Thần Binh</div>
+          <div class="sub-hdr-right"></div>
+        </div>
+        <div class="tab-strip" id="equip-tabs">
+          <button class="tab-pill active" data-eqtab="str" type="button">Cường Hóa</button>
+          <button class="tab-pill" data-eqtab="soul" type="button">Phụ Linh</button>
+          <button class="tab-pill" data-eqtab="gem" type="button">Khảm Ngọc</button>
+        </div>
+        <div id="equip-layout" class="equip-layout"></div>
+      </section>
+
+      <!-- 3.7 BỒI DƯỠNG (4 GREEN PROGRESS BARS) -->
+      <section id="scr-train" class="screen">
+        <div class="sub-hdr">
+          <button class="sub-hdr-back" data-nav="heroes" type="button"><img src="./assets/ui/backbtn.webp" alt="Trở về"></button>
+          <div class="sub-hdr-title">Bồi Dưỡng Võ Hiệp</div>
+          <div class="sub-hdr-right"></div>
+        </div>
+        <div id="train-body" class="train-wrap"></div>
+      </section>
+
+      <!-- 3.8 ĐỘT PHÁ (+5% ALL STATS) -->
+      <section id="scr-break" class="screen">
+        <div class="sub-hdr">
+          <button class="sub-hdr-back" data-nav="heroes" type="button"><img src="./assets/ui/backbtn.webp" alt="Trở về"></button>
+          <div class="sub-hdr-title">Đột Phá Cảnh Giới</div>
+          <div class="sub-hdr-right"></div>
+        </div>
+        <div id="break-body" class="screen-scroll"></div>
+      </section>
+
+      <!-- 3.9 THĂNG CẤP KỸ NĂNG -->
+      <section id="scr-skillup" class="screen">
+        <div class="sub-hdr">
+          <button class="sub-hdr-back" data-nav="heroes" type="button"><img src="./assets/ui/backbtn.webp" alt="Trở về"></button>
+          <div class="sub-hdr-title">Thăng Cấp Tuyệt Kỹ</div>
+          <div class="sub-hdr-right"></div>
+        </div>
+        <div id="skillup-body" class="screen-scroll"></div>
+      </section>
+
+      <!-- 3.10 BẢO VẬT (32 REAL ITEM_EQUIPMENT2) -->
+      <section id="scr-trumps" class="screen">
+        <div class="sub-hdr">
+          <button class="sub-hdr-back" data-nav="home" type="button"><img src="./assets/ui/backbtn.webp" alt="Trở về"></button>
+          <div class="sub-hdr-title">Bảo Vật Giang Hồ</div>
+          <div class="sub-hdr-right"></div>
+        </div>
+        <div id="trumps-body" class="screen-scroll"></div>
+      </section>
+
+      <!-- 3.11 THẦN THÚ & LINH THÚ (WHITE BẠCH KỲ LÂN + 4 SKINS + 20 LINH THÚ) -->
+      <section id="scr-pets" class="screen">
+        <div class="sub-hdr">
+          <button class="sub-hdr-back" data-nav="home" type="button"><img src="./assets/ui/backbtn.webp" alt="Trở về"></button>
+          <div class="sub-hdr-title">Thần Thú &amp; Linh Thú</div>
+          <div class="sub-hdr-right"></div>
+        </div>
+        <div id="pets-body" class="screen-scroll"></div>
+      </section>
+
+      <!-- 3.12 CHIÊU MỘ (3 DOORS + YIN-YANG TAIJI SPLIT-DOOR) -->
+      <section id="scr-gacha" class="screen">
+        <div class="sub-hdr">
+          <button class="sub-hdr-back" data-nav="home" type="button"><img src="./assets/ui/backbtn.webp" alt="Trở về"></button>
+          <div class="sub-hdr-title">Chiêu Mộ Cao Thủ (146 Tướng)</div>
+          <div class="sub-hdr-right"></div>
+        </div>
+        <div id="gacha-body" class="screen-scroll"></div>
+      </section>
+
+      <!-- 3.13 KỲ NGỘ (6 ILLUSTRATED ACTIVITY TABS) -->
+      <section id="scr-kyngo" class="screen">
+        <div class="sub-hdr">
+          <button class="sub-hdr-back" data-nav="home" type="button"><img src="./assets/ui/backbtn.webp" alt="Trở về"></button>
+          <div class="sub-hdr-title">Kỳ Ngộ Giang Hồ</div>
+          <div class="sub-hdr-right"></div>
+        </div>
+        <div id="kyngo-strip" class="kyngo-strip"></div>
+        <div id="kyngo-body" class="screen-scroll"></div>
+      </section>
+
+      <!-- 3.14 THƯƠNG HỘI / CỬA TIỆM (EXACT 3×3 WOODEN SHOP SHELF) -->
+      <section id="scr-shop" class="screen">
+        <div class="sub-hdr">
+          <button class="sub-hdr-back" data-nav="home" type="button"><img src="./assets/ui/backbtn.webp" alt="Trở về"></button>
+          <div class="sub-hdr-title">Thương Hội Giang Hồ</div>
+          <div class="sub-hdr-right"></div>
+        </div>
+        <div id="shop-body" class="shop-shelf-wrap"></div>
+      </section>
+
+      <!-- 3.15 TÚI ĐỒ (5-COLUMN INVENTORY GRID) -->
+      <section id="scr-bag" class="screen">
+        <div class="sub-hdr">
+          <button class="sub-hdr-back" data-nav="home" type="button"><img src="./assets/ui/backbtn.webp" alt="Trở về"></button>
+          <div class="sub-hdr-title">Túi Đồ Hành Trang</div>
+          <div class="sub-hdr-right"></div>
+        </div>
+        <div class="tab-strip" id="bag-tabs">
+          <button class="tab-pill active" data-bagtab="items" type="button">Vật Phẩm</button>
+          <button class="tab-pill" data-bagtab="chests" type="button">Rương Báu</button>
+          <button class="tab-pill" data-bagtab="gems" type="button">Túi Ngọc</button>
+        </div>
+        <div id="bag-body" class="screen-scroll"></div>
+      </section>
+
+      <!-- 3.16 ĐỒ GIÁM (146 VÕ HIỆP + TRANG BỊ + BẢO VẬT) -->
+      <section id="scr-book" class="screen">
+        <div class="sub-hdr">
+          <button class="sub-hdr-back" data-nav="home" type="button"><img src="./assets/ui/backbtn.webp" alt="Trở về"></button>
+          <div class="sub-hdr-title">Đồ Giám Võ Lâm</div>
+          <div class="sub-hdr-right"></div>
+        </div>
+        <div class="tab-strip" id="book-tabs">
+          <button class="tab-pill active" data-booktab="heroes" type="button">Võ Hiệp (146)</button>
+          <button class="tab-pill" data-booktab="equip" type="button">Trang Bị (24)</button>
+          <button class="tab-pill" data-booktab="trumps" type="button">Bảo Vật (32)</button>
+        </div>
+        <div id="book-body" class="screen-scroll"></div>
+      </section>
+
+      <!-- 3.17 HOẠT ĐỘNG PVE HUB -->
+      <section id="scr-pve" class="screen">
+        <div class="sub-hdr">
+          <button class="sub-hdr-back" data-nav="home" type="button"><img src="./assets/ui/backbtn.webp" alt="Trở về"></button>
+          <div class="sub-hdr-title">Hoạt Động Giang Hồ</div>
+          <div class="sub-hdr-right"></div>
+        </div>
+        <div id="pve-body" class="screen-scroll"></div>
+      </section>
+
+      <!-- 3.18 DANH TƯỚNG LẦU (TOWER) -->
+      <section id="scr-tower" class="screen">
+        <div class="sub-hdr">
+          <button class="sub-hdr-back" data-nav="pve" type="button"><img src="./assets/ui/backbtn.webp" alt="Trở về"></button>
+          <div class="sub-hdr-title">Danh Tướng Lầu</div>
+          <div class="sub-hdr-right"></div>
+        </div>
+        <div id="tower-body" class="screen-scroll"></div>
+      </section>
+
+      <!-- 3.19 HOA SƠN LUẬN KIẾM (ARENA PVP) -->
+      <section id="scr-arena" class="screen">
+        <div class="sub-hdr">
+          <button class="sub-hdr-back" data-nav="home" type="button"><img src="./assets/ui/backbtn.webp" alt="Trở về"></button>
+          <div class="sub-hdr-title">Hoa Sơn Luận Kiếm</div>
+          <div class="sub-hdr-right"></div>
+        </div>
+        <div id="arena-body" class="screen-scroll"></div>
+      </section>
+
+      <!-- 3.20 BANG HỘI -->
+      <section id="scr-guild" class="screen">
+        <div class="sub-hdr">
+          <button class="sub-hdr-back" data-nav="home" type="button"><img src="./assets/ui/backbtn.webp" alt="Trở về"></button>
+          <div class="sub-hdr-title">Bang Hội Võ Lâm</div>
+          <div class="sub-hdr-right"></div>
+        </div>
+        <div id="guild-body" class="screen-scroll"></div>
+      </section>
+
+      <!-- 3.21 CÀI ĐẶT & OFFLINE MANAGER -->
+      <section id="scr-settings" class="screen">
+        <div class="sub-hdr">
+          <button class="sub-hdr-back" data-nav="home" type="button"><img src="./assets/ui/backbtn.webp" alt="Trở về"></button>
+          <div class="sub-hdr-title">Cài Đặt &amp; Tải Offline</div>
+          <div class="sub-hdr-right"></div>
+        </div>
+        <div id="settings-body" class="screen-scroll"></div>
+      </section>
+    </main>
+
+    <!-- 4. AUTHENTIC 6-TAB DOCK (OBB sprites already contain Vietnamese labels!) -->
+    <nav id="global-dock" aria-label="Điều hướng chính">
+      <button class="dock-btn active" data-dock="home" type="button" aria-label="Trang Chủ">
+        <img src="./assets/ui/dock_home_on.webp" data-off="./assets/ui/dock_home.webp" data-on="./assets/ui/dock_home_on.webp" alt="Trang Chủ">
+      </button>
+      <button class="dock-btn" data-dock="heroes" type="button" aria-label="Đại Hiệp">
+        <img src="./assets/ui/dock_heros.webp" data-off="./assets/ui/dock_heros.webp" data-on="./assets/ui/dock_heros_on.webp" alt="Đại Hiệp">
+      </button>
+      <button class="dock-btn" data-dock="gacha" type="button" aria-label="Chiêu Mộ">
+        <img src="./assets/ui/dock_call.webp" data-off="./assets/ui/dock_call.webp" data-on="./assets/ui/dock_call_on.webp" alt="Chiêu Mộ">
+      </button>
+      <button class="dock-btn" data-dock="kyngo" type="button" aria-label="Kỳ Ngộ">
+        <img src="./assets/ui/dock_activity.webp" data-off="./assets/ui/dock_activity.webp" data-on="./assets/ui/dock_activity_on.webp" alt="Kỳ Ngộ">
+      </button>
+      <button class="dock-btn" data-dock="shop" type="button" aria-label="Cửa Tiệm">
+        <img src="./assets/ui/dock_shop.webp" data-off="./assets/ui/dock_shop.webp" data-on="./assets/ui/dock_shop_on.webp" alt="Cửa Tiệm">
+      </button>
+      <button class="dock-btn" data-dock="guild" type="button" aria-label="Bang Hội">
+        <img src="./assets/ui/dock_alliance.webp" data-off="./assets/ui/dock_alliance.webp" data-on="./assets/ui/dock_alliance_on.webp" alt="Bang Hội">
+      </button>
+    </nav>
+
+    <!-- 5. 2ndGenUI BATTLE SCREEN (OVERLAY) -->
+    <section id="scr-battle">
+      <div class="battle-top-hud">
+        <div class="bt-left">
+          <div id="bt-stage-name" class="bt-stage-name">1-1 Trừ Gian 1</div>
+          <div class="bt-badges">
+            <span id="bt-wave-pill" class="bt-pill wave">Đợt 1/2</span>
+            <span id="bt-round-pill" class="bt-pill">Hiệp 1/25</span>
+          </div>
+        </div>
+        <div class="bt-loots">
+          <span class="bt-loot"><img src="./assets/ui/coin_big.webp" alt="Bạc"><span id="bt-loot-gold">0</span></span>
+          <span class="bt-loot"><img src="./assets/orig_ui/battle_food_big.webp" alt="Lương"><span id="bt-loot-food">0</span></span>
+          <span class="bt-loot"><img src="./assets/ui/card_big.webp" alt="Thẻ"><span id="bt-loot-cards">0</span></span>
+        </div>
+        <button id="btn-battle-pause" class="bt-pause-btn" type="button" aria-label="Tạm dừng">⏸</button>
+      </div>
+
+      <div class="battle-arena">
+        <canvas id="battle-canvas"></canvas>
+        <canvas id="vfx-canvas"></canvas>
+      </div>
+
+      <div class="battle-deck">
+        <div id="battle-cards-row" class="battle-cards-row"></div>
+        <div class="battle-ctrl-row">
+          <div id="battle-orbs" class="battle-orbs"></div>
+          <div class="battle-right-ctrls">
+            <button id="btn-battle-speed" type="button">x1</button>
+            <button id="btn-battle-auto" type="button" aria-label="Treo máy">
+              <img id="img-battle-auto" src="./assets/ui/btn_pve_mt.webp" alt="Tự Đánh">
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. FLOATING DRAGGABLE (GM) BUTTON -->
+    <button id="btn-float-gm" type="button" aria-label="Mở Bảng GM">
+      <img src="./assets/orig_ui/rk_cheat_icon.webp" alt="GM">
+    </button>
+
+    <!-- 7. SHARED MODAL & TOAST -->
+    <div id="modal-backdrop" class="modal-backdrop hidden"></div>
+    <div id="toast" role="status" aria-live="polite"></div>
+  </div>
+
+  <!-- Core & Engine Scripts -->
+  <script src="./js/core/audio.js"></script>
+  <script src="./js/core/state.js"></script>
+  <script src="./js/core/pwa.js"></script>
+  <script src="./js/engine/eazy-particles.js"></script>
+  <script src="./js/engine/sprite-engine.js"></script>
+  <script src="./js/engine/battle-engine.js"></script>
+  <!-- Modular UI Controllers -->
+  <script src="./js/ui/helpers.js"></script>
+  <script src="./js/ui/header-home.js"></script>
+  <script src="./js/ui/heroes-screens.js"></script>
+  <script src="./js/ui/gear-inventory.js"></script>
+  <script src="./js/ui/world-screens.js"></script>
+  <script src="./js/ui/gm-settings.js"></script>
+  <!-- Bootstrap -->
+  <script src="./js/main.js"></script>
+</body>
+</html>

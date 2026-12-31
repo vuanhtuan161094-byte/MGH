@@ -1,0 +1,646 @@
+// js/ui/heroes-screens.js — Quản Lý Võ Hiệp, Chi Tiết Tướng (Giant Portrait + 30fps toggle),
+// Đội Ngũ (5 stat cols + Duyên Phận), Bồi Dưỡng (4 bars), Đột Phá (+5%), Thăng Cấp Kỹ Năng
+(function (global) {
+  'use strict';
+
+  const HeroesUI = {
+    selectedHeroId: 'fengzushi5',
+    detailLiveAnim: false,
+    detailRaf: null,
+    formationSlot: 0,
+    rosterQuery: '',
+    rosterFilter: 'owned', // 'owned' | 'all'
+
+    init(app) {
+      this.app = app;
+      const sboxBtn = document.getElementById('btn-det-sandbox');
+      if (sboxBtn) sboxBtn.onclick = () => {
+        this.app.startSandboxForHero(this.selectedHeroId);
+      };
+    },
+
+    stopDetailAnim() {
+      if (this.detailRaf) {
+        cancelAnimationFrame(this.detailRaf);
+        this.detailRaf = null;
+      }
+    },
+
+    // 1. QUẢN LÝ VÕ HIỆP (Bronze Management Buttons + Full Roster)
+    renderHeroesHub() {
+      const S = global.MHGH_State;
+      const gd = this.app.gameData;
+      const UI = global.MHGH_UI;
+      const body = document.getElementById('heroes-body');
+      if (!body) return;
+
+      const mgmtBtns = [
+        { nav: 'formation', img: 'mgmt_doingu.webp', lbl: 'Đội Ngũ' },
+        { nav: 'train', img: 'mgmt_boiduong.webp', lbl: 'Bồi Dưỡng' },
+        { nav: 'break', img: 'mgmt_dotpha.webp', lbl: 'Đột Phá' },
+        { nav: 'skillup', img: 'mgmt_kynang.webp', lbl: 'Kỹ Năng' },
+        { nav: 'equip', img: 'mgmt_trangbi.webp', lbl: 'Trang Bị' },
+        { nav: 'trumps', img: 'mgmt_tangcap.webp', lbl: 'Bảo Vật' },
+        { nav: 'pets', img: 'mgmt_giactinh.webp', lbl: 'Thần Thú' },
+        { nav: 'book', img: 'mgmt_danhtuong.webp', lbl: 'Đồ Giám' },
+      ];
+
+      const ownedSet = new Set(S.data.ownedHeroes);
+      const squadSet = new Set(S.data.squad);
+      const q = (this.rosterQuery || '').trim().toLowerCase();
+      let list = gd.heroes.filter(h => this.rosterFilter === 'all' || ownedSet.has(h.id));
+      if (q) list = list.filter(h => h.name.toLowerCase().includes(q) || h.skillName.toLowerCase().includes(q));
+      list.sort((a, b) => {
+        const sa = squadSet.has(a.id) ? 2 : (ownedSet.has(a.id) ? 1 : 0);
+        const sb = squadSet.has(b.id) ? 2 : (ownedSet.has(b.id) ? 1 : 0);
+        if (sb !== sa) return sb - sa;
+        return (b.talent || 14) - (a.talent || 14);
+      });
+
+      body.innerHTML = `
+        <div class="mgmt-grid">
+          ${mgmtBtns.map(m => `
+            <button class="mgmt-btn" data-mnav="${m.nav}" type="button">
+              <img src="./assets/orig_ui/${m.img}" alt="${m.lbl}">
+              <span>${m.lbl}</span>
+            </button>
+          `).join('')}
+        </div>
+
+        <div class="search-row">
+          <input id="inp-roster-search" class="search-input" type="search" placeholder="Tìm trong 146 Võ Hiệp..." value="${UI.esc(this.rosterQuery)}">
+          <button class="btn-sm ${this.rosterFilter === 'owned' ? 'btn-gold' : 'btn-imperial'}" data-rf="owned" type="button">Đã Có (${S.data.ownedHeroes.length})</button>
+          <button class="btn-sm ${this.rosterFilter === 'all' ? 'btn-gold' : 'btn-imperial'}" data-rf="all" type="button">Tất Cả (${gd.heroes.length})</button>
+        </div>
+
+        <div class="roster-grid">
+          ${list.map(h => {
+            const owned = ownedSet.has(h.id);
+            const inSq = squadSet.has(h.id);
+            const prog = owned ? S.getHeroProg(h.id) : null;
+            const role = gd.roles[h.id];
+            const tag = inSq ? 'Đội' : (owned ? `Lv.${prog.lv}` : `TC${h.talent}`);
+            return `
+              <button class="roster-cell ${inSq ? 'in-squad' : ''}" data-open-hero="${h.id}" type="button" style="${owned ? '' : 'opacity:0.65;'}">
+                ${UI.renderHeroAvatar(h, role, tag, 56)}
+                <div class="rc-name">${UI.esc(h.name)}</div>
+                <div class="rc-sub rarity-${h.rarity}">${h.rarity} · TC ${h.talent}${prog && prog.breakLv ? ` +${prog.breakLv}` : ''}</div>
+              </button>
+            `;
+          }).join('')}
+        </div>
+      `;
+
+      body.querySelectorAll('[data-mnav]').forEach(b => {
+        b.onclick = () => {
+          global.MHGH_Audio.playSfx('button_pressed');
+          this.app.navigate(b.dataset.mnav);
+        };
+      });
+      const inp = body.querySelector('#inp-roster-search');
+      if (inp) {
+        inp.oninput = () => {
+          this.rosterQuery = inp.value;
+          this.renderHeroesHub();
+          const fresh = document.getElementById('inp-roster-search');
+          if (fresh) { fresh.focus(); fresh.setSelectionRange(fresh.value.length, fresh.value.length); }
+        };
+      }
+      body.querySelectorAll('[data-rf]').forEach(b => {
+        b.onclick = () => { this.rosterFilter = b.dataset.rf; this.renderHeroesHub(); };
+      });
+      body.querySelectorAll('[data-open-hero]').forEach(b => {
+        b.onclick = () => {
+          global.MHGH_Audio.playSfx('hero_picked');
+          this.app.openHeroDetail(b.dataset.openHero);
+        };
+      });
+    },
+
+    // 2. CHI TIẾT TƯỚNG (GIANT PORTRAIT DEFAULT + 30FPS ANIM TOGGLE)
+    renderHeroDetail(heroId) {
+      this.stopDetailAnim();
+      if (heroId) this.selectedHeroId = heroId;
+      const S = global.MHGH_State;
+      const gd = this.app.gameData;
+      const UI = global.MHGH_UI;
+      const def = S.getHeroDef(this.selectedHeroId) || gd.heroes[0];
+      this.selectedHeroId = def.id;
+      const role = gd.roles[def.id];
+      const owned = S.data.ownedHeroes.includes(def.id);
+      const prog = S.getHeroProg(def.id);
+      const st = S.computeHeroStats(def.id, true);
+
+      const titleEl = document.getElementById('hero-detail-title');
+      if (titleEl) titleEl.textContent = `${def.name}${prog.breakLv > 0 ? ` +${prog.breakLv}` : ''}`;
+
+      const slotIcon = (slot) => {
+        const eqId = prog.equip && prog.equip[slot];
+        const eq = eqId && gd.equipment.find(e => e.id === eqId);
+        const lv = (prog.eqLv && prog.eqLv[slot]) || 1;
+        const fallback = { weapon: 'slot_weapon', armor: 'slot_armor', helm: 'slot_manual', shoe: 'slot_accessory' }[slot];
+        return `
+          <button class="det-slot" data-jump-equip="${slot}" type="button">
+            <img src="./${eq ? eq.icon : 'assets/orig_ui/' + fallback + '.webp'}" alt="${slot}">
+            <span class="ds-lbl">${UI.SLOT_LABEL[slot]}</span>
+            ${eq ? `<span class="ds-lv">+${lv}</span>` : ''}
+          </button>
+        `;
+      };
+
+      const tr = prog.trump && gd.trumps.find(t => t.id === prog.trump);
+      const ls = prog.lingshou && gd.lingshou.find(l => l.id === prog.lingshou);
+      const heroBonds = (gd.bonds || []).filter(b => b.heroes && b.heroes.includes(def.id)).slice(0, 6);
+      const squadSet = new Set(S.data.squad);
+      const bgQuality = def.talent >= 16 ? 'bg_hero_red.webp' : (def.talent === 15 ? 'bg_hero_orange.webp' : 'bg_hero_purple.webp');
+
+      const body = document.getElementById('hero-detail-body');
+      if (!body) return;
+      body.innerHTML = `
+        <div class="hero-det-stage" style="background-image:url('./assets/orig_ui/${bgQuality}')">
+          <div class="det-talent-badge rarity-${def.rarity}">Tư Chất ${def.talent} · ${def.rarity} · ${UI.ELEM_LABEL[def.elem] || def.elem} · ${UI.starsStr(prog.stars)}</div>
+          <div class="hero-det-col left">
+            ${slotIcon('weapon')}
+            ${slotIcon('armor')}
+            ${slotIcon('helm')}
+            ${slotIcon('shoe')}
+          </div>
+          ${this.detailLiveAnim
+            ? `<canvas id="hero-det-canvas" class="hero-det-canvas" width="260" height="290"></canvas>`
+            : `<img class="hero-det-portrait" src="./${role && role.p1 ? role.p1 : ''}" alt="${UI.esc(def.name)}">`
+          }
+          <div class="hero-det-col right">
+            <button class="det-slot" data-nav-det="trumps" type="button">
+              <img src="./${tr ? tr.icon : 'assets/orig_ui/home_ico_baovat.webp'}" alt="Bảo Vật">
+              <span class="ds-lbl">Bảo Vật</span>
+            </button>
+            <button class="det-slot" data-nav-det="pets" type="button">
+              <img src="./${ls ? ls.icon : 'assets/orig_ui/slot_lingshou.webp'}" alt="Linh Thú">
+              <span class="ds-lbl">Linh Thú</span>
+            </button>
+            <button class="det-slot" data-nav-det="train" type="button">
+              <img src="./assets/orig_ui/mgmt_boiduong.webp" alt="Bồi Dưỡng">
+              <span class="ds-lbl">Bồi Dưỡng</span>
+            </button>
+            <button class="det-slot" data-nav-det="break" type="button">
+              <img src="./assets/orig_ui/mgmt_dotpha.webp" alt="Đột Phá">
+              <span class="ds-lbl">Đột Phá</span>
+              <span class="ds-lv">+${prog.breakLv}</span>
+            </button>
+          </div>
+          <button id="btn-toggle-live" class="det-toggle-btn" type="button">
+            ${this.detailLiveAnim ? '🖼 Xem Tranh Lớn' : '🎬 Xem Chuyển Động 30fps'}
+          </button>
+        </div>
+
+        <div class="stat-grid-4">
+          <div class="stat-box"><small>Sinh Lực</small><strong>${UI.fmtNum(st.hp)}</strong></div>
+          <div class="stat-box"><small>Công Kích</small><strong>${UI.fmtNum(st.atk)}</strong></div>
+          <div class="stat-box"><small>Phòng Thủ</small><strong>${UI.fmtNum(st.def)}</strong></div>
+          <div class="stat-box"><small>Lực Chiến</small><strong style="color:#69f0ae;">${UI.fmtNum(st.power)}</strong></div>
+        </div>
+
+        <div class="info-panel">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+            <span style="font-weight:900;color:#ffe891;">⚔ Tuyệt Kỹ: ${UI.esc(def.skillName)} (Cấp ${prog.skillLv}/5)</span>
+            <span style="font-size:10.5px;color:#80d8ff;">Tốc ${st.spd} · Bạo ${st.crit}%</span>
+          </div>
+          <div style="font-size:11.5px;color:#e3c89a;line-height:1.4;">${UI.esc(def.skillDesc)}</div>
+          <div style="font-size:11px;color:#ffd56b;margin-top:4px;">👑 Kỹ năng Đội Trưởng: ${UI.esc(def.leaderSkill || '+15% Công toàn đội')}</div>
+        </div>
+
+        <div class="info-panel">
+          <div style="font-weight:900;color:#ffe891;font-size:12px;">🔗 Duyên Phận (${heroBonds.filter(b => b.heroes.every(x => squadSet.has(x))).length}/${heroBonds.length} Kích Hoạt)</div>
+          <div class="bond-chips">
+            ${heroBonds.length ? heroBonds.map(b => {
+              const active = b.heroes.every(x => squadSet.has(x));
+              const names = b.heroes.map(id => { const h = S.getHeroDef(id); return h ? h.name : id; }).join(' + ');
+              return `<span class="bond-chip ${active ? 'on' : ''}" title="${UI.esc(names)}">${UI.esc(b.name)} (+${b.atkPct || b.hpPct || 15}%)</span>`;
+            }).join('') : '<span class="bond-chip">Chưa có dữ liệu duyên phận</span>'}
+          </div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:6px;">
+          ${owned ? `
+            <button id="btn-hero-lvup" class="btn-imperial" type="button">⬆ Tăng Cấp (${UI.fmtNum(prog.lv * 1200)} Bạc)</button>
+            <button id="btn-hero-starup" class="btn-gold" type="button">★ Tăng Sao (${prog.stars >= 7 ? 'MAX' : `${prog.stars * 40} Hồn`})</button>
+            <button class="btn-jade" data-nav-det="train" type="button">💊 Bồi Dưỡng</button>
+            <button class="btn-blue" data-nav-det="break" type="button">🔥 Đột Phá (+${prog.breakLv})</button>
+            <button class="btn-imperial" data-nav-det="skillup" type="button">📜 Thăng Cấp Kỹ Năng</button>
+            <button id="btn-hero-deploy" class="btn-gold" type="button">${squadSet.has(def.id) ? '✓ Đang Xuất Chiến' : '⚔ Đưa Vào Đội Hình'}</button>
+          ` : `
+            <button id="btn-hero-unlock-now" class="btn-gold" style="grid-column:1/-1;" type="button">✨ Mở Khóa Ngay Bằng 300 Hồn Tướng (Đang có ${S.data.essence})</button>
+          `}
+        </div>
+      `;
+
+      const tog = body.querySelector('#btn-toggle-live');
+      if (tog) tog.onclick = () => {
+        this.detailLiveAnim = !this.detailLiveAnim;
+        this.renderHeroDetail(def.id);
+      };
+      body.querySelectorAll('[data-jump-equip]').forEach(b => {
+        b.onclick = () => {
+          global.MHGH_GearInv.selectedHeroId = def.id;
+          global.MHGH_GearInv.selectedSlot = b.dataset.jumpEquip;
+          this.app.navigate('equip');
+        };
+      });
+      body.querySelectorAll('[data-nav-det]').forEach(b => {
+        b.onclick = () => this.app.navigate(b.dataset.navDet);
+      });
+
+      const lvBtn = body.querySelector('#btn-hero-lvup');
+      if (lvBtn) lvBtn.onclick = () => {
+        const cost = prog.lv * 1200;
+        if (prog.lv >= 120) return UI.toast('Võ hiệp đã đạt cấp tối đa 120!');
+        if (S.data.gold < cost) return UI.toast('Không đủ Bạc!');
+        S.data.gold -= cost;
+        prog.lv++;
+        S.save();
+        global.MHGH_Audio.playSfx('cf_star');
+        this.app.refreshHeader();
+        this.renderHeroDetail(def.id);
+        UI.toast(`${def.name} thăng lên Cấp ${prog.lv}!`);
+      };
+
+      const stBtn = body.querySelector('#btn-hero-starup');
+      if (stBtn) stBtn.onclick = () => {
+        if (prog.stars >= 7) return UI.toast('Đã đạt 7 Sao tối đa!');
+        const cost = prog.stars * 40;
+        if (S.data.essence < cost) return UI.toast(`Cần ${cost} Hồn Tướng (đang có ${S.data.essence})!`);
+        S.data.essence -= cost;
+        prog.stars++;
+        S.save();
+        global.MHGH_Audio.playSfx('mx72_cf_star');
+        this.app.refreshHeader();
+        this.renderHeroDetail(def.id);
+        UI.toast(`${def.name} đột phá lên ${prog.stars} Sao!`);
+      };
+
+      const depBtn = body.querySelector('#btn-hero-deploy');
+      if (depBtn) depBtn.onclick = () => {
+        if (S.data.squad.includes(def.id)) {
+          this.app.navigate('formation');
+        } else {
+          S.data.squad[4] = def.id;
+          S.save();
+          global.MHGH_Audio.playSfx('hero_picked');
+          this.app.refreshHeader();
+          this.renderHeroDetail(def.id);
+          UI.toast(`Đã đưa ${def.name} vào vị trí 5 đội hình!`);
+        }
+      };
+
+      const unlBtn = body.querySelector('#btn-hero-unlock-now');
+      if (unlBtn) unlBtn.onclick = () => {
+        if (S.data.essence < 300) return UI.toast('Không đủ 300 Hồn Tướng! Mở Bảng GM hoặc Chiêu Mộ thêm.');
+        S.data.essence -= 300;
+        S.unlockHero(def.id, false);
+        global.MHGH_Audio.playSfx('mx72_cf_star');
+        this.app.refreshHeader();
+        this.renderHeroDetail(def.id);
+        UI.toast(`Chiêu mộ thành công ${def.name}!`);
+      };
+
+      // Live 30fps preview animation if toggled
+      if (this.detailLiveAnim && role) {
+        const cvs = document.getElementById('hero-det-canvas');
+        if (cvs) {
+          const ctx = cvs.getContext('2d');
+          let tick = 0;
+          let last = performance.now();
+          let mode = 'standby';
+          if (role.actions.standby) global.MHGH_Sprites.preloadImages([role.actions.standby.sheet, role.actions.attack && role.actions.attack.sheet]);
+          cvs.onclick = () => {
+            mode = (mode === 'standby') ? 'attack' : 'standby';
+            tick = 0;
+            if (def.voice && mode === 'attack') global.MHGH_Audio.playVoice(def.voice);
+          };
+          const loop = (ts) => {
+            this.detailRaf = requestAnimationFrame(loop);
+            const dt = Math.min(0.05, (ts - last) / 1000);
+            last = ts;
+            tick += dt * 30;
+            if (mode === 'attack' && role.actions.attack && tick >= role.actions.attack.wet.length) {
+              mode = 'standby';
+              tick = 0;
+            }
+            ctx.clearRect(0, 0, cvs.width, cvs.height);
+            global.MHGH_Sprites.drawRoleFrame(ctx, role, mode, tick, cvs.width * 0.52, cvs.height * 0.86, { scale: 1.35 });
+          };
+          this.detailRaf = requestAnimationFrame(loop);
+        }
+      }
+    },
+
+    // 3. ĐỘI NGŨ (5 STAT COLUMNS + ACTIVE DUYÊN PHẬN + SWAP GRID)
+    renderFormation() {
+      const S = global.MHGH_State;
+      const gd = this.app.gameData;
+      const UI = global.MHGH_UI;
+      const body = document.getElementById('formation-body');
+      if (!body) return;
+
+      const activeBonds = S.getActiveBondsForSquad();
+      const squadSet = new Set(S.data.squad);
+      const leaderDef = S.getHeroDef(S.data.squad[0]);
+
+      body.innerHTML = `
+        <div class="info-panel" style="display:flex;justify-content:space-between;align-items:center;">
+          <div>
+            <div style="font-weight:900;color:#ffe891;font-size:12.5px;">👑 Đội Trưởng: ${UI.esc(leaderDef ? leaderDef.name : '')}</div>
+            <div style="font-size:11px;color:#69f0ae;">${UI.esc(leaderDef ? leaderDef.leaderSkill : '+15% Công toàn đội')}</div>
+          </div>
+          <div style="text-align:right;">
+            <div style="font-size:10px;color:#e3c89a;">Tổng Lực Chiến</div>
+            <div style="font-weight:900;color:#ffe891;font-size:14px;">${UI.fmtNum(S.computeSquadPower())}</div>
+          </div>
+        </div>
+
+        <div class="form-cols">
+          ${S.data.squad.map((id, idx) => {
+            const def = S.getHeroDef(id);
+            const role = gd.roles[id];
+            const st = S.computeHeroStats(id, true);
+            return `
+              <button class="form-col ${idx === 0 ? 'leader' : ''} ${this.formationSlot === idx ? 'active' : ''}" data-fslot="${idx}" type="button">
+                <span style="font-size:8.5px;font-weight:900;color:${idx === 0 ? '#ffea00' : '#e3c89a'};">${idx === 0 ? 'Đội Trưởng' : `Vị Trí ${idx + 1}`}</span>
+                <img class="fc-art" src="./${role && role.p1 ? role.p1 : ''}" alt="${UI.esc(def.name)}">
+                <div class="fc-name">${UI.esc(def.name)}</div>
+                <div class="fc-stat">⚔ ${UI.fmtNum(st.atk)}</div>
+                <div class="fc-stat">❤ ${UI.fmtNum(st.hp)}</div>
+              </button>
+            `;
+          }).join('')}
+        </div>
+
+        <div class="info-panel">
+          <div style="font-weight:900;color:#ffe891;font-size:12px;">✨ Duyên Phận Đang Kích Hoạt (${activeBonds.length})</div>
+          <div class="bond-chips">
+            ${activeBonds.length ? activeBonds.map(b => `<span class="bond-chip on">${UI.esc(b.name)} (+${b.atkPct || 0}% Công / +${b.hpPct || 0}% HP)</span>`).join('') : '<span class="bond-chip">Chọn các tướng cùng môn phái để kích hoạt Duyên Phận!</span>'}
+          </div>
+        </div>
+
+        <div style="font-size:12px;font-weight:900;color:#ffe891;margin:8px 0 6px;">
+          Chọn Võ Hiệp thay vào Vị Trí ${this.formationSlot + 1} (${S.data.ownedHeroes.length} tướng đã sở hữu):
+        </div>
+        <div class="roster-grid">
+          ${S.data.ownedHeroes.map(id => {
+            const def = S.getHeroDef(id);
+            if (!def) return '';
+            const role = gd.roles[id];
+            const inSq = squadSet.has(id);
+            return `
+              <button class="roster-cell ${inSq ? 'in-squad' : ''}" data-pick-squad="${id}" type="button">
+                ${UI.renderHeroAvatar(def, role, inSq ? `Ô ${S.data.squad.indexOf(id) + 1}` : `TC${def.talent}`, 52)}
+                <div class="rc-name">${UI.esc(def.name)}</div>
+                <div class="rc-sub">${def.rarity}</div>
+              </button>
+            `;
+          }).join('')}
+        </div>
+      `;
+
+      body.querySelectorAll('[data-fslot]').forEach(b => {
+        b.onclick = () => {
+          this.formationSlot = Number(b.dataset.fslot);
+          global.MHGH_Audio.playSfx('button_pressed');
+          this.renderFormation();
+        };
+      });
+      body.querySelectorAll('[data-pick-squad]').forEach(b => {
+        b.onclick = () => {
+          const id = b.dataset.pickSquad;
+          const oldIdx = S.data.squad.indexOf(id);
+          if (oldIdx !== -1 && oldIdx !== this.formationSlot) {
+            const tmp = S.data.squad[this.formationSlot];
+            S.data.squad[this.formationSlot] = id;
+            S.data.squad[oldIdx] = tmp;
+          } else {
+            S.data.squad[this.formationSlot] = id;
+          }
+          S.save();
+          global.MHGH_Audio.playSfx('hero_picked');
+          this.app.refreshHeader();
+          this.renderFormation();
+          UI.toast(`Đã bố trí ${S.getHeroDef(id).name} vào Vị Trí ${this.formationSlot + 1}!`);
+        };
+      });
+    },
+
+    // 4. BỒI DƯỠNG (4 GREEN PROGRESS BARS: HP, CÔNG, THỦ, HỒI)
+    renderTrain() {
+      const S = global.MHGH_State;
+      const gd = this.app.gameData;
+      const UI = global.MHGH_UI;
+      const body = document.getElementById('train-body');
+      if (!body) return;
+      if (!S.data.ownedHeroes.includes(this.selectedHeroId)) this.selectedHeroId = S.data.squad[0];
+      const def = S.getHeroDef(this.selectedHeroId);
+      const role = gd.roles[def.id];
+      const prog = S.getHeroProg(def.id);
+      const cap = 500 + prog.lv * 10;
+
+      const bar = (key, label, val) => {
+        const pct = Math.min(100, Math.round((val / cap) * 100));
+        return `
+          <div class="train-bar-row">
+            <span class="train-bar-lbl">${label}</span>
+            <div class="train-bar-track">
+              <div class="train-bar-fill" style="width:${pct}%"></div>
+              <div class="train-bar-val">+${val} / ${cap}</div>
+            </div>
+          </div>
+        `;
+      };
+
+      body.innerHTML = `
+        <div style="display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;">
+          ${S.data.squad.map(id => {
+            const h = S.getHeroDef(id);
+            return `<button class="equip-hero-btn ${id === def.id ? 'active' : ''}" data-tr-hero="${id}" type="button">
+              <img src="./${gd.roles[id] ? gd.roles[id].p3 : ''}" alt="${UI.esc(h.name)}"><span>${UI.esc(h.name)}</span>
+            </button>`;
+          }).join('')}
+        </div>
+
+        <div class="info-panel" style="display:flex;align-items:center;gap:10px;">
+          <img src="./${role && role.p1 ? role.p1 : ''}" style="height:112px;width:90px;object-fit:contain;" alt="${UI.esc(def.name)}">
+          <div style="flex:1;">
+            <div style="font-size:15px;font-weight:900;color:#ffe891;">${UI.esc(def.name)} (Lv.${prog.lv})</div>
+            <div style="font-size:11.5px;color:#69f0ae;margin:4px 0;">💊 Tiên Đan Bồi Dưỡng: <strong>${S.data.trainDan}</strong></div>
+            <div style="font-size:11px;color:#e3c89a;">Bồi Dưỡng tăng trực tiếp 4 thuộc tính vĩnh viễn cho võ hiệp!</div>
+          </div>
+        </div>
+
+        <div class="info-panel">
+          ${bar('hp', 'HP', prog.train.hp)}
+          ${bar('atk', 'Công', prog.train.atk)}
+          ${bar('def', 'Thủ', prog.train.def)}
+          ${bar('rec', 'Hồi', prog.train.rec)}
+        </div>
+
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;">
+          <button class="btn-jade" data-do-train="1" type="button">Bồi Dưỡng ×1<br><small style="font-weight:700;">1 Đan</small></button>
+          <button class="btn-imperial" data-do-train="10" type="button">Cao Cấp ×10<br><small style="font-weight:700;">10 Đan</small></button>
+          <button class="btn-gold" data-do-train="50" type="button">Cực Hạn ×50<br><small style="font-weight:700;">50 Đan</small></button>
+        </div>
+      `;
+
+      body.querySelectorAll('[data-tr-hero]').forEach(b => {
+        b.onclick = () => { this.selectedHeroId = b.dataset.trHero; this.renderTrain(); };
+      });
+      body.querySelectorAll('[data-do-train]').forEach(b => {
+        b.onclick = () => {
+          const times = Number(b.dataset.doTrain);
+          if (S.data.trainDan < times) return UI.toast(`Cần ${times} Tiên Đan (đang có ${S.data.trainDan})!`);
+          S.data.trainDan -= times;
+          prog.train.hp = Math.min(cap, prog.train.hp + times * 6);
+          prog.train.atk = Math.min(cap, prog.train.atk + times * 4);
+          prog.train.def = Math.min(cap, prog.train.def + times * 3);
+          prog.train.rec = Math.min(cap, prog.train.rec + times * 3);
+          S.save();
+          global.MHGH_Audio.playSfx('mx25_buff');
+          this.app.refreshHeader();
+          this.renderTrain();
+          UI.toast(`Bồi Dưỡng ×${times} thành công cho ${def.name}!`);
+        };
+      });
+    },
+
+    // 5. ĐỘT PHÁ (LEFT HERO +N -> ARROW +5% -> RIGHT HERO +(N+1))
+    renderBreakthrough() {
+      const S = global.MHGH_State;
+      const gd = this.app.gameData;
+      const UI = global.MHGH_UI;
+      const body = document.getElementById('break-body');
+      if (!body) return;
+      if (!S.data.ownedHeroes.includes(this.selectedHeroId)) this.selectedHeroId = S.data.squad[0];
+      const def = S.getHeroDef(this.selectedHeroId);
+      const role = gd.roles[def.id];
+      const prog = S.getHeroProg(def.id);
+      const curSt = S.computeHeroStats(def.id, true);
+      const needStone = (prog.breakLv + 1) * 8;
+      const needGold = (prog.breakLv + 1) * 15000;
+
+      body.innerHTML = `
+        <div style="display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;">
+          ${S.data.squad.map(id => {
+            const h = S.getHeroDef(id);
+            return `<button class="equip-hero-btn ${id === def.id ? 'active' : ''}" data-br-hero="${id}" type="button">
+              <img src="./${gd.roles[id] ? gd.roles[id].p3 : ''}" alt="${UI.esc(h.name)}"><span>${UI.esc(h.name)}</span>
+            </button>`;
+          }).join('')}
+        </div>
+
+        <div class="break-stage">
+          <div class="break-card">
+            <img src="./${role && role.p1 ? role.p1 : ''}" alt="">
+            <div style="font-size:12px;font-weight:900;color:#ffe891;">${UI.esc(def.name)}</div>
+            <div style="font-size:11px;color:#ffd56b;">Đột Phá +${prog.breakLv}</div>
+          </div>
+          <div class="break-arrow-col">
+            <img src="./assets/orig_ui/eq_arrow.webp" style="width:28px;" alt="→">
+            <span>+5% Toàn Bộ</span>
+          </div>
+          <div class="break-card" style="border-color:#69f0ae;">
+            <img src="./${role && role.p1 ? role.p1 : ''}" alt="">
+            <div style="font-size:12px;font-weight:900;color:#69f0ae;">${UI.esc(def.name)}</div>
+            <div style="font-size:11px;color:#69f0ae;">Đột Phá +${prog.breakLv + 1}</div>
+          </div>
+        </div>
+
+        <div class="info-panel">
+          <div class="eq-compare-row"><span>Sinh Lực: ${UI.fmtNum(curSt.hp)}</span><img class="arr" src="./assets/orig_ui/eq_arrow.webp" alt=""><span class="next">${UI.fmtNum(Math.round(curSt.hp * 1.05))}</span></div>
+          <div class="eq-compare-row"><span>Công Kích: ${UI.fmtNum(curSt.atk)}</span><img class="arr" src="./assets/orig_ui/eq_arrow.webp" alt=""><span class="next">${UI.fmtNum(Math.round(curSt.atk * 1.05))}</span></div>
+          <div class="eq-compare-row"><span>Phòng Thủ: ${UI.fmtNum(curSt.def)}</span><img class="arr" src="./assets/orig_ui/eq_arrow.webp" alt=""><span class="next">${UI.fmtNum(Math.round(curSt.def * 1.05))}</span></div>
+          <div style="font-size:11.5px;color:#ffe891;margin-top:6px;">
+            Nguyên liệu: 🔥 Đột Phá Đan <strong>${S.data.breakStone}/${needStone}</strong> · 💰 Bạc <strong>${UI.fmtNum(needGold)}</strong>
+          </div>
+        </div>
+
+        <button id="btn-do-break" class="btn-gold" style="width:100%;" type="button">🔥 ĐỘT PHÁ LÊN +${prog.breakLv + 1}</button>
+      `;
+
+      body.querySelectorAll('[data-br-hero]').forEach(b => {
+        b.onclick = () => { this.selectedHeroId = b.dataset.brHero; this.renderBreakthrough(); };
+      });
+      const btn = body.querySelector('#btn-do-break');
+      if (btn) btn.onclick = () => {
+        if (prog.breakLv >= 15) return UI.toast('Đã đạt cảnh giới Đột Phá tối đa +15!');
+        if (S.data.breakStone < needStone) return UI.toast(`Cần ${needStone} Đột Phá Đan!`);
+        if (S.data.gold < needGold) return UI.toast('Không đủ Bạc!');
+        S.data.breakStone -= needStone;
+        S.data.gold -= needGold;
+        prog.breakLv++;
+        S.save();
+        global.MHGH_Audio.playSfx('mx72_cf_star');
+        this.app.refreshHeader();
+        this.renderBreakthrough();
+        UI.toast(`Đột Phá thành công! ${def.name} đạt +${prog.breakLv}!`);
+      };
+    },
+
+    // 6. THĂNG CẤP KỸ NĂNG (5-COL HERO GRID + CẤP 1..5)
+    renderSkillUp() {
+      const S = global.MHGH_State;
+      const gd = this.app.gameData;
+      const UI = global.MHGH_UI;
+      const body = document.getElementById('skillup-body');
+      if (!body) return;
+      if (!S.data.ownedHeroes.includes(this.selectedHeroId)) this.selectedHeroId = S.data.squad[0];
+      const def = S.getHeroDef(this.selectedHeroId);
+      const prog = S.getHeroProg(def.id);
+      const needBooks = prog.skillLv * 5;
+
+      body.innerHTML = `
+        <div class="info-panel" style="display:flex;justify-content:space-between;align-items:center;">
+          <span style="font-weight:900;color:#ffe891;">📜 Bí Tịch Kỹ Năng đang có:</span>
+          <strong style="color:#69f0ae;font-size:15px;">${S.data.skillBook}</strong>
+        </div>
+
+        <div class="roster-grid" style="grid-template-columns:repeat(5,minmax(0,1fr));margin-bottom:10px;">
+          ${S.data.ownedHeroes.slice(0, 25).map(id => {
+            const h = S.getHeroDef(id);
+            const p = S.getHeroProg(id);
+            return `
+              <button class="roster-cell ${id === def.id ? 'selected' : ''}" data-sk-hero="${id}" type="button">
+                ${UI.renderHeroAvatar(h, gd.roles[id], `Cấp ${p.skillLv}`, 44)}
+                <div class="rc-name">${UI.esc(h.name)}</div>
+              </button>
+            `;
+          }).join('')}
+        </div>
+
+        <div class="info-panel">
+          <div style="font-size:14px;font-weight:900;color:#ffe891;">⚔ ${UI.esc(def.name)} — ${UI.esc(def.skillName)}</div>
+          <div style="font-size:12px;color:#69f0ae;margin:4px 0;">Cấp Tuyệt Kỹ Hiện Tại: <strong>Cấp ${prog.skillLv} / 5</strong> (+${(prog.skillLv - 1) * 12}% Sát Thương &amp; Hiệu Quả)</div>
+          <div style="font-size:11.5px;color:#e3c89a;margin-bottom:8px;">${UI.esc(def.skillDesc)}</div>
+          <button id="btn-do-skillup" class="btn-imperial" style="width:100%;" type="button" ${prog.skillLv >= 5 ? 'disabled' : ''}>
+            ${prog.skillLv >= 5 ? '✓ Tuyệt Kỹ Đã Đạt Cấp Tối Đa (Cấp 5)' : `📜 Thăng Cấp Kỹ Năng lên Cấp ${prog.skillLv + 1} (Cần ${needBooks} Bí Tịch)`}
+          </button>
+        </div>
+      `;
+
+      body.querySelectorAll('[data-sk-hero]').forEach(b => {
+        b.onclick = () => { this.selectedHeroId = b.dataset.skHero; this.renderSkillUp(); };
+      });
+      const btn = body.querySelector('#btn-do-skillup');
+      if (btn && prog.skillLv < 5) {
+        btn.onclick = () => {
+          if (S.data.skillBook < needBooks) return UI.toast(`Cần ${needBooks} Bí Tịch Kỹ Năng!`);
+          S.data.skillBook -= needBooks;
+          prog.skillLv++;
+          S.save();
+          global.MHGH_Audio.playSfx('cf_star');
+          this.app.refreshHeader();
+          this.renderSkillUp();
+          UI.toast(`${def.skillName} thăng lên Cấp ${prog.skillLv}!`);
+        };
+      }
+    },
+  };
+
+  global.MHGH_HeroesUI = HeroesUI;
+})(window);

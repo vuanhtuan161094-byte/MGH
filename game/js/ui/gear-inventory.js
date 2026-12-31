@@ -1,0 +1,674 @@
+// js/ui/gear-inventory.js — Trang Bị (3-Tab, 3-Pane), Bảo Vật (32), Thần Thú & Linh Thú (4 Skins + 20),
+// Thương Hội (3×3 Wooden Shelf), Túi Đồ (5-Col Grid), Đồ Giám (146 Võ Hiệp + 24 Trang Bị + 32 Bảo Vật)
+(function (global) {
+  'use strict';
+
+  const GearInv = {
+    eqTab: 'str', // 'str' | 'soul' | 'gem'
+    selectedHeroId: 'fengzushi5',
+    selectedSlot: 'weapon',
+    selectedShopId: 'sh_1',
+    bagTab: 'items',
+    selectedBagKey: 'trainDan',
+    bookTab: 'heroes',
+    bookQuery: '',
+    bookRarity: 'ALL',
+    petRaf: null,
+
+    init(app) {
+      this.app = app;
+      document.querySelectorAll('[data-eqtab]').forEach(b => {
+        b.onclick = () => {
+          global.MHGH_Audio.playSfx('button_pressed');
+          this.eqTab = b.dataset.eqtab;
+          document.querySelectorAll('[data-eqtab]').forEach(x => x.classList.toggle('active', x === b));
+          this.renderEquip();
+        };
+      });
+      document.querySelectorAll('[data-bagtab]').forEach(b => {
+        b.onclick = () => {
+          global.MHGH_Audio.playSfx('button_pressed');
+          this.bagTab = b.dataset.bagtab;
+          document.querySelectorAll('[data-bagtab]').forEach(x => x.classList.toggle('active', x === b));
+          this.renderBag();
+        };
+      });
+      document.querySelectorAll('[data-booktab]').forEach(b => {
+        b.onclick = () => {
+          global.MHGH_Audio.playSfx('button_pressed');
+          this.bookTab = b.dataset.booktab;
+          document.querySelectorAll('[data-booktab]').forEach(x => x.classList.toggle('active', x === b));
+          this.renderBook();
+        };
+      });
+    },
+
+    stopPetAnim() {
+      if (this.petRaf) {
+        cancelAnimationFrame(this.petRaf);
+        this.petRaf = null;
+      }
+    },
+
+    // 1. TRANG BỊ 3-PANE (LEFT 5 HEROES | MIDDLE 4 SLOTS | RIGHT STATS + UPGRADE)
+    renderEquip() {
+      const S = global.MHGH_State;
+      const gd = this.app.gameData;
+      const UI = global.MHGH_UI;
+      const root = document.getElementById('equip-layout');
+      if (!root) return;
+      if (!S.data.ownedHeroes.includes(this.selectedHeroId)) this.selectedHeroId = S.data.squad[0];
+      const prog = S.getHeroProg(this.selectedHeroId);
+      const slot = this.selectedSlot || 'weapon';
+      const eqId = prog.equip[slot];
+      const eq = eqId && gd.equipment.find(e => e.id === eqId);
+      const eqLv = prog.eqLv[slot] || 1;
+      const eqSoul = prog.eqSoul[slot] || 0;
+      const gemId = prog.eqGems[slot];
+      const gem = gemId && gd.gems.find(g => g.id === gemId);
+
+      const leftHtml = S.data.squad.map(id => {
+        const h = S.getHeroDef(id);
+        return `
+          <button class="equip-hero-btn ${id === this.selectedHeroId ? 'active' : ''}" data-eq-h="${id}" type="button">
+            <img src="./${gd.roles[id] ? gd.roles[id].p3 : ''}" alt="${UI.esc(h.name)}">
+            <span>${UI.esc(h.name)}</span>
+          </button>
+        `;
+      }).join('');
+
+      const slots = ['weapon', 'armor', 'helm', 'shoe'];
+      const slotFallbacks = { weapon: 'slot_weapon', armor: 'slot_armor', helm: 'slot_manual', shoe: 'slot_accessory' };
+      const midHtml = slots.map(sl => {
+        const eId = prog.equip[sl];
+        const eObj = eId && gd.equipment.find(e => e.id === eId);
+        const lv = prog.eqLv[sl] || 1;
+        return `
+          <button class="eq-slot-btn ${sl === slot ? 'active' : ''}" data-eq-sl="${sl}" type="button">
+            <img src="./${eObj ? eObj.icon : 'assets/orig_ui/' + slotFallbacks[sl] + '.webp'}" alt="${sl}">
+            <small>${UI.SLOT_LABEL[sl]} ${eObj ? `+${lv}` : ''}</small>
+          </button>
+        `;
+      }).join('');
+
+      let rightHtml = '';
+      if (this.eqTab === 'str') {
+        const curAtk = eq ? Math.round((eq.atk + (eqLv - 1) * eq.grow) * (1 + eqSoul * 0.08)) : 0;
+        const nextAtk = eq ? Math.round((eq.atk + eqLv * eq.grow) * (1 + eqSoul * 0.08)) : 0;
+        const curHp = eq ? Math.round((eq.hp + (eqLv - 1) * Math.round(eq.grow * 0.8)) * (1 + eqSoul * 0.08)) : 0;
+        const nextHp = eq ? Math.round((eq.hp + eqLv * Math.round(eq.grow * 0.8)) * (1 + eqSoul * 0.08)) : 0;
+        const cost = eqLv * 1800;
+        rightHtml = `
+          <div>
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;">
+              <img src="./${eq ? eq.icon : 'assets/orig_ui/' + slotFallbacks[slot] + '.webp'}" style="width:46px;height:46px;object-fit:contain;" alt="">
+              <div>
+                <div style="font-weight:900;color:#ffe891;font-size:13.5px;">${eq ? UI.esc(eq.name) : 'Chưa Trang Bị'}</div>
+                <div style="font-size:11px;color:#ff8a80;">${eq ? `${eq.rarity} · Cường Hóa +${eqLv}` : UI.SLOT_LABEL[slot]}</div>
+              </div>
+            </div>
+            ${eq ? `
+              <div class="eq-compare-row"><span>Cấp: +${eqLv}</span><img class="arr" src="./assets/orig_ui/eq_arrow.webp" alt=""><span class="next">+${eqLv + 1}</span></div>
+              <div class="eq-compare-row"><span>Công: ${UI.fmtNum(curAtk)}</span><img class="arr" src="./assets/orig_ui/eq_arrow.webp" alt=""><span class="next">${UI.fmtNum(nextAtk)}</span></div>
+              <div class="eq-compare-row"><span>HP: ${UI.fmtNum(curHp)}</span><img class="arr" src="./assets/orig_ui/eq_arrow.webp" alt=""><span class="next">${UI.fmtNum(nextHp)}</span></div>
+              <div style="font-size:11px;color:#e3c89a;margin-top:4px;">Phí cường hóa: <strong style="color:#ffe57f;">${UI.fmtNum(cost)} Bạc</strong></div>
+            ` : `<div style="font-size:11.5px;color:#e3c89a;margin:10px 0;">Hãy chọn một trang bị ở danh sách bên dưới để mặc cho tướng.</div>`}
+          </div>
+          <div style="display:flex;flex-direction:column;gap:5px;margin-top:8px;">
+            ${eq ? `
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;">
+                <button id="btn-eq-up1" class="btn-imperial btn-sm" type="button">Cường Hóa +1</button>
+                <button id="btn-eq-up5" class="btn-gold btn-sm" type="button">Cao Nhất +5</button>
+              </div>
+            ` : ''}
+            <button id="btn-eq-swap" class="btn-blue btn-sm" type="button">🔄 Đổi Trang Bị (${UI.SLOT_LABEL[slot]})</button>
+          </div>
+        `;
+      } else if (this.eqTab === 'soul') {
+        const needDust = (eqSoul + 1) * 5;
+        rightHtml = `
+          <div>
+            <div style="font-weight:900;color:#ffe891;font-size:13.5px;margin-bottom:6px;">✨ Phụ Linh: ${eq ? UI.esc(eq.name) : UI.SLOT_LABEL[slot]}</div>
+            <div class="eq-compare-row"><span>Bậc Phụ Linh: +${eqSoul}</span><img class="arr" src="./assets/orig_ui/eq_arrow.webp" alt=""><span class="next">+${eqSoul + 1}</span></div>
+            <div class="eq-compare-row"><span>Hiệu Suất: +${eqSoul * 8}%</span><img class="arr" src="./assets/orig_ui/eq_arrow.webp" alt=""><span class="next">+${(eqSoul + 1) * 8}%</span></div>
+            <div style="font-size:11.5px;color:#80d8ff;margin-top:8px;">💎 Linh Thạch đang có: <strong>${S.data.soulDust}</strong> (Cần ${needDust})</div>
+          </div>
+          <button id="btn-eq-soul" class="btn-jade" style="width:100%;margin-top:10px;" type="button" ${!eq ? 'disabled' : ''}>✨ Phụ Linh Lên Bậc +${eqSoul + 1}</button>
+        `;
+      } else {
+        const availGems = gd.gems.filter(g => S.data.gemBag.includes(g.id));
+        rightHtml = `
+          <div>
+            <div style="font-weight:900;color:#ffe891;font-size:13px;margin-bottom:6px;">💠 Khảm Ngọc (${UI.SLOT_LABEL[slot]})</div>
+            <div class="info-panel" style="padding:6px 8px;display:flex;align-items:center;gap:8px;">
+              <img src="./${gem ? gem.icon : 'assets/orig_ui/eq_gem_slot.webp'}" style="width:36px;height:36px;" alt="">
+              <div style="font-size:11px;">
+                <strong style="color:#69f0ae;">${gem ? UI.esc(gem.name) : 'Ô Ngọc Trống'}</strong><br>
+                <span style="color:#e3c89a;">${gem ? `+${gem.hp} HP · +${gem.atk} Công · +${gem.def} Thủ` : 'Chọn ngọc bên dưới để khảm!'}</span>
+              </div>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:5px;max-height:175px;overflow-y:auto;">
+              ${availGems.map(g => `
+                <button class="btn-blue btn-sm" data-socket-gem="${g.id}" type="button" style="justify-content:flex-start;gap:4px;padding:4px 6px;">
+                  <img src="./${g.icon}" style="width:20px;height:20px;" alt="">
+                  <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${UI.esc(g.name)}</span>
+                </button>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      }
+
+      root.innerHTML = `
+        <div class="equip-hero-col">${leftHtml}</div>
+        <div class="equip-slot-col">${midHtml}</div>
+        <div class="equip-detail-pane">${rightHtml}</div>
+      `;
+
+      root.querySelectorAll('[data-eq-h]').forEach(b => {
+        b.onclick = () => { this.selectedHeroId = b.dataset.eqH; this.renderEquip(); };
+      });
+      root.querySelectorAll('[data-eq-sl]').forEach(b => {
+        b.onclick = () => { this.selectedSlot = b.dataset.eqSl; this.renderEquip(); };
+      });
+
+      const up = (n) => {
+        if (!eq) return;
+        let done = 0;
+        for (let i = 0; i < n; i++) {
+          const cur = prog.eqLv[slot] || 1;
+          if (cur >= 120) break;
+          const c = cur * 1800;
+          if (S.data.gold < c) break;
+          S.data.gold -= c;
+          prog.eqLv[slot] = cur + 1;
+          done++;
+        }
+        if (done === 0) return UI.toast('Không đủ Bạc hoặc đã tối đa cấp 120!');
+        S.save();
+        global.MHGH_Audio.playSfx('cf_star');
+        this.app.refreshHeader();
+        this.renderEquip();
+        UI.toast(`Cường hóa ${eq.name} lên +${prog.eqLv[slot]}!`);
+      };
+      const b1 = root.querySelector('#btn-eq-up1');
+      if (b1) b1.onclick = () => up(1);
+      const b5 = root.querySelector('#btn-eq-up5');
+      if (b5) b5.onclick = () => up(5);
+
+      const bSwap = root.querySelector('#btn-eq-swap');
+      if (bSwap) bSwap.onclick = () => {
+        const list = gd.equipment.filter(e => e.slot === slot);
+        const html = list.map(e => `
+          <div class="h-card">
+            <img class="hc-ico" src="./${e.icon}" alt="">
+            <div class="hc-body">
+              <div class="hc-title">${UI.esc(e.name)} (${e.rarity})</div>
+              <div class="hc-desc">Công +${UI.fmtNum(e.atk)} · HP +${UI.fmtNum(e.hp)} · Thủ +${UI.fmtNum(e.def)}</div>
+            </div>
+            <button class="btn-gold btn-sm" data-pick-eq="${e.id}" type="button">${prog.equip[slot] === e.id ? 'Đang Mặc' : 'Mặc'}</button>
+          </div>
+        `).join('');
+        const bd = UI.openModal(`Chọn ${UI.SLOT_LABEL[slot]}`, html);
+        bd.querySelectorAll('[data-pick-eq]').forEach(btn => {
+          btn.onclick = () => {
+            prog.equip[slot] = btn.dataset.pickEq;
+            if (!S.data.ownedEquip.includes(btn.dataset.pickEq)) S.data.ownedEquip.push(btn.dataset.pickEq);
+            S.save();
+            global.MHGH_Audio.playSfx('hero_picked');
+            UI.closeModal();
+            this.app.refreshHeader();
+            this.renderEquip();
+            UI.toast('Đã thay đổi trang bị thành công!');
+          };
+        });
+      };
+
+      const bSoul = root.querySelector('#btn-eq-soul');
+      if (bSoul) bSoul.onclick = () => {
+        const need = (eqSoul + 1) * 5;
+        if (S.data.soulDust < need) return UI.toast(`Cần ${need} Linh Thạch!`);
+        S.data.soulDust -= need;
+        prog.eqSoul[slot] = eqSoul + 1;
+        S.save();
+        global.MHGH_Audio.playSfx('mx25_buff');
+        this.app.refreshHeader();
+        this.renderEquip();
+        UI.toast(`Phụ Linh ${eq.name} đạt Bậc +${prog.eqSoul[slot]}!`);
+      };
+
+      root.querySelectorAll('[data-socket-gem]').forEach(b => {
+        b.onclick = () => {
+          prog.eqGems[slot] = b.dataset.socketGem;
+          S.save();
+          global.MHGH_Audio.playSfx('cf_star');
+          this.app.refreshHeader();
+          this.renderEquip();
+          UI.toast('Đã khảm ngọc vào trang bị!');
+        };
+      });
+    },
+
+    // 2. BẢO VẬT (32 REAL ITEM_EQUIPMENT2)
+    renderTrumps() {
+      const S = global.MHGH_State;
+      const gd = this.app.gameData;
+      const UI = global.MHGH_UI;
+      const body = document.getElementById('trumps-body');
+      if (!body) return;
+      if (!S.data.ownedHeroes.includes(this.selectedHeroId)) this.selectedHeroId = S.data.squad[0];
+      const prog = S.getHeroProg(this.selectedHeroId);
+      const heroDef = S.getHeroDef(this.selectedHeroId);
+
+      body.innerHTML = `
+        <div style="display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;">
+          ${S.data.squad.map(id => {
+            const h = S.getHeroDef(id);
+            return `<button class="equip-hero-btn ${id === this.selectedHeroId ? 'active' : ''}" data-trp-h="${id}" type="button">
+              <img src="./${gd.roles[id] ? gd.roles[id].p3 : ''}" alt=""><span>${UI.esc(h.name)}</span>
+            </button>`;
+          }).join('')}
+        </div>
+        <div class="info-panel" style="display:flex;justify-content:space-between;align-items:center;">
+          <span>Bảo Vật đang đeo cho <strong style="color:#ffe891;">${UI.esc(heroDef.name)}</strong></span>
+          <span style="color:#69f0ae;font-weight:900;">${S.data.ownedTrumps.length}/${gd.trumps.length}</span>
+        </div>
+        ${gd.trumps.map(t => {
+          const owned = S.data.ownedTrumps.includes(t.id);
+          const equipped = prog.trump === t.id;
+          return `
+            <div class="h-card" style="${owned ? '' : 'opacity:0.75;'}">
+              <img class="hc-ico" src="./${t.icon}" alt="">
+              <div class="hc-body">
+                <div class="hc-title">${UI.esc(t.name)} <span style="font-size:10px;color:#ffab40;">[${t.rarity}]</span></div>
+                <div class="hc-desc">HP +${UI.fmtNum(t.hp)} · Công +${UI.fmtNum(t.atk)} · Thủ +${UI.fmtNum(t.def)}<br>${UI.esc(t.desc)}</div>
+              </div>
+              <button class="btn-sm ${equipped ? 'btn-jade' : (owned ? 'btn-gold' : 'btn-imperial')}" data-act-trump="${t.id}" type="button">
+                ${equipped ? 'Đang Đeo' : (owned ? 'Trang Bị' : 'Đúc (200 KNB)')}
+              </button>
+            </div>
+          `;
+        }).join('')}
+      `;
+
+      body.querySelectorAll('[data-trp-h]').forEach(b => {
+        b.onclick = () => { this.selectedHeroId = b.dataset.trpH; this.renderTrumps(); };
+      });
+      body.querySelectorAll('[data-act-trump]').forEach(b => {
+        b.onclick = () => {
+          const id = b.dataset.actTrump;
+          if (!S.data.ownedTrumps.includes(id)) {
+            if (S.data.knb < 200) return UI.toast('Cần 200 KNB để đúc Bảo Vật!');
+            S.data.knb -= 200;
+            S.data.ownedTrumps.push(id);
+          }
+          prog.trump = id;
+          S.save();
+          global.MHGH_Audio.playSfx('cf_star');
+          this.app.refreshHeader();
+          this.renderTrumps();
+          UI.toast(`Đã trang bị Bảo Vật cho ${heroDef.name}!`);
+        };
+      });
+    },
+
+    // 3. THẦN THÚ & LINH THÚ (REAL WHITE BẠCH KỲ LÂN + 4 SKINS + 20 LINH THÚ)
+    renderPets() {
+      this.stopPetAnim();
+      const S = global.MHGH_State;
+      const gd = this.app.gameData;
+      const UI = global.MHGH_UI;
+      const body = document.getElementById('pets-body');
+      if (!body) return;
+      const curSkin = (gd.petSkins || []).find(p => p.id === S.data.petSkinId) || gd.petSkins[0];
+      const petRole = gd.roles[curSkin.id];
+      const heroDef = S.getHeroDef(this.selectedHeroId) || S.getHeroDef(S.data.squad[0]);
+      const prog = S.getHeroProg(heroDef.id);
+
+      body.innerHTML = `
+        <div class="pet-stage-box">
+          <canvas id="pet-live-canvas" width="320" height="196" style="width:100%;height:100%;"></canvas>
+          <div style="position:absolute;top:8px;left:10px;background:rgba(16,5,4,0.84);border:1px solid #ffd875;border-radius:8px;padding:3px 9px;font-size:11.5px;font-weight:900;color:#ffe891;">
+            🐉 ${UI.esc(curSkin.name)} · Cấp ${S.data.petLv}
+          </div>
+        </div>
+
+        <div class="info-panel">
+          <div style="font-weight:900;color:#ffe891;font-size:13px;">Tuyệt Kỹ Thần Thú: ${UI.esc(curSkin.skillName)}</div>
+          <div style="font-size:11.5px;color:#e3c89a;margin:4px 0 8px;">${UI.esc(curSkin.skillDesc)}</div>
+          <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-bottom:8px;">
+            ${gd.petSkins.map(sk => `
+              <button class="btn-sm ${sk.id === curSkin.id ? 'btn-gold' : 'btn-imperial'}" data-pet-skin="${sk.id}" type="button" style="flex-direction:column;padding:4px;">
+                <img src="./${gd.roles[sk.id] ? gd.roles[sk.id].p3 : ''}" style="width:34px;height:34px;border-radius:6px;object-fit:cover;" alt="">
+                <span style="font-size:9px;margin-top:2px;">${UI.esc(sk.name)}</span>
+              </button>
+            `).join('')}
+          </div>
+          <button id="btn-pet-lvup" class="btn-jade" style="width:100%;" type="button">⬆ Bồi Dưỡng Thần Thú (${UI.fmtNum(S.data.petLv * 4500)} Bạc)</button>
+        </div>
+
+        <div style="font-size:12.5px;font-weight:900;color:#ffe891;margin:8px 0 6px;">🐾 Linh Thú Hộ Vệ cho ${UI.esc(heroDef.name)} (${gd.lingshou.length} loài):</div>
+        ${gd.lingshou.map(ls => {
+          const owned = S.data.ownedLingshou.includes(ls.id);
+          const equipped = prog.lingshou === ls.id;
+          return `
+            <div class="h-card" style="${owned ? '' : 'opacity:0.75;'}">
+              <img class="hc-ico" src="./${ls.icon}" alt="">
+              <div class="hc-body">
+                <div class="hc-title">${UI.esc(ls.name)} <span style="font-size:10px;color:#ce93d8;">[${ls.rarity}]</span></div>
+                <div class="hc-desc">HP +${UI.fmtNum(ls.hp)} · Công +${UI.fmtNum(ls.atk)} · Thủ +${UI.fmtNum(ls.def)}</div>
+              </div>
+              <button class="btn-sm ${equipped ? 'btn-jade' : (owned ? 'btn-gold' : 'btn-imperial')}" data-act-ls="${ls.id}" type="button">
+                ${equipped ? 'Đang Mang' : (owned ? 'Trang Bị' : 'Thuần (200 KNB)')}
+              </button>
+            </div>
+          `;
+        }).join('')}
+      `;
+
+      body.querySelectorAll('[data-pet-skin]').forEach(b => {
+        b.onclick = () => {
+          S.data.petSkinId = b.dataset.petSkin;
+          S.save();
+          global.MHGH_Audio.playSfx('cf_star');
+          this.renderPets();
+          UI.toast(`Đã xuất chiến Thần Thú: ${gd.petSkins.find(x => x.id === S.data.petSkinId).name}!`);
+        };
+      });
+      const bUp = body.querySelector('#btn-pet-lvup');
+      if (bUp) bUp.onclick = () => {
+        const cost = S.data.petLv * 4500;
+        if (S.data.gold < cost) return UI.toast('Không đủ Bạc!');
+        S.data.gold -= cost;
+        S.data.petLv++;
+        S.save();
+        global.MHGH_Audio.playSfx('mx25_buff');
+        this.app.refreshHeader();
+        this.renderPets();
+        UI.toast(`${curSkin.name} đạt Cấp ${S.data.petLv}!`);
+      };
+      body.querySelectorAll('[data-act-ls]').forEach(b => {
+        b.onclick = () => {
+          const id = b.dataset.actLs;
+          if (!S.data.ownedLingshou.includes(id)) {
+            if (S.data.knb < 200) return UI.toast('Cần 200 KNB!');
+            S.data.knb -= 200;
+            S.data.ownedLingshou.push(id);
+          }
+          prog.lingshou = id;
+          S.save();
+          global.MHGH_Audio.playSfx('hero_picked');
+          this.app.refreshHeader();
+          this.renderPets();
+          UI.toast(`Đã trang bị Linh Thú cho ${heroDef.name}!`);
+        };
+      });
+
+      // Live 30fps Thần Thú animation on canvas!
+      const cvs = document.getElementById('pet-live-canvas');
+      if (cvs && petRole) {
+        const ctx = cvs.getContext('2d');
+        if (petRole.actions.standby) global.MHGH_Sprites.preloadImages([petRole.actions.standby.sheet, petRole.actions.attack && petRole.actions.attack.sheet]);
+        let tick = 0, last = performance.now(), mode = 'standby';
+        cvs.onclick = () => { mode = 'attack'; tick = 0; global.MHGH_Audio.playSfx('cf_star'); };
+        const loop = (ts) => {
+          this.petRaf = requestAnimationFrame(loop);
+          const dt = Math.min(0.05, (ts - last) / 1000);
+          last = ts;
+          tick += dt * 30;
+          if (mode === 'attack' && petRole.actions.attack && tick >= petRole.actions.attack.wet.length) {
+            mode = 'standby'; tick = 0;
+          }
+          ctx.clearRect(0, 0, cvs.width, cvs.height);
+          global.MHGH_Sprites.drawRoleFrame(ctx, petRole, mode, tick, cvs.width * 0.52, cvs.height * 0.88, { scale: 1.05 });
+        };
+        this.petRaf = requestAnimationFrame(loop);
+      }
+    },
+
+    // 4. THƯƠNG HỘI (EXACT 3×3 WOODEN SHOP SHELF)
+    renderShop() {
+      const S = global.MHGH_State;
+      const gd = this.app.gameData;
+      const UI = global.MHGH_UI;
+      const body = document.getElementById('shop-body');
+      if (!body) return;
+      const catalog = gd.shopCatalog || [];
+      const cur = catalog.find(x => x.id === this.selectedShopId) || catalog[0];
+
+      body.innerHTML = `
+        <div class="shop-grid-3x3">
+          ${catalog.map(item => `
+            <button class="shop-card ${cur && cur.id === item.id ? 'selected' : ''}" data-shop-pick="${item.id}" type="button">
+              ${item.badge ? `<span class="shop-badge ${item.badge === 'Mới' ? 'new' : ''}">${UI.esc(item.badge)}</span>` : ''}
+              <img src="./${item.icon}" alt="${UI.esc(item.name)}">
+              <div class="sc-name">${UI.esc(item.name)}</div>
+              <div class="sc-price">
+                <img src="./${item.currency === 'knb' ? 'assets/ui/yuanbao.webp' : 'assets/orig_ui/header_coin.webp'}" alt="">
+                <span>${UI.fmtNum(item.price)}</span>
+              </div>
+            </button>
+          `).join('')}
+        </div>
+
+        ${cur ? `
+          <div class="info-panel" style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
+            <div>
+              <div style="font-weight:900;color:#ffe891;font-size:13.5px;">${UI.esc(cur.name)}</div>
+              <div style="font-size:11.5px;color:#e3c89a;margin-top:2px;">${UI.esc(cur.desc)}</div>
+            </div>
+            <button id="btn-shop-buy" class="btn-gold" type="button" style="flex-shrink:0;">Mua Ngay</button>
+          </div>
+        ` : ''}
+      `;
+
+      body.querySelectorAll('[data-shop-pick]').forEach(b => {
+        b.onclick = () => {
+          global.MHGH_Audio.playSfx('button_pressed');
+          this.selectedShopId = b.dataset.shopPick;
+          this.renderShop();
+        };
+      });
+      const buyBtn = body.querySelector('#btn-shop-buy');
+      if (buyBtn && cur) {
+        buyBtn.onclick = () => {
+          if (cur.currency === 'knb') {
+            if (S.data.knb < cur.price) return UI.toast('Không đủ KNB!');
+            S.data.knb -= cur.price;
+          } else {
+            if (S.data.gold < cur.price) return UI.toast('Không đủ Bạc!');
+            S.data.gold -= cur.price;
+          }
+          const g = cur.grant || {};
+          if (g.essence) S.data.essence += g.essence;
+          if (g.summonTicket) S.data.summonTicket += g.summonTicket;
+          if (g.food) S.data.food += g.food;
+          if (g.gold) S.data.gold += g.gold;
+          if (g.trainDan) S.data.trainDan += g.trainDan;
+          if (g.skillBook) S.data.skillBook += g.skillBook;
+          if (g.petLv) S.data.petLv += g.petLv;
+          if (g.randomTrump) {
+            const pick = gd.trumps[Math.floor(Math.random() * gd.trumps.length)];
+            if (pick && !S.data.ownedTrumps.includes(pick.id)) S.data.ownedTrumps.push(pick.id);
+          }
+          if (g.randomLingshou) {
+            const pick = gd.lingshou[Math.floor(Math.random() * gd.lingshou.length)];
+            if (pick && !S.data.ownedLingshou.includes(pick.id)) S.data.ownedLingshou.push(pick.id);
+          }
+          S.save();
+          global.MHGH_Audio.playSfx('cf_star');
+          this.app.refreshHeader();
+          UI.toast(`Đã mua thành công: ${cur.name}!`);
+        };
+      }
+    },
+
+    // 5. TÚI ĐỒ (5-COLUMN INVENTORY GRID)
+    renderBag() {
+      const S = global.MHGH_State;
+      const gd = this.app.gameData;
+      const UI = global.MHGH_UI;
+      const body = document.getElementById('bag-body');
+      if (!body) return;
+
+      let cells = [];
+      if (this.bagTab === 'items') {
+        cells = [
+          { key: 'trainDan', name: 'Tiên Đan Bồi Dưỡng', icon: 'assets/items/shop/3010.webp', cnt: S.data.trainDan, desc: 'Dùng trong Bồi Dưỡng để tăng HP/Công/Thủ/Hồi vĩnh viễn.', act: () => this.app.navigate('train'), actLbl: 'Tới Bồi Dưỡng' },
+          { key: 'breakStone', name: 'Đột Phá Đan', icon: 'assets/items/shop/3008.webp', cnt: S.data.breakStone, desc: 'Dùng trong Đột Phá để tăng +5% toàn bộ thuộc tính võ hiệp.', act: () => this.app.navigate('break'), actLbl: 'Tới Đột Phá' },
+          { key: 'skillBook', name: 'Bí Tịch Kỹ Năng', icon: 'assets/items/shop/3104.webp', cnt: S.data.skillBook, desc: 'Thăng cấp Tuyệt Kỹ võ hiệp từ Cấp 1 lên Cấp 5.', act: () => this.app.navigate('skillup'), actLbl: 'Tới Kỹ Năng' },
+          { key: 'summonTicket', name: 'Anh Hùng Thiếp', icon: 'assets/items/shop/2021.webp', cnt: S.data.summonTicket, desc: 'Dùng tại Chiêu Mộ để gọi 146 Võ Hiệp Giang Hồ.', act: () => this.app.navigate('gacha'), actLbl: 'Tới Chiêu Mộ' },
+          { key: 'essence', name: 'Hồn Tướng', icon: 'assets/orig_ui/ico_soul.webp', cnt: S.data.essence, desc: 'Dùng để Tăng Sao hoặc Mở Khóa trực tiếp võ hiệp mới.', act: () => this.app.navigate('heroes'), actLbl: 'Tới Võ Hiệp' },
+          { key: 'soulDust', name: 'Linh Thạch Phụ Linh', icon: 'assets/orig_ui/ico_knb.webp', cnt: S.data.soulDust, desc: 'Phụ Linh trang bị tăng +8% chỉ số mỗi bậc.', act: () => { this.eqTab = 'soul'; this.app.navigate('equip'); }, actLbl: 'Tới Phụ Linh' },
+        ];
+      } else if (this.bagTab === 'chests') {
+        cells = [
+          {
+            key: 'chests', name: 'Rương Thần Binh', icon: 'assets/ui/chest.webp', cnt: S.data.chests,
+            desc: 'Mở nhận ngay +50.000 Bạc, +15 Tiên Đan, +8 Đột Phá Đan & 1 Ngọc quý ngẫu nhiên!',
+            act: () => {
+              if (S.data.chests <= 0) return UI.toast('Không còn Rương Thần Binh!');
+              S.data.chests--;
+              S.data.gold += 50000;
+              S.data.trainDan += 15;
+              S.data.breakStone += 8;
+              const g = gd.gems[Math.floor(Math.random() * gd.gems.length)];
+              if (g && !S.data.gemBag.includes(g.id)) S.data.gemBag.push(g.id);
+              S.save();
+              global.MHGH_Audio.playSfx('mx72_cf_star');
+              this.app.refreshHeader();
+              this.renderBag();
+              UI.toast('Mở Rương nhận +50K Bạc, +15 Tiên Đan, +8 Đột Phá Đan!');
+            },
+            actLbl: '🎁 Mở 1 Rương',
+          },
+        ];
+      } else {
+        cells = gd.gems.filter(g => S.data.gemBag.includes(g.id)).map(g => ({
+          key: g.id, name: g.name, icon: g.icon, cnt: 1,
+          desc: `Khảm vào trang bị: HP +${g.hp} · Công +${g.atk} · Thủ +${g.def}`,
+          act: () => { this.eqTab = 'gem'; this.app.navigate('equip'); },
+          actLbl: 'Khảm Vào Trang Bị',
+        }));
+      }
+
+      const cur = cells.find(c => c.key === this.selectedBagKey) || cells[0];
+      if (cur) this.selectedBagKey = cur.key;
+
+      body.innerHTML = `
+        <div class="bag-grid-5" style="margin-bottom:10px;">
+          ${cells.map(c => `
+            <button class="bag-cell ${cur && cur.key === c.key ? 'selected' : ''}" data-bag-pick="${c.key}" type="button">
+              <img src="./${c.icon}" alt="${UI.esc(c.name)}">
+              <span class="bc-cnt">${UI.fmtNum(c.cnt)}</span>
+            </button>
+          `).join('')}
+        </div>
+        ${cur ? `
+          <div class="info-panel">
+            <div style="font-weight:900;color:#ffe891;font-size:14px;">${UI.esc(cur.name)} (×${UI.fmtNum(cur.cnt)})</div>
+            <div style="font-size:12px;color:#e3c89a;margin:5px 0 10px;">${UI.esc(cur.desc)}</div>
+            <div style="display:flex;gap:8px;">
+              <button id="btn-bag-use" class="btn-gold" style="flex:1;" type="button">${cur.actLbl}</button>
+              <button id="btn-bag-sell" class="btn-imperial" type="button">Luyện Hóa (+5K Bạc)</button>
+            </div>
+          </div>
+        ` : '<div class="info-panel">Túi trống.</div>'}
+      `;
+
+      body.querySelectorAll('[data-bag-pick]').forEach(b => {
+        b.onclick = () => { this.selectedBagKey = b.dataset.bagPick; this.renderBag(); };
+      });
+      const useBtn = body.querySelector('#btn-bag-use');
+      if (useBtn && cur && cur.act) useBtn.onclick = () => cur.act();
+      const sellBtn = body.querySelector('#btn-bag-sell');
+      if (sellBtn) sellBtn.onclick = () => {
+        S.data.gold += 5000;
+        S.save();
+        global.MHGH_Audio.playSfx('mx27_crystal_drop');
+        this.app.refreshHeader();
+        UI.toast('Luyện Hóa vật phẩm dư nhận +5.000 Bạc!');
+      };
+    },
+
+    // 6. ĐỒ GIÁM (146 VÕ HIỆP + 24 TRANG BỊ + 32 BẢO VẬT)
+    renderBook() {
+      const S = global.MHGH_State;
+      const gd = this.app.gameData;
+      const UI = global.MHGH_UI;
+      const body = document.getElementById('book-body');
+      if (!body) return;
+
+      if (this.bookTab === 'heroes') {
+        const ownedSet = new Set(S.data.ownedHeroes);
+        const pct = Math.round((ownedSet.size / Math.max(1, gd.heroes.length)) * 100);
+        const q = (this.bookQuery || '').trim().toLowerCase();
+        let list = gd.heroes.slice();
+        if (this.bookRarity !== 'ALL') list = list.filter(h => h.rarity === this.bookRarity);
+        if (q) list = list.filter(h => h.name.toLowerCase().includes(q) || h.skillName.toLowerCase().includes(q));
+
+        body.innerHTML = `
+          <div class="info-panel">
+            <div style="display:flex;justify-content:space-between;font-size:12px;font-weight:900;color:#ffe891;margin-bottom:5px;">
+              <span>Tiến Độ Sưu Tập Võ Hiệp</span><span>${ownedSet.size} / ${gd.heroes.length} (${pct}%)</span>
+            </div>
+            <div class="train-bar-track"><div class="train-bar-fill" style="width:${pct}%"></div></div>
+          </div>
+
+          <div class="search-row">
+            <input id="inp-book-search" class="search-input" type="search" placeholder="Tìm trong 146 tướng..." value="${UI.esc(this.bookQuery)}">
+            ${['ALL', 'UR', 'SSR', 'SR'].map(r => `<button class="btn-sm ${this.bookRarity === r ? 'btn-gold' : 'btn-imperial'}" data-br="${r}" type="button">${r === 'ALL' ? 'Tất Cả' : r}</button>`).join('')}
+          </div>
+
+          <div class="roster-grid">
+            ${list.map(h => {
+              const owned = ownedSet.has(h.id);
+              return `
+                <button class="roster-cell ${owned ? 'in-squad' : ''}" data-book-hero="${h.id}" type="button" style="${owned ? '' : 'opacity:0.58;'}">
+                  ${UI.renderHeroAvatar(h, gd.roles[h.id], `TC${h.talent}`, 54)}
+                  <div class="rc-name">${UI.esc(h.name)}</div>
+                  <div class="rc-sub rarity-${h.rarity}">${h.rarity}${owned ? ' ✓' : ''}</div>
+                </button>
+              `;
+            }).join('')}
+          </div>
+        `;
+        const inp = body.querySelector('#inp-book-search');
+        if (inp) inp.oninput = () => {
+          this.bookQuery = inp.value;
+          this.renderBook();
+          const f = document.getElementById('inp-book-search');
+          if (f) { f.focus(); f.setSelectionRange(f.value.length, f.value.length); }
+        };
+        body.querySelectorAll('[data-br]').forEach(b => {
+          b.onclick = () => { this.bookRarity = b.dataset.br; this.renderBook(); };
+        });
+        body.querySelectorAll('[data-book-hero]').forEach(b => {
+          b.onclick = () => this.app.openHeroDetail(b.dataset.bookHero);
+        });
+      } else if (this.bookTab === 'equip') {
+        body.innerHTML = gd.equipment.map(e => `
+          <div class="h-card">
+            <img class="hc-ico" src="./${e.icon}" alt="">
+            <div class="hc-body">
+              <div class="hc-title">${UI.esc(e.name)} (${UI.SLOT_LABEL[e.slot]} · ${e.rarity})</div>
+              <div class="hc-desc">Công +${UI.fmtNum(e.atk)} · HP +${UI.fmtNum(e.hp)} · Thủ +${UI.fmtNum(e.def)}</div>
+            </div>
+          </div>
+        `).join('');
+      } else {
+        body.innerHTML = gd.trumps.map(t => `
+          <div class="h-card">
+            <img class="hc-ico" src="./${t.icon}" alt="">
+            <div class="hc-body">
+              <div class="hc-title">${UI.esc(t.name)} (${t.rarity})</div>
+              <div class="hc-desc">HP +${UI.fmtNum(t.hp)} · Công +${UI.fmtNum(t.atk)} · ${UI.esc(t.desc)}</div>
+            </div>
+          </div>
+        `).join('');
+      }
+    },
+  };
+
+  global.MHGH_GearInv = GearInv;
+})(window);

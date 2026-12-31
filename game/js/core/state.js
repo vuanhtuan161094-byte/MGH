@@ -1,0 +1,448 @@
+// js/core/state.js — Full V4.0 Offline SaveManager (localStorage + IndexedDB mirror)
+// Supports ALL 146 Playable Heroes, 268 Duyên Phận Bonds, 49 Interactive Stages,
+// Equipment (Cường Hóa / Phụ Linh / Khảm Ngọc), Bồi Dưỡng, Đột Phá, Kỹ Năng,
+// 32 Bảo Vật, 20 Linh Thú, 4 Thần Thú Skins, Túi Đồ, Thương Hội, Kỳ Ngộ, Bang Hội & BẢNG GM.
+(function (global) {
+  'use strict';
+
+  const SAVE_KEY = 'mhgh_master_v4_save';
+  const IDB_NAME = 'mhgh_master_v4_db';
+  const IDB_STORE = 'saves';
+
+  const STARTER_IDS = ['fengzushi5', 'taijizongshi5', 'heibaiqizhu5', 'duanyu5', 'yeerniang5'];
+
+  function openIDB() {
+    return new Promise(resolve => {
+      if (!global.indexedDB) return resolve(null);
+      try {
+        const req = global.indexedDB.open(IDB_NAME, 1);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains(IDB_STORE)) db.createObjectStore(IDB_STORE);
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => resolve(null);
+      } catch (_) {
+        resolve(null);
+      }
+    });
+  }
+
+  async function idbWrite(val) {
+    const db = await openIDB();
+    if (!db) return;
+    try {
+      const tx = db.transaction(IDB_STORE, 'readwrite');
+      tx.objectStore(IDB_STORE).put(val, SAVE_KEY);
+    } catch (_) {}
+  }
+
+  async function idbRead() {
+    const db = await openIDB();
+    if (!db) return null;
+    return new Promise(resolve => {
+      try {
+        const tx = db.transaction(IDB_STORE, 'readonly');
+        const req = tx.objectStore(IDB_STORE).get(SAVE_KEY);
+        req.onsuccess = () => resolve(req.result || null);
+        req.onerror = () => resolve(null);
+      } catch (_) {
+        resolve(null);
+      }
+    });
+  }
+
+  async function idbClear() {
+    const db = await openIDB();
+    if (!db) return;
+    try {
+      const tx = db.transaction(IDB_STORE, 'readwrite');
+      tx.objectStore(IDB_STORE).delete(SAVE_KEY);
+    } catch (_) {}
+  }
+
+  function makeHeroProg(heroId, isStarter) {
+    return {
+      lv: isStarter ? 30 : 1,
+      stars: isStarter ? 5 : 4,
+      breakLv: isStarter ? 1 : 0,
+      skillLv: 1,
+      train: { hp: isStarter ? 120 : 0, atk: isStarter ? 60 : 0, def: isStarter ? 35 : 0, rec: isStarter ? 25 : 0 },
+      equip: { weapon: null, armor: null, helm: null, shoe: null },
+      eqLv: { weapon: 1, armor: 1, helm: 1, shoe: 1 },
+      eqSoul: { weapon: 0, armor: 0, helm: 0, shoe: 0 },
+      eqGems: { weapon: null, armor: null, helm: null, shoe: null },
+      trump: null,
+      lingshou: null,
+    };
+  }
+
+  function createDefaultState(gd) {
+    const heroes = {};
+    STARTER_IDS.forEach((id, idx) => {
+      const p = makeHeroProg(id, true);
+      if (gd && gd.equipment && gd.equipment.length >= 24) {
+        const bySlot = (slot) => gd.equipment.filter(e => e.slot === slot);
+        const w = bySlot('weapon')[idx % 6];
+        const a = bySlot('armor')[idx % 6];
+        const h = bySlot('helm')[idx % 6];
+        const s = bySlot('shoe')[idx % 6];
+        if (w) p.equip.weapon = w.id;
+        if (a) p.equip.armor = a.id;
+        if (h) p.equip.helm = h.id;
+        if (s) p.equip.shoe = s.id;
+        p.eqLv = { weapon: 10, armor: 8, helm: 6, shoe: 6 };
+      }
+      if (gd && gd.trumps && gd.trumps[idx]) p.trump = gd.trumps[idx].id;
+      if (gd && gd.lingshou && gd.lingshou[idx]) p.lingshou = gd.lingshou[idx].id;
+      heroes[id] = p;
+    });
+
+    const ownedTrumps = (gd && gd.trumps ? gd.trumps.slice(0, 6).map(t => t.id) : []);
+    const ownedLingshou = (gd && gd.lingshou ? gd.lingshou.slice(0, 5).map(l => l.id) : []);
+    const ownedEquip = (gd && gd.equipment ? gd.equipment.slice(0, 12).map(e => e.id) : []);
+    const gemBag = (gd && gd.gems ? gd.gems.slice(0, 8).map(g => g.id) : []);
+
+    return {
+      version: '4.0-MASTER',
+      playerName: 'Vô Danh Đại Hiệp',
+      playerLv: 30,
+      playerExp: 420,
+      vip: 15,
+      gold: 888888,
+      knb: 88888,
+      food: 168,
+      maxFood: 168,
+      essence: 1200,
+      summonTicket: 15,
+      trainDan: 120,
+      skillBook: 45,
+      breakStone: 60,
+      soulDust: 80,
+      chests: 5,
+      gemBag,
+      ownedEquip,
+      ownedTrumps,
+      ownedLingshou,
+      petSkinId: 'feiyunchedian1',
+      petLv: 15,
+      petUnlocked: ['feiyunchedian1', 'jiuweihu1', 'bailongs1', 'longguis1'],
+      squad: STARTER_IDS.slice(),
+      ownedHeroes: STARTER_IDS.slice(),
+      heroes,
+      campaign: {
+        chapter: 1,
+        maxStage: 1,
+        stageStars: {},
+        chestClaimed: {},
+      },
+      towerFloor: 1,
+      arenaRank: 288,
+      arenaWins: 0,
+      kyngo: {
+        signDay: 1,
+        signedToday: false,
+        claimedLv: [],
+        wineUsed: 0,
+        diceRolls: 3,
+        daokiemStage: 1,
+        dispatchClaimed: false,
+      },
+      guild: {
+        name: 'Võ Đang Thánh Điện',
+        lv: 6,
+        exp: 4200,
+        contrib: 2400,
+        donatedToday: 0,
+        bossHpPct: 100,
+      },
+      mailClaimed: false,
+      tasksClaimed: {},
+      settings: {
+        theme: 'vc9', // 'vc9' (Coral-Gold Imperial) | 'jade' (Classic Jade)
+        bgmVol: 0.55,
+        sfxVol: 0.85,
+        voiceVol: 0.95,
+        muted: false,
+        quality: 'high',
+        speed: 1,
+        autoBattle: false,
+      },
+      gm: {
+        enabled: true,
+        autoLevel: false,
+        botDiff: 1.0,
+        giftcodesUsed: [],
+      },
+      stats: {
+        battlesWon: 0,
+        summonsDone: 0,
+      },
+    };
+  }
+
+  const State = {
+    data: null,
+    gameData: null,
+
+    async init(gd) {
+      this.gameData = gd;
+      let loaded = null;
+      try {
+        const raw = global.localStorage.getItem(SAVE_KEY);
+        if (raw) loaded = JSON.parse(raw);
+      } catch (_) {}
+      if (!loaded) {
+        const idbVal = await idbRead();
+        if (idbVal && typeof idbVal === 'object') loaded = idbVal;
+      }
+      const def = createDefaultState(gd);
+      if (loaded && loaded.version === '4.0-MASTER') {
+        this.data = this._merge(def, loaded);
+      } else {
+        this.data = def;
+      }
+      this._ensureIntegrity();
+      this.save();
+      return this.data;
+    },
+
+    _merge(def, loaded) {
+      const out = Object.assign({}, def, loaded);
+      out.campaign = Object.assign({}, def.campaign, loaded.campaign || {});
+      out.kyngo = Object.assign({}, def.kyngo, loaded.kyngo || {});
+      out.guild = Object.assign({}, def.guild, loaded.guild || {});
+      out.settings = Object.assign({}, def.settings, loaded.settings || {});
+      out.gm = Object.assign({}, def.gm, loaded.gm || {});
+      out.stats = Object.assign({}, def.stats, loaded.stats || {});
+      out.heroes = Object.assign({}, def.heroes, loaded.heroes || {});
+      return out;
+    },
+
+    _ensureIntegrity() {
+      const s = this.data;
+      const validIds = new Set((this.gameData.heroes || []).map(h => h.id));
+      s.ownedHeroes = (s.ownedHeroes || []).filter(id => validIds.has(id));
+      if (s.ownedHeroes.length === 0) s.ownedHeroes = STARTER_IDS.filter(id => validIds.has(id));
+      s.squad = (s.squad || []).filter(id => validIds.has(id) && s.ownedHeroes.includes(id));
+      while (s.squad.length < Math.min(5, s.ownedHeroes.length)) {
+        const pick = s.ownedHeroes.find(id => !s.squad.includes(id));
+        if (!pick) break;
+        s.squad.push(pick);
+      }
+      s.ownedHeroes.forEach(id => {
+        if (!s.heroes[id]) s.heroes[id] = makeHeroProg(id, false);
+        const p = s.heroes[id];
+        if (!p.train) p.train = { hp: 0, atk: 0, def: 0, rec: 0 };
+        if (!p.equip) p.equip = { weapon: null, armor: null, helm: null, shoe: null };
+        if (!p.eqLv) p.eqLv = { weapon: 1, armor: 1, helm: 1, shoe: 1 };
+        if (!p.eqSoul) p.eqSoul = { weapon: 0, armor: 0, helm: 0, shoe: 0 };
+        if (!p.eqGems) p.eqGems = { weapon: null, armor: null, helm: null, shoe: null };
+        if (typeof p.breakLv !== 'number') p.breakLv = 0;
+        if (typeof p.skillLv !== 'number') p.skillLv = 1;
+      });
+    },
+
+    save() {
+      try {
+        global.localStorage.setItem(SAVE_KEY, JSON.stringify(this.data));
+      } catch (_) {}
+      idbWrite(this.data);
+    },
+
+    async resetAll() {
+      try { global.localStorage.removeItem(SAVE_KEY); } catch (_) {}
+      await idbClear();
+      this.data = createDefaultState(this.gameData);
+      this._ensureIntegrity();
+      this.save();
+    },
+
+    getHeroDef(id) {
+      return (this.gameData.heroes || []).find(h => h.id === id) || null;
+    },
+
+    getHeroProg(id) {
+      if (!this.data.heroes[id]) this.data.heroes[id] = makeHeroProg(id, false);
+      return this.data.heroes[id];
+    },
+
+    unlockHero(id, grantDupEssence) {
+      const s = this.data;
+      if (!this.getHeroDef(id)) return { isNew: false, essence: 0 };
+      if (!s.ownedHeroes.includes(id)) {
+        s.ownedHeroes.push(id);
+        s.heroes[id] = makeHeroProg(id, false);
+        if (s.gm.autoLevel) {
+          s.heroes[id].lv = Math.max(s.heroes[id].lv, s.playerLv);
+          s.heroes[id].stars = 5;
+        }
+        this.save();
+        return { isNew: true, essence: 0 };
+      }
+      const ess = grantDupEssence ? 80 : 0;
+      s.essence += ess;
+      this.save();
+      return { isNew: false, essence: ess };
+    },
+
+    getActiveBondsForSquad(squadIds) {
+      const set = new Set(squadIds || this.data.squad);
+      return (this.gameData.bonds || []).filter(b => b.heroes && b.heroes.length >= 2 && b.heroes.every(id => set.has(id)));
+    },
+
+    getActiveBondsForHero(heroId, squadIds) {
+      const set = new Set(squadIds || this.data.squad);
+      return (this.gameData.bonds || []).filter(b => b.heroes && b.heroes.includes(heroId) && b.heroes.every(id => set.has(id)));
+    },
+
+    computeHeroStats(heroId, inSquad) {
+      const def = this.getHeroDef(heroId);
+      if (!def) return { hp: 3000, atk: 1200, def: 500, spd: 60, crit: 15, power: 5000 };
+      const p = this.getHeroProg(heroId);
+      const gd = this.gameData;
+
+      const lvFactor = 1 + (p.lv - 1) * 0.065;
+      const starFactor = 1 + Math.max(0, p.stars - 4) * 0.14;
+      const breakFactor = 1 + (p.breakLv || 0) * 0.05; // +5% all stats per Đột Phá!
+      const talentFactor = 1 + Math.max(0, (def.talent || 14) - 13) * 0.06;
+
+      let hp = Math.round(def.hp * lvFactor * starFactor * breakFactor * talentFactor);
+      let atk = Math.round(def.atk * lvFactor * starFactor * breakFactor * talentFactor);
+      let df = Math.round(def.def * lvFactor * starFactor * breakFactor * talentFactor);
+      let spd = Math.round((def.spd || 60) + p.stars * 2 + (p.breakLv || 0) * 1.5);
+      let crit = Math.min(75, Math.round((def.crit || 20) + Math.max(0, p.stars - 4) * 3 + (p.breakLv || 0)));
+
+      // Bồi Dưỡng bonuses
+      if (p.train) {
+        hp += (p.train.hp || 0) * 12;
+        atk += (p.train.atk || 0) * 6;
+        df += (p.train.def || 0) * 4;
+      }
+
+      // Equipment + Cường Hóa + Phụ Linh + Ngọc
+      ['weapon', 'armor', 'helm', 'shoe'].forEach(slot => {
+        const eqId = p.equip && p.equip[slot];
+        const eq = eqId && (gd.equipment || []).find(e => e.id === eqId);
+        if (eq) {
+          const elv = (p.eqLv && p.eqLv[slot]) || 1;
+          const soul = (p.eqSoul && p.eqSoul[slot]) || 0;
+          const mult = 1 + soul * 0.08;
+          hp += Math.round((eq.hp + (elv - 1) * Math.round(eq.grow * 0.8)) * mult);
+          atk += Math.round((eq.atk + (elv - 1) * eq.grow) * mult);
+          df += Math.round((eq.def + (elv - 1) * Math.round(eq.grow * 0.3)) * mult);
+          if (eq.spd) spd += eq.spd;
+        }
+        const gemId = p.eqGems && p.eqGems[slot];
+        const gem = gemId && (gd.gems || []).find(g => g.id === gemId);
+        if (gem) {
+          hp += gem.hp || 0;
+          atk += gem.atk || 0;
+          df += gem.def || 0;
+        }
+      });
+
+      // Bảo Vật (Trump)
+      const tr = p.trump && (gd.trumps || []).find(t => t.id === p.trump);
+      if (tr) {
+        hp += tr.hp || 0;
+        atk += tr.atk || 0;
+        df += tr.def || 0;
+      }
+
+      // Linh Thú
+      const ls = p.lingshou && (gd.lingshou || []).find(l => l.id === p.lingshou);
+      if (ls) {
+        const specMult = (ls.specialHeroes && ls.specialHeroes.includes(heroId)) ? 1.25 : 1.0;
+        hp += Math.round((ls.hp || 0) * specMult);
+        atk += Math.round((ls.atk || 0) * specMult);
+        df += Math.round((ls.def || 0) * specMult);
+      }
+
+      // Active Duyên Phận Bonds & Leader Skill when in squad
+      if (inSquad !== false && this.data.squad.includes(heroId)) {
+        const bonds = this.getActiveBondsForHero(heroId);
+        let hpPct = 0, atkPct = 0, defPct = 0;
+        bonds.forEach(b => {
+          hpPct += b.hpPct || 0;
+          atkPct += b.atkPct || 0;
+          defPct += b.defPct || 0;
+        });
+        // Leader Skill (+15% Công & +10% HP toàn đội)
+        atkPct += 15;
+        hpPct += 10;
+        hp = Math.round(hp * (1 + hpPct / 100));
+        atk = Math.round(atk * (1 + atkPct / 100));
+        df = Math.round(df * (1 + defPct / 100));
+      }
+
+      const skillBonus = 1 + ((p.skillLv || 1) - 1) * 0.12;
+      const power = Math.round((hp * 0.16 + atk * 1.45 + df * 0.9 + spd * 14 + crit * 35) * skillBonus);
+      return { hp, atk, def: df, spd, crit, power, skillMultBonus: skillBonus };
+    },
+
+    computeSquadPower() {
+      let total = 0;
+      this.data.squad.forEach(id => {
+        total += this.computeHeroStats(id, true).power;
+      });
+      total += (this.data.petLv || 10) * 650;
+      return total;
+    },
+
+    buildSquadForBattle() {
+      return this.data.squad.map(id => {
+        const def = this.getHeroDef(id);
+        const st = this.computeHeroStats(id, true);
+        const prog = this.getHeroProg(id);
+        return {
+          id: def.id,
+          name: def.name,
+          elem: def.elem,
+          hp: st.hp,
+          atk: st.atk,
+          def: st.def,
+          spd: st.spd,
+          crit: st.crit,
+          hero: Object.assign({}, def, {
+            skillMult: (def.skillMult || 1.35) * (st.skillMultBonus || 1),
+            skillLv: prog.skillLv || 1,
+          }),
+        };
+      });
+    },
+
+    addExp(amt) {
+      const s = this.data;
+      s.playerExp += amt;
+      let need = s.playerLv * 180;
+      while (s.playerExp >= need && s.playerLv < 120) {
+        s.playerExp -= need;
+        s.playerLv++;
+        s.food = Math.min(s.maxFood + 30, s.food + 30);
+        if (s.gm.autoLevel) {
+          s.squad.forEach(id => {
+            const p = this.getHeroProg(id);
+            if (p.lv < s.playerLv) p.lv = s.playerLv;
+          });
+        }
+        need = s.playerLv * 180;
+      }
+      this.save();
+    },
+
+    exportJson() {
+      return JSON.stringify(this.data, null, 2);
+    },
+
+    importJson(str) {
+      const parsed = JSON.parse(str);
+      if (!parsed || !parsed.ownedHeroes) throw new Error('Dữ liệu save không hợp lệ!');
+      this.data = this._merge(createDefaultState(this.gameData), parsed);
+      this._ensureIntegrity();
+      this.save();
+    },
+  };
+
+  global.MHGH_State = State;
+})(window);

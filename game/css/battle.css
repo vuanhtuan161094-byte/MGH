@@ -1,0 +1,356 @@
+/* css/battle.css — Authentic 2ndGenUI Battle Arena, Wave/Boss Badges, Status Buff Icons, 6 Elemental Orbs & Victory Sát Thương */
+
+#scr-battle {
+  position: absolute;
+  inset: 0;
+  z-index: 50;
+  background: #0d0a09;
+  display: none;
+  flex-direction: column;
+}
+#scr-battle.active { display: flex; }
+
+/* Top Battle HUD Bar */
+.battle-top-hud {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 15;
+  padding: calc(var(--safe-top) + 6px) 8px 6px;
+  background: linear-gradient(180deg, rgba(16, 5, 4, 0.88) 0%, rgba(16, 5, 4, 0) 100%);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.bt-left {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.bt-stage-name {
+  font-size: 12px;
+  font-weight: 900;
+  color: #ffe891;
+  text-shadow: 0 1px 3px #000;
+}
+.bt-badges {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.bt-pill {
+  font-size: 10px;
+  font-weight: 900;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: rgba(20, 6, 4, 0.82);
+  border: 1px solid #f0bc56;
+  color: #fff6d9;
+}
+.bt-pill.wave { border-color: #ff6b6b; color: #ffdf80; background: rgba(110, 12, 12, 0.85); }
+
+.bt-loots {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(16, 5, 4, 0.72);
+  border: 1px solid rgba(246, 196, 83, 0.45);
+  border-radius: 999px;
+  padding: 2px 8px;
+}
+.bt-loot {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 10.5px;
+  font-weight: 800;
+  color: #fff2c6;
+}
+.bt-loot img { width: 15px; height: 15px; object-fit: contain; }
+
+.bt-pause-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  background: rgba(24, 8, 5, 0.85);
+  border: 1.5px solid #ffd56b;
+  color: #ffe891;
+  font-size: 14px;
+  font-weight: 900;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* 2-Layer Battlefield Canvas */
+.battle-arena {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+#battle-canvas, #vfx-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+#vfx-canvas { pointer-events: none; z-index: 4; }
+
+/* Bottom Authentic 2ndGenUI Control Deck */
+.battle-deck {
+  position: relative;
+  z-index: 12;
+  flex-shrink: 0;
+  padding: 4px 5px calc(var(--safe-bottom) + 6px);
+  background: url('../assets/ui/bp1.webp') top / 100% auto no-repeat,
+              url('../assets/ui/bp2.webp') bottom / 100% 100% no-repeat,
+              linear-gradient(180deg, #32120d 0%, #1c0806 100%);
+  border-top: 2px solid #e6b450;
+}
+
+/* 6 Battle Cards (5 Heroes + Slot 6 White Bạch Kỳ Lân) */
+.battle-cards-row {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 3px;
+  margin-bottom: 5px;
+}
+.b-card-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+/* Real Status Buff Icons Row right above each hero card! */
+.b-buff-row {
+  height: 15px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  margin-bottom: 1px;
+}
+.b-buff-row img {
+  width: 14px;
+  height: 14px;
+  object-fit: contain;
+  filter: drop-shadow(0 1px 1px #000);
+}
+
+.b-card {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 0.86;
+  border-radius: 7px;
+  overflow: hidden;
+  border: 1.5px solid #c9923b;
+  background: #1b0a08;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+.b-card.ready {
+  border-color: #fff176;
+  box-shadow: 0 0 12px rgba(255, 224, 80, 0.92);
+  transform: translateY(-3px);
+}
+.b-card.dead { filter: grayscale(1) brightness(0.45); }
+.b-card .bc-p3 {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.b-card .bc-frame {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  pointer-events: none;
+}
+.b-card .bc-ready-arrow {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 16px;
+  height: 16px;
+  z-index: 4;
+  animation: arrowBob 0.7s ease-in-out infinite;
+}
+@keyframes arrowBob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-3px); }
+}
+.b-card .bc-bars {
+  position: relative;
+  z-index: 3;
+  background: rgba(0, 0, 0, 0.78);
+  padding: 2px 2px 3px;
+}
+.bc-hp-track {
+  height: 5px;
+  background: #2b0a0a;
+  border-radius: 3px;
+  overflow: hidden;
+  margin-bottom: 2px;
+}
+.bc-hp-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #27d466, #8ef79b);
+  transition: width 0.2s ease;
+}
+.bc-hp-fill.mid { background: linear-gradient(90deg, #ffca28, #ffe57f); }
+.bc-hp-fill.low { background: linear-gradient(90deg, #e53935, #ff8a80); }
+.bc-rage-track {
+  height: 4px;
+  background: #1a122e;
+  border-radius: 2px;
+  overflow: hidden;
+}
+.bc-rage-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #ffa000, #fff176);
+  transition: width 0.2s ease;
+}
+
+/* Bottom Row: 6 Elemental Rage Orbs + Speed + Round Treo Button */
+.battle-ctrl-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+}
+.battle-orbs {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 4px;
+  align-items: center;
+}
+.orb-btn {
+  position: relative;
+  width: 38px;
+  height: 38px;
+  margin: 0 auto;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle, rgba(45, 22, 16, 0.9) 0%, #140705 100%);
+  border: 1.5px solid rgba(235, 185, 92, 0.5);
+}
+.orb-btn.ready {
+  border-color: #ffea70;
+  box-shadow: 0 0 12px rgba(255, 215, 70, 0.95), inset 0 0 10px rgba(255, 240, 150, 0.65);
+}
+.orb-btn .orb-img {
+  width: 30px;
+  height: 30px;
+  object-fit: contain;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+.orb-btn .orb-spec {
+  position: absolute;
+  inset: 2px;
+  width: calc(100% - 4px);
+  height: calc(100% - 4px);
+  object-fit: contain;
+  pointer-events: none;
+  opacity: 0.72;
+}
+.orb-btn .orb-pct {
+  position: absolute;
+  bottom: -2px;
+  background: rgba(15, 4, 3, 0.88);
+  color: #ffe891;
+  font-size: 8px;
+  font-weight: 900;
+  padding: 0 3px;
+  border-radius: 4px;
+}
+
+.battle-right-ctrls {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+#btn-battle-speed {
+  position: relative;
+  width: 48px;
+  height: 36px;
+  background: url('../assets/ui/speed_bg.webp') center / 100% 100% no-repeat;
+  font-size: 13px;
+  font-weight: 900;
+  color: #fff6c9;
+  text-shadow: 0 1px 2px #000;
+}
+#btn-battle-auto {
+  width: 56px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+#btn-battle-auto img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+/* Victory / Defeat End Modal with Sát Thương Breakdown */
+.end-modal-card {
+  width: 100%;
+  max-width: 382px;
+  background: url('../assets/orig_ui/end_bg.webp') center / 100% 100% no-repeat, var(--panel-bg);
+  border: 2px solid #ffd875;
+  border-radius: 14px;
+  padding: 14px 12px 12px;
+  text-align: center;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.9);
+}
+.end-title-img {
+  height: 48px;
+  width: auto;
+  margin: 0 auto 4px;
+  display: block;
+}
+.end-stars {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  margin: 4px 0 8px;
+}
+.end-stars img { width: 32px; height: 32px; object-fit: contain; }
+.end-dmg-list {
+  text-align: left;
+  background: rgba(15, 5, 3, 0.72);
+  border: 1px solid var(--panel-border-soft);
+  border-radius: 9px;
+  padding: 7px 9px;
+  margin: 8px 0;
+}
+.end-dmg-row {
+  display: grid;
+  grid-template-columns: 92px 1fr 56px;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 4px;
+  font-size: 11px;
+  font-weight: 800;
+}
+.end-dmg-track {
+  height: 10px;
+  background: rgba(0, 0, 0, 0.55);
+  border-radius: 5px;
+  overflow: hidden;
+}
+.end-dmg-fill {
+  height: 100%;
+  background: url('../assets/orig_ui/end_dmg_bar.webp') left / cover no-repeat, linear-gradient(90deg, #ff9100, #ffea00);
+}

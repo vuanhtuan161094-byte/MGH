@@ -1,0 +1,857 @@
+// js/ui/world-screens.js — Giang Hồ Interactive 7-Chapter Painted Map, PVE Hub, Danh Tướng Lầu,
+// Hoa Sơn Luận Kiếm, Chiêu Mộ (3 Doors + Yin-Yang Taiji), Kỳ Ngộ (6 Tabs), Bang Hội & 2ndGenUI Battle HUD
+(function (global) {
+  'use strict';
+
+  const KYNGO_TABS = [
+    { id: 'sign', img: 'act_banner_1.webp', lbl: 'Báo Danh' },
+    { id: 'lvup', img: 'act_banner_2.webp', lbl: 'Thăng Cấp' },
+    { id: 'wine', img: 'act_banner_3.webp', lbl: 'Uống Rượu' },
+    { id: 'dice', img: 'act_banner_4.webp', lbl: 'Đổ Thần' },
+    { id: 'daokiem', img: 'act_banner_5.webp', lbl: 'Đao Kiếm' },
+    { id: 'dispatch', img: 'act_banner_6.webp', lbl: 'Phái Hiệp' },
+  ];
+
+  const WorldUI = {
+    chapterIdx: 0,
+    kyngoTab: 'sign',
+    lastBattleConfig: null,
+
+    init(app) {
+      this.app = app;
+      const prev = document.getElementById('btn-ch-prev');
+      const next = document.getElementById('btn-ch-next');
+      if (prev) prev.onclick = () => {
+        global.MHGH_Audio.playSfx('button_pressed');
+        const n = this.app.gameData.chapters.length;
+        this.chapterIdx = (this.chapterIdx + n - 1) % n;
+        this.renderCampaignMap();
+      };
+      if (next) next.onclick = () => {
+        global.MHGH_Audio.playSfx('button_pressed');
+        const n = this.app.gameData.chapters.length;
+        this.chapterIdx = (this.chapterIdx + 1) % n;
+        this.renderCampaignMap();
+      };
+      const sbox = document.getElementById('btn-sandbox-from-map');
+      if (sbox) sbox.onclick = () => this.app.startSandboxForHero(global.MHGH_State.data.squad[0]);
+
+      const chestBtn = document.getElementById('btn-claim-ch-chest');
+      if (chestBtn) chestBtn.onclick = () => this.claimChapterChest();
+
+      // Battle HUD Controls
+      const spdBtn = document.getElementById('btn-battle-speed');
+      if (spdBtn) spdBtn.onclick = () => {
+        const S = global.MHGH_State;
+        const cur = S.data.settings.speed || 1;
+        const nxt = cur === 1 ? 2 : (cur === 2 ? 3 : 1);
+        S.data.settings.speed = nxt;
+        S.save();
+        this.app.battle.setSpeed(nxt);
+        spdBtn.textContent = `x${nxt}`;
+        global.MHGH_Audio.playSfx('button_pressed');
+      };
+      const autoBtn = document.getElementById('btn-battle-auto');
+      if (autoBtn) autoBtn.onclick = () => {
+        const S = global.MHGH_State;
+        S.data.settings.autoBattle = !S.data.settings.autoBattle;
+        S.save();
+        this.app.battle.setAutoBattle(S.data.settings.autoBattle);
+        global.MHGH_Audio.playSfx('button_pressed');
+      };
+      const pauseBtn = document.getElementById('btn-battle-pause');
+      if (pauseBtn) pauseBtn.onclick = () => this.openBattlePauseModal();
+    },
+
+    // 1. GIANG HỒ INTERACTIVE PAINTED CHAPTER MAP (49 NODES AT EXACT X,Y)
+    renderCampaignMap() {
+      const S = global.MHGH_State;
+      const gd = this.app.gameData;
+      const UI = global.MHGH_UI;
+      const ch = gd.chapters[this.chapterIdx] || gd.chapters[0];
+      if (!ch) return;
+
+      const title = document.getElementById('map-title');
+      if (title) title.textContent = `Giang Hồ · Chương ${ch.id}`;
+      const lbl = document.getElementById('map-chapter-label');
+      if (lbl) lbl.textContent = `${ch.id}. ${ch.name}`;
+
+      const wrap = document.getElementById('map-canvas-wrap');
+      if (wrap) wrap.style.backgroundImage = `url('./${ch.mapBg}')`;
+
+      // Dotted Golden Path SVG connecting stages 1 -> 7
+      const svg = document.getElementById('map-path-svg');
+      if (svg) {
+        const pts = ch.stages.map(st => `${st.x},${st.y}`).join(' ');
+        svg.innerHTML = `<polyline points="${pts}" fill="none" stroke="rgba(255,232,140,0.88)" stroke-width="5" stroke-dasharray="10 8" stroke-linecap="round" />`;
+      }
+
+      const layer = document.getElementById('map-nodes-layer');
+      const maxUnlocked = S.data.campaign.maxStage || 1;
+      let totalStars = 0;
+      if (layer) {
+        layer.innerHTML = ch.stages.map(st => {
+          const stars = S.data.campaign.stageStars[st.id] || 0;
+          totalStars += stars;
+          const unlocked = st.id <= maxUnlocked;
+          const isCur = st.id === maxUnlocked;
+          const leftPct = (st.x / 640) * 100;
+          const topPct = (st.y / 960) * 100;
+          return `
+            <button class="map-node ${st.boss ? 'boss' : ''} ${isCur ? 'current' : ''} ${unlocked ? '' : 'locked'}"
+              style="left:${leftPct.toFixed(1)}%;top:${topPct.toFixed(1)}%;" data-stage-id="${st.id}" type="button">
+              <div class="map-node-ring">
+                <img class="map-node-icon" src="./${st.bossIcon}" alt="${UI.esc(st.num)}">
+              </div>
+              <span class="map-node-label">${UI.esc(st.num)} ${st.boss ? '👑' : ''}</span>
+              <span class="map-node-stars">${stars > 0 ? '★'.repeat(stars) + '☆'.repeat(3 - stars) : (unlocked ? 'Chinh Phạt' : '🔒')}</span>
+            </button>
+          `;
+        }).join('');
+
+        layer.querySelectorAll('[data-stage-id]').forEach(btn => {
+          btn.onclick = () => {
+            const stId = Number(btn.dataset.stageId);
+            const st = ch.stages.find(x => x.id === stId);
+            if (!st) return;
+            if (st.id > maxUnlocked) return UI.toast(`Hãy vượt ải trước để mở khóa ${st.num}!`);
+            global.MHGH_Audio.playSfx('button_pressed');
+            this.openStagePopup(st);
+          };
+        });
+      }
+
+      const sumEl = document.getElementById('map-star-sum');
+      if (sumEl) sumEl.textContent = `⭐ Sao Chương ${ch.id}: ${totalStars} / ${ch.stages.length * 3}`;
+      const chestBtn = document.getElementById('btn-claim-ch-chest');
+      if (chestBtn) {
+        const claimed = !!S.data.campaign.chestClaimed[ch.id];
+        chestBtn.textContent = claimed ? '✓ Đã Nhận Rương' : '🎁 Rương Chương (6⭐)';
+      }
+    },
+
+    claimChapterChest() {
+      const S = global.MHGH_State;
+      const UI = global.MHGH_UI;
+      const ch = this.app.gameData.chapters[this.chapterIdx];
+      if (!ch) return;
+      if (S.data.campaign.chestClaimed[ch.id]) return UI.toast('Bạn đã nhận Rương Chương này rồi!');
+      const stars = ch.stages.reduce((acc, st) => acc + (S.data.campaign.stageStars[st.id] || 0), 0);
+      if (stars < 6) return UI.toast(`Cần đạt ít nhất 6 Sao trong Chương ${ch.id} (hiện có ${stars}⭐)!`);
+      S.data.campaign.chestClaimed[ch.id] = true;
+      S.data.knb += 1500;
+      S.data.summonTicket += 3;
+      S.data.chests += 2;
+      S.save();
+      global.MHGH_Audio.playSfx('mx72_cf_star');
+      this.app.refreshHeader();
+      this.renderCampaignMap();
+      UI.toast(`Nhận Rương Chương ${ch.id}: +1.500 KNB, +3 Thiếp, +2 Rương!`);
+    },
+
+    openStagePopup(st) {
+      const UI = global.MHGH_UI;
+      const gd = this.app.gameData;
+      const waveCnt = (st.waves && st.waves.length) || 1;
+      const html = `
+        <div class="info-panel" style="display:flex;align-items:center;gap:10px;">
+          <img src="./${st.bossIcon}" style="width:58px;height:58px;border-radius:10px;border:1.5px solid #ffd875;object-fit:cover;" alt="">
+          <div>
+            <div style="font-size:15px;font-weight:900;color:#ffe891;">Ải ${UI.esc(st.num)} — ${UI.esc(st.name)}</div>
+            <div style="font-size:11.5px;color:#ff8a80;">Lực Chiến Đề Xuất: ${UI.fmtNum(st.power)} · ${waveCnt} Đợt Chiến Đấu</div>
+            <div style="font-size:11px;color:#69f0ae;margin-top:3px;">Thưởng: +${UI.fmtNum(st.rewardGold)} Bạc · +${st.rewardKnb} KNB · +${st.rewardExp} EXP</div>
+          </div>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <button id="btn-launch-stage" class="btn-gold" style="flex:1;" type="button">⚔ XUẤT CHIẾN NGAY (6 Lương)</button>
+        </div>
+      `;
+      UI.openModal(`Chiến Dịch Giang Hồ ${st.num}`, html);
+      const btn = document.getElementById('btn-launch-stage');
+      if (btn) btn.onclick = () => {
+        UI.closeModal();
+        this.launchCampaignStage(st);
+      };
+    },
+
+    _resolveEnemyDef(id, powerScale, isBoss) {
+      const gd = this.app.gameData;
+      const S = global.MHGH_State;
+      const diff = (S.data.gm && S.data.gm.botDiff) || 1.0;
+      const e = gd.enemies.find(x => x.id === id);
+      const h = gd.heroes.find(x => x.id === id);
+      const src = h || e || gd.enemies[0];
+      const mult = powerScale * diff * (isBoss ? 1.38 : 1.0);
+      return {
+        id: src.id,
+        name: src.name,
+        elem: src.elem || 'dark',
+        hp: Math.round((src.hp || 1800) * mult),
+        atk: Math.round((src.atk || 520) * mult * 0.62),
+        def: Math.round((src.def || 260) * mult * 0.55),
+        spd: src.spd || 46,
+        crit: isBoss ? 18 : 8,
+        isBoss: !!isBoss,
+        hero: h || null,
+      };
+    },
+
+    launchCampaignStage(st) {
+      const S = global.MHGH_State;
+      const UI = global.MHGH_UI;
+      if (S.data.food >= 6) S.data.food -= 6;
+      S.save();
+      this.app.refreshHeader();
+
+      const scale = 0.48 + (st.id - 1) * 0.14;
+      const rawWaves = (st.waves && st.waves.length) ? st.waves : [st.enemies];
+      const waves = rawWaves.map((wIds, wIdx) =>
+        wIds.map((eid, idx) => this._resolveEnemyDef(eid, scale * (wIdx === 0 ? 0.65 : 0.92), wIdx === rawWaves.length - 1 && idx === 0))
+      );
+
+      this.startBattleWithConfig({
+        mode: 'campaign',
+        stage: st,
+        bgKey: st.bg || 'ch1_light',
+        waves,
+      });
+    },
+
+    // 2. PVE HUB
+    renderPveHub() {
+      const S = global.MHGH_State;
+      const body = document.getElementById('pve-body');
+      if (!body) return;
+      const items = [
+        { img: 'pve_banner_danhtuong.webp', title: 'Danh Tướng Lầu', sub: `Đang ở Tầng ${S.data.towerFloor} · Leo tháp nhận KNB & Đột Phá Đan`, act: () => this.app.navigate('tower') },
+        { img: 'pve_banner_luan_kiem.webp', title: 'Hoa Sơn Luận Kiếm', sub: `Hạng #${S.data.arenaRank} · Tỷ thí đội hình 5v5 Võ Lâm`, act: () => this.app.navigate('arena') },
+        { img: 'pve_banner_baokho.webp', title: 'Bảo Khố Triều Đình', sub: 'Đột kích kho bạc nhận +150.000 Bạc mỗi trận', act: () => this.launchQuickPve('Bảo Khố Triều Đình', 'ch2_fire', 1.25, () => { S.data.gold += 150000; }) },
+        { img: 'pve_banner_thandan.webp', title: 'Thần Đan Bí Cảnh', sub: 'Thu thập +40 Tiên Đan Bồi Dưỡng & +20 Bí Tịch', act: () => this.launchQuickPve('Thần Đan Bí Cảnh', 'ch2_water', 1.35, () => { S.data.trainDan += 40; S.data.skillBook += 20; }) },
+        { img: 'pve_banner_hungthu.webp', title: 'Săn Hung Thú Thần Thú', sub: 'Nhận +15 Đột Phá Đan & +20 Linh Thạch Phụ Linh', act: () => this.launchQuickPve('Hung Thú Cổ Đại', 'ch3_fire', 1.5, () => { S.data.breakStone += 15; S.data.soulDust += 20; }) },
+        { img: 'pve_banner_loidai.webp', title: 'Võ Đài Thử Chiêu (Sandbox)', sub: 'Nộ 100% vô hạn — Thử tuyệt kỹ & VFX WebGL mọi tướng!', act: () => this.app.startSandboxForHero(S.data.squad[0]) },
+      ];
+      body.innerHTML = items.map((it, i) => `
+        <button class="pve-banner-btn" data-pve-i="${i}" type="button" style="background-image:url('./assets/orig_ui/${it.img}')">
+          <div style="text-align:left;">
+            <div style="font-size:15px;font-weight:900;color:#ffe891;text-shadow:0 2px 4px #000;">${it.title}</div>
+            <div style="font-size:11px;color:#fff3d6;text-shadow:0 1px 2px #000;">${it.sub}</div>
+          </div>
+          <span class="btn-gold btn-sm">Vào</span>
+        </button>
+      `).join('');
+      body.querySelectorAll('[data-pve-i]').forEach(b => {
+        b.onclick = () => {
+          global.MHGH_Audio.playSfx('button_pressed');
+          items[Number(b.dataset.pveI)].act();
+        };
+      });
+    },
+
+    launchQuickPve(name, bgKey, scale, onWinBonus) {
+      const gd = this.app.gameData;
+      const boss = gd.heroes[Math.floor(Math.random() * Math.min(30, gd.heroes.length))];
+      const mobs = gd.enemies.slice(0, 4).map(e => this._resolveEnemyDef(e.id, scale, false));
+      const wave2 = [this._resolveEnemyDef(boss.id, scale * 1.15, true), ...mobs.slice(0, 3)];
+      this.startBattleWithConfig({
+        mode: 'pve',
+        stage: { num: 'PVE', name, rewardGold: 45000, rewardKnb: 300, rewardExp: 260, onWinBonus },
+        bgKey,
+        waves: [mobs, wave2],
+      });
+    },
+
+    // 3. DANH TƯỚNG LẦU (TOWER)
+    renderTower() {
+      const S = global.MHGH_State;
+      const gd = this.app.gameData;
+      const UI = global.MHGH_UI;
+      const body = document.getElementById('tower-body');
+      if (!body) return;
+      const floor = S.data.towerFloor || 1;
+      const floors = [floor + 2, floor + 1, floor];
+
+      body.innerHTML = `
+        <div class="info-panel" style="text-align:center;">
+          <div style="font-size:16px;font-weight:900;color:#ffe891;">🏯 Danh Tướng Lầu — Tầng ${floor}</div>
+          <div style="font-size:11.5px;color:#69f0ae;margin-top:3px;">Vượt mỗi tầng nhận +500 KNB, +10 Đột Phá Đan &amp; +60.000 Bạc!</div>
+        </div>
+        ${floors.map(fl => {
+          const boss = gd.heroes[(fl * 7) % gd.heroes.length];
+          const isCur = fl === floor;
+          return `
+            <div class="h-card" style="${isCur ? 'border-color:#ffd740;' : 'opacity:0.65;'}">
+              ${UI.renderHeroAvatar(boss, gd.roles[boss.id], `T${fl}`, 54)}
+              <div class="hc-body">
+                <div class="hc-title">Tầng ${fl}: Thủ Lâu ${UI.esc(boss.name)}</div>
+                <div class="hc-desc">Tuyệt kỹ: ${UI.esc(boss.skillName)} · Lực chiến ~${UI.fmtNum(18000 + fl * 9500)}</div>
+              </div>
+              <button class="btn-sm ${isCur ? 'btn-gold' : 'btn-imperial'}" data-tower-fl="${fl}" type="button" ${isCur ? '' : 'disabled'}>
+                ${isCur ? 'Khiêu Chiến' : 'Khóa'}
+              </button>
+            </div>
+          `;
+        }).join('')}
+      `;
+
+      body.querySelectorAll('[data-tower-fl]').forEach(b => {
+        b.onclick = () => {
+          const fl = Number(b.dataset.towerFl);
+          const boss = gd.heroes[(fl * 7) % gd.heroes.length];
+          const scale = 0.9 + fl * 0.18;
+          const wave = [
+            this._resolveEnemyDef(boss.id, scale, true),
+            ...gd.enemies.slice(0, 4).map(e => this._resolveEnemyDef(e.id, scale * 0.9, false)),
+          ];
+          this.startBattleWithConfig({
+            mode: 'tower',
+            stage: { num: `Tầng ${fl}`, name: `Danh Tướng ${boss.name}`, rewardGold: 60000, rewardKnb: 500, rewardExp: 320 },
+            bgKey: 'huashan',
+            waves: [wave],
+          });
+        };
+      });
+    },
+
+    // 4. HOA SƠN LUẬN KIẾM (ARENA PVP)
+    renderArena() {
+      const S = global.MHGH_State;
+      const gd = this.app.gameData;
+      const UI = global.MHGH_UI;
+      const body = document.getElementById('arena-body');
+      if (!body) return;
+      const rank = S.data.arenaRank || 288;
+      const rivals = [
+        { name: 'Độc Cô Kiếm Khách', rank: Math.max(1, rank - 35), mult: 0.95, seed: 11 },
+        { name: 'Minh Giáo Giáo Chủ', rank: Math.max(1, rank - 18), mult: 1.05, seed: 29 },
+        { name: 'Võ Đang Chưởng Môn', rank: Math.max(1, rank - 8), mult: 1.15, seed: 47 },
+      ];
+
+      body.innerHTML = `
+        <div class="info-panel" style="background-image:url('./assets/orig_ui/lunjian_panel.webp');background-size:cover;text-align:center;">
+          <div style="font-size:15px;font-weight:900;color:#ffe891;">⚔ Hoa Sơn Luận Kiếm — Hạng #${rank}</div>
+          <div style="font-size:11.5px;color:#69f0ae;margin-top:3px;">Thắng trận: ${S.data.arenaWins} · Thưởng thăng hạng +800 KNB &amp; +80 Hồn Tướng</div>
+        </div>
+        ${rivals.map((rv, idx) => {
+          const cap = gd.heroes[rv.seed % gd.heroes.length];
+          return `
+            <div class="h-card">
+              ${UI.renderHeroAvatar(cap, gd.roles[cap.id], `#${rv.rank}`, 56)}
+              <div class="hc-body">
+                <div class="hc-title">${rv.name} (Hạng #${rv.rank})</div>
+                <div class="hc-desc">Đội trưởng: ${UI.esc(cap.name)} · Đội hình 5 Cao Thủ Võ Lâm</div>
+              </div>
+              <button class="btn-gold btn-sm" data-arena-i="${idx}" type="button">Tỷ Thí</button>
+            </div>
+          `;
+        }).join('')}
+      `;
+
+      body.querySelectorAll('[data-arena-i]').forEach(b => {
+        b.onclick = () => {
+          const rv = rivals[Number(b.dataset.arenaI)];
+          const team = [];
+          for (let k = 0; k < 5; k++) {
+            const h = gd.heroes[(rv.seed + k * 9) % gd.heroes.length];
+            team.push(this._resolveEnemyDef(h.id, rv.mult, k === 0));
+          }
+          this.startBattleWithConfig({
+            mode: 'arena',
+            stage: { num: `Hạng #${rv.rank}`, name: rv.name, targetRank: rv.rank, rewardGold: 80000, rewardKnb: 800, rewardExp: 350 },
+            bgKey: 'huashan',
+            waves: [team],
+          });
+        };
+      });
+    },
+
+    // 5. CHIÊU MỘ (3 DOORS + ANIMATED YIN-YANG TAIJI SPLIT-DOOR OVER ALL 146 HEROES)
+    renderGacha() {
+      const S = global.MHGH_State;
+      const gd = this.app.gameData;
+      const UI = global.MHGH_UI;
+      const body = document.getElementById('gacha-body');
+      if (!body) return;
+
+      body.innerHTML = `
+        <div class="info-panel" style="display:flex;justify-content:space-between;align-items:center;">
+          <span>📜 Anh Hùng Thiếp: <strong style="color:#69f0ae;">${S.data.summonTicket}</strong></span>
+          <span>💎 KNB: <strong style="color:#ffe891;">${UI.fmtNum(S.data.knb)}</strong></span>
+          <span>👥 ${S.data.ownedHeroes.length}/${gd.heroes.length}</span>
+        </div>
+
+        <div class="gacha-doors">
+          <div class="gacha-door-card">
+            <img class="gd-door" src="./assets/orig_ui/gacha_door_common.webp" alt="Chiêu Mộ Thường">
+            <div style="font-size:11px;font-weight:900;color:#ffe891;">Bách Lý Tầm Hiệp</div>
+            <div class="gd-cost">1 Thiếp / 50K Bạc</div>
+            <button class="gd-btn" data-pull="single_common" type="button"><img src="./assets/orig_ui/gacha_btn_call.webp" alt="Mời"></button>
+          </div>
+          <div class="gacha-door-card">
+            <img class="gd-door" src="./assets/orig_ui/gacha_door_high.webp" alt="Vạn Lý Tầm Hiệp">
+            <div style="font-size:11px;font-weight:900;color:#ffd740;">Vạn Lý Tầm Hiệp</div>
+            <div class="gd-cost">280 KNB (Tỉ lệ UR cao)</div>
+            <button class="gd-btn" data-pull="single_high" type="button"><img src="./assets/orig_ui/gacha_btn_call.webp" alt="Mời"></button>
+          </div>
+          <div class="gacha-door-card" style="border-color:#ffea70;">
+            <img class="gd-door" src="./assets/orig_ui/gacha_door_ten.webp" alt="Rút 10 Lần">
+            <div style="font-size:11px;font-weight:900;color:#ff8a80;">Thập Liên Trảm (Bảo Đảm UR)</div>
+            <div class="gd-cost">2.480 KNB (×10)</div>
+            <button class="gd-btn" data-pull="ten" type="button"><img src="./assets/orig_ui/gacha_btn_ten.webp" alt="Rút 10 Lần"></button>
+          </div>
+        </div>
+      `;
+
+      body.querySelectorAll('[data-pull]').forEach(b => {
+        b.onclick = () => this.doGachaPull(b.dataset.pull);
+      });
+    },
+
+    doGachaPull(kind) {
+      const S = global.MHGH_State;
+      const gd = this.app.gameData;
+      const UI = global.MHGH_UI;
+      let count = 1, guaranteeUr = false;
+      if (kind === 'single_common') {
+        if (S.data.summonTicket > 0) S.data.summonTicket--;
+        else if (S.data.gold >= 50000) S.data.gold -= 50000;
+        else return UI.toast('Không đủ Anh Hùng Thiếp hoặc 50K Bạc!');
+      } else if (kind === 'single_high') {
+        if (S.data.knb < 280) return UI.toast('Cần 280 KNB!');
+        S.data.knb -= 280;
+      } else {
+        if (S.data.knb < 2480) return UI.toast('Cần 2.480 KNB!');
+        S.data.knb -= 2480;
+        count = 10;
+        guaranteeUr = true;
+      }
+
+      const urPool = gd.heroes.filter(h => h.talent >= 16);
+      const ssrPool = gd.heroes.filter(h => h.talent === 15);
+      const results = [];
+      for (let i = 0; i < count; i++) {
+        let pick;
+        if (guaranteeUr && i === count - 1 && urPool.length) {
+          pick = urPool[Math.floor(Math.random() * urPool.length)];
+        } else {
+          const r = Math.random();
+          if (r < (kind === 'single_common' ? 0.14 : 0.28) && urPool.length) pick = urPool[Math.floor(Math.random() * urPool.length)];
+          else if (r < 0.65 && ssrPool.length) pick = ssrPool[Math.floor(Math.random() * ssrPool.length)];
+          else pick = gd.heroes[Math.floor(Math.random() * gd.heroes.length)];
+        }
+        const res = S.unlockHero(pick.id, true);
+        results.push({ hero: pick, isNew: res.isNew, essence: res.essence });
+      }
+      S.data.stats.summonsDone = (S.data.stats.summonsDone || 0) + count;
+      S.save();
+      this.app.refreshHeader();
+      this.renderGacha();
+      global.MHGH_Audio.playSfx('CallHeroStart');
+
+      const html = `
+        <div id="taiji-stage" class="taiji-stage">
+          <img class="taiji-door-l" src="./assets/orig_ui/gacha_taiji_door_l.webp" alt="">
+          <img class="taiji-door-r" src="./assets/orig_ui/gacha_taiji_door_r.webp" alt="">
+          <img class="taiji-wheel" src="./assets/orig_ui/gacha_taiji.webp" alt="Thái Cực">
+          <div class="taiji-reveal-grid">
+            ${results.map(r => `
+              <div style="display:flex;flex-direction:column;align-items:center;width:62px;">
+                ${UI.renderHeroAvatar(r.hero, gd.roles[r.hero.id], r.isNew ? 'MỚI' : '+80H', 50)}
+                <span style="font-size:9px;font-weight:900;color:${r.hero.talent >= 16 ? '#ff8a80' : '#ffe891'};text-align:center;max-width:62px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${UI.esc(r.hero.name)}</span>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+        <button id="btn-gacha-ok" class="btn-gold" style="width:100%;" type="button">Xác Nhận</button>
+      `;
+      UI.openModal(count === 10 ? '✨ Thái Cực Thập Liên Chiêu Mộ' : '✨ Thái Cực Chiêu Mộ', html);
+      setTimeout(() => {
+        const st = document.getElementById('taiji-stage');
+        if (st) st.classList.add('opened');
+        global.MHGH_Audio.playSfx('CallHeroOpenDoor');
+      }, 260);
+      const ok = document.getElementById('btn-gacha-ok');
+      if (ok) ok.onclick = () => UI.closeModal();
+    },
+
+    // 6. KỲ NGỘ (6 ILLUSTRATED ACTIVITY TABS)
+    renderKyNgo() {
+      const S = global.MHGH_State;
+      const UI = global.MHGH_UI;
+      const strip = document.getElementById('kyngo-strip');
+      const body = document.getElementById('kyngo-body');
+      if (!strip || !body) return;
+
+      strip.innerHTML = KYNGO_TABS.map(t => `
+        <button class="kyngo-tab ${this.kyngoTab === t.id ? 'active' : ''}" data-kn-tab="${t.id}" type="button">
+          <img src="./assets/orig_ui/${t.img}" alt="${t.lbl}">
+          <span>${t.lbl}</span>
+        </button>
+      `).join('');
+      strip.querySelectorAll('[data-kn-tab]').forEach(b => {
+        b.onclick = () => { global.MHGH_Audio.playSfx('button_pressed'); this.kyngoTab = b.dataset.knTab; this.renderKyNgo(); };
+      });
+
+      const k = S.data.kyngo;
+      if (this.kyngoTab === 'sign') {
+        body.innerHTML = `
+          <div class="info-panel" style="text-align:center;">
+            <div style="font-size:15px;font-weight:900;color:#ffe891;">📅 Báo Danh Giang Hồ — Ngày ${k.signDay}</div>
+            <div style="font-size:12px;color:#69f0ae;margin:6px 0 10px;">Nhận ngay +1.200 KNB, +5 Anh Hùng Thiếp &amp; +30 Tiên Đan!</div>
+            <button id="btn-kn-sign" class="btn-gold" style="width:100%;" type="button" ${k.signedToday ? 'disabled' : ''}>
+              ${k.signedToday ? '✓ Đã Báo Danh Hôm Nay' : '🎁 Ký Tên Báo Danh'}
+            </button>
+          </div>
+        `;
+        const b = body.querySelector('#btn-kn-sign');
+        if (b && !k.signedToday) b.onclick = () => {
+          k.signedToday = true; k.signDay++;
+          S.data.knb += 1200; S.data.summonTicket += 5; S.data.trainDan += 30;
+          S.save(); global.MHGH_Audio.playSfx('cf_star'); this.app.refreshHeader(); this.renderKyNgo();
+          UI.toast('Báo danh thành công: +1.200 KNB, +5 Thiếp, +30 Tiên Đan!');
+        };
+      } else if (this.kyngoTab === 'lvup') {
+        const packs = [10, 20, 30, 40, 50];
+        body.innerHTML = packs.map(lv => {
+          const claimed = k.claimedLv.includes(lv);
+          const ok = S.data.playerLv >= lv;
+          return `
+            <div class="h-card">
+              <img class="hc-ico" src="./assets/ui/chest.webp" alt="">
+              <div class="hc-body">
+                <div class="hc-title">Quà Đạt Cấp ${lv}</div>
+                <div class="hc-desc">+${lv * 100} KNB · +${lv * 2} Đột Phá Đan · +${lv * 5000} Bạc</div>
+              </div>
+              <button class="btn-sm ${claimed ? 'btn-blue' : (ok ? 'btn-gold' : 'btn-imperial')}" data-lvp="${lv}" ${(!ok || claimed) ? 'disabled' : ''}>
+                ${claimed ? 'Đã Nhận' : (ok ? 'Nhận' : `Lv.${lv}`)}
+              </button>
+            </div>
+          `;
+        }).join('');
+        body.querySelectorAll('[data-lvp]').forEach(b => {
+          b.onclick = () => {
+            const lv = Number(b.dataset.lvp);
+            if (k.claimedLv.includes(lv) || S.data.playerLv < lv) return;
+            k.claimedLv.push(lv);
+            S.data.knb += lv * 100; S.data.breakStone += lv * 2; S.data.gold += lv * 5000;
+            S.save(); global.MHGH_Audio.playSfx('cf_star'); this.app.refreshHeader(); this.renderKyNgo();
+            UI.toast(`Nhận Quà Cấp ${lv} thành công!`);
+          };
+        });
+      } else if (this.kyngoTab === 'wine') {
+        body.innerHTML = `
+          <div class="info-panel" style="text-align:center;">
+            <div style="font-size:15px;font-weight:900;color:#ffe891;">🍶 Đối Tửu Đương Ca — Hồi Lương Thực</div>
+            <div style="font-size:12px;color:#e3c89a;margin:6px 0 10px;">Uống 1 chén Nữ Nhi Hồng hồi ngay +80 Lương Thực &amp; +20.000 Bạc!</div>
+            <button id="btn-kn-wine" class="btn-jade" style="width:100%;" type="button">🍶 Cạn Chén (+80 Lương)</button>
+          </div>
+        `;
+        body.querySelector('#btn-kn-wine').onclick = () => {
+          S.data.food = Math.min(S.data.maxFood + 120, S.data.food + 80);
+          S.data.gold += 20000;
+          k.wineUsed++;
+          S.save(); global.MHGH_Audio.playSfx('mx24_cure'); this.app.refreshHeader();
+          UI.toast('Cạn chén sảng khoái! +80 Lương Thực & +20K Bạc!');
+        };
+      } else if (this.kyngoTab === 'dice') {
+        body.innerHTML = `
+          <div class="info-panel" style="text-align:center;">
+            <div style="font-size:15px;font-weight:900;color:#ffe891;">🎲 Đổ Thần Giang Hồ (Còn ${k.diceRolls} lượt)</div>
+            <div style="font-size:12px;color:#e3c89a;margin:6px 0 10px;">Tung xí ngầu may mắn trúng KNB, Hồn Tướng hoặc Rương Thần Binh!</div>
+            <button id="btn-kn-dice" class="btn-gold" style="width:100%;" type="button">🎲 Tung Xí Ngầu</button>
+          </div>
+        `;
+        body.querySelector('#btn-kn-dice').onclick = () => {
+          if (k.diceRolls <= 0) k.diceRolls = 3;
+          k.diceRolls--;
+          const roll = 1 + Math.floor(Math.random() * 6);
+          const rewardKnb = roll * 250;
+          S.data.knb += rewardKnb;
+          S.save(); global.MHGH_Audio.playSfx('cf_star'); this.app.refreshHeader(); this.renderKyNgo();
+          UI.toast(`Tung ra ${roll} điểm! Trúng ngay +${rewardKnb} KNB!`);
+        };
+      } else if (this.kyngoTab === 'daokiem') {
+        body.innerHTML = `
+          <div class="info-panel" style="text-align:center;">
+            <div style="font-size:15px;font-weight:900;color:#ffe891;">⚔ Đao Kiếm Luận Anh Hùng (Ải ${k.daokiemStage})</div>
+            <div style="font-size:12px;color:#e3c89a;margin:6px 0 10px;">Chiến thắng ải Đao Kiếm nhận +500 KNB &amp; +20 Bí Tịch Kỹ Năng!</div>
+            <button id="btn-kn-dk" class="btn-imperial" style="width:100%;" type="button">⚔ Khiêu Chiến Đao Kiếm</button>
+          </div>
+        `;
+        body.querySelector('#btn-kn-dk').onclick = () => {
+          this.launchQuickPve(`Đao Kiếm Ải ${k.daokiemStage}`, 'ch1_fire', 1.15, () => {
+            k.daokiemStage++; S.data.knb += 500; S.data.skillBook += 20;
+          });
+        };
+      } else {
+        body.innerHTML = `
+          <div class="info-panel" style="text-align:center;">
+            <div style="font-size:15px;font-weight:900;color:#ffe891;">🐎 Phái Võ Hiệp Tuần Tra</div>
+            <div style="font-size:12px;color:#e3c89a;margin:6px 0 10px;">Thu hoạch phần thưởng tuần tra giang hồ: +120.000 Bạc, +25 Tiên Đan &amp; +10 Linh Thạch!</div>
+            <button id="btn-kn-disp" class="btn-jade" style="width:100%;" type="button">🎁 Thu Hoạch Tuần Tra</button>
+          </div>
+        `;
+        body.querySelector('#btn-kn-disp').onclick = () => {
+          S.data.gold += 120000; S.data.trainDan += 25; S.data.soulDust += 10;
+          S.save(); global.MHGH_Audio.playSfx('cf_star'); this.app.refreshHeader();
+          UI.toast('Thu hoạch tuần tra: +120K Bạc, +25 Tiên Đan, +10 Linh Thạch!');
+        };
+      }
+    },
+
+    // 7. BANG HỘI
+    renderGuild() {
+      const S = global.MHGH_State;
+      const UI = global.MHGH_UI;
+      const g = S.data.guild;
+      const body = document.getElementById('guild-body');
+      if (!body) return;
+      body.innerHTML = `
+        <div class="info-panel" style="background-image:url('./assets/orig_ui/alliance_castle_bg.webp');background-size:cover;min-height:120px;display:flex;flex-direction:column;justify-content:flex-end;">
+          <div style="background:rgba(16,5,4,0.82);padding:8px;border-radius:8px;">
+            <div style="font-size:16px;font-weight:900;color:#ffe891;">🏰 ${UI.esc(g.name)} · Cấp ${g.lv}</div>
+            <div style="font-size:11.5px;color:#69f0ae;">Cống Hiến Bang: <strong>${UI.fmtNum(g.contrib)}</strong> · EXP Bang: ${UI.fmtNum(g.exp)}</div>
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
+          <button id="btn-guild-don-gold" class="btn-jade" type="button">💰 Cống Hiến Bạc<br><small>20K Bạc → +400 CH</small></button>
+          <button id="btn-guild-don-knb" class="btn-gold" type="button">💎 Cống Hiến KNB<br><small>200 KNB → +1.200 CH</small></button>
+        </div>
+        <div class="info-panel">
+          <div style="font-weight:900;color:#ff8a80;font-size:13.5px;">🐉 Bí Cảnh Boss Bang Hội (HP: ${g.bossHpPct}%)</div>
+          <div class="train-bar-track" style="margin:6px 0 8px;"><div class="train-bar-fill" style="width:${g.bossHpPct}%;background:linear-gradient(90deg,#c62828,#ff5252);"></div></div>
+          <button id="btn-guild-boss" class="btn-imperial" style="width:100%;" type="button">⚔ Khiêu Chiến Boss Bang Hội</button>
+        </div>
+      `;
+
+      body.querySelector('#btn-guild-don-gold').onclick = () => {
+        if (S.data.gold < 20000) return UI.toast('Không đủ 20K Bạc!');
+        S.data.gold -= 20000; g.contrib += 400; g.exp += 400;
+        if (g.exp >= g.lv * 1000) { g.lv++; }
+        S.save(); global.MHGH_Audio.playSfx('cf_star'); this.app.refreshHeader(); this.renderGuild();
+        UI.toast('Cống hiến thành công! +400 Cống Hiến Bang!');
+      };
+      body.querySelector('#btn-guild-don-knb').onclick = () => {
+        if (S.data.knb < 200) return UI.toast('Không đủ 200 KNB!');
+        S.data.knb -= 200; g.contrib += 1200; g.exp += 1200;
+        if (g.exp >= g.lv * 1000) { g.lv++; }
+        S.save(); global.MHGH_Audio.playSfx('mx72_cf_star'); this.app.refreshHeader(); this.renderGuild();
+        UI.toast('Đại Cống Hiến thành công! +1.200 Cống Hiến Bang!');
+      };
+      body.querySelector('#btn-guild-boss').onclick = () => {
+        this.launchQuickPve('Boss Bang Hội — Hắc Phong Lão Yêu', 'ch2_dark', 1.4, () => {
+          g.bossHpPct = Math.max(0, g.bossHpPct - 25);
+          if (g.bossHpPct === 0) g.bossHpPct = 100;
+          g.contrib += 1000; S.data.knb += 600;
+        });
+      };
+    },
+
+    // 8. LAUNCH BATTLE & RENDER 2ndGenUI HUD (WITH BUFF ICONS + 6 ORBS + WHITE BẠCH KỲ LÂN)
+    startBattleWithConfig(cfg) {
+      const S = global.MHGH_State;
+      this.lastBattleConfig = cfg;
+      const scr = document.getElementById('scr-battle');
+      if (scr) scr.classList.add('active');
+      const fullCfg = Object.assign({}, cfg, {
+        ourHeroes: S.buildSquadForBattle(),
+        petSkinId: S.data.petSkinId,
+        petLv: S.data.petLv,
+        speed: S.data.settings.speed || 1,
+        autoBattle: !!S.data.settings.autoBattle,
+        quality: S.data.settings.quality || 'high',
+      });
+      this.app.battle.startBattle(fullCfg);
+    },
+
+    updateBattleHud(snap) {
+      const UI = global.MHGH_UI;
+      const stEl = document.getElementById('bt-stage-name');
+      if (stEl) stEl.textContent = snap.stageName;
+      const wvEl = document.getElementById('bt-wave-pill');
+      if (wvEl) wvEl.textContent = `Đợt ${snap.wave}/${snap.totalWaves}`;
+      const rdEl = document.getElementById('bt-round-pill');
+      if (rdEl) rdEl.textContent = `Hiệp ${snap.round}/${snap.maxRounds}`;
+      const gEl = document.getElementById('bt-loot-gold');
+      if (gEl) gEl.textContent = UI.fmtNum(snap.lootGold);
+      const fEl = document.getElementById('bt-loot-food');
+      if (fEl) fEl.textContent = UI.fmtNum(snap.lootFood);
+      const cEl = document.getElementById('bt-loot-cards');
+      if (cEl) cEl.textContent = String(snap.lootCards);
+
+      const spdBtn = document.getElementById('btn-battle-speed');
+      if (spdBtn) spdBtn.textContent = `x${snap.speed}`;
+      const autoImg = document.getElementById('img-battle-auto');
+      if (autoImg) autoImg.src = snap.autoBattle ? './assets/ui/btn_pve_at.webp' : './assets/ui/btn_pve_mt.webp';
+
+      // 5 Hero Cards + Slot 6 White Bạch Kỳ Lân (with status buff icons row above each hero!)
+      const cardsRow = document.getElementById('battle-cards-row');
+      if (cardsRow) {
+        const heroCards = snap.ourUnits.map(u => {
+          const hpPct = Math.max(0, Math.min(100, Math.round((u.hp / Math.max(1, u.maxHp)) * 100)));
+          const hpCls = hpPct <= 30 ? 'low' : (hpPct <= 60 ? 'mid' : '');
+          const dead = u.hp <= 0;
+          const buffsHtml = (u.buffs || []).map(src => `<img src="./${src}" alt="">`).join('');
+          return `
+            <div class="b-card-wrap">
+              <div class="b-buff-row">${buffsHtml}</div>
+              <button class="b-card ${u.ready ? 'ready' : ''} ${dead ? 'dead' : ''}" data-ult-slot="${u.slot}" type="button" title="${UI.esc(u.name)}">
+                <img class="bc-p3" src="./${u.p3}" alt="${UI.esc(u.name)}">
+                <img class="bc-frame" src="./assets/ui/headframe_${u.elem}.webp" alt="">
+                ${u.ready ? `<img class="bc-ready-arrow" src="./assets/ui/ready_arrow.webp" alt="Sẵn sàng">` : ''}
+                <div class="bc-bars">
+                  <div class="bc-hp-track"><div class="bc-hp-fill ${hpCls}" style="width:${hpPct}%"></div></div>
+                  <div class="bc-rage-track"><div class="bc-rage-fill" style="width:${Math.min(100, u.rage)}%"></div></div>
+                </div>
+              </button>
+            </div>
+          `;
+        }).join('');
+
+        const petReady = snap.petRage >= 100;
+        const petCard = `
+          <div class="b-card-wrap">
+            <div class="b-buff-row"></div>
+            <button class="b-card ${petReady ? 'ready' : ''}" data-ult-pet="1" type="button" title="${UI.esc(snap.petName)}">
+              <img class="bc-p3" src="./${snap.petP3}" alt="${UI.esc(snap.petName)}">
+              <img class="bc-frame" src="./assets/ui/headframe_light.webp" alt="">
+              ${petReady ? `<img class="bc-ready-arrow" src="./assets/ui/ready_arrow.webp" alt="Thần Thú">` : ''}
+              <div class="bc-bars">
+                <div class="bc-rage-track" style="height:6px;"><div class="bc-rage-fill" style="width:${Math.min(100, snap.petRage)}%;background:linear-gradient(90deg,#26c6da,#fff176);"></div></div>
+              </div>
+            </button>
+          </div>
+        `;
+        cardsRow.innerHTML = heroCards + petCard;
+        cardsRow.querySelectorAll('[data-ult-slot]').forEach(b => {
+          b.onclick = () => this.app.battle.triggerUltimate(Number(b.dataset.ultSlot));
+        });
+        const pBtn = cardsRow.querySelector('[data-ult-pet]');
+        if (pBtn) pBtn.onclick = () => this.app.battle.triggerPetUltimate();
+      }
+
+      // 6 Elemental Rage Orbs (pure radial glow + orb_*.webp + bp_ball_specular.webp!)
+      const orbsRow = document.getElementById('battle-orbs');
+      if (orbsRow) {
+        const heroOrbs = snap.ourUnits.map(u => `
+          <button class="orb-btn ${u.ready ? 'ready' : ''}" data-orb-slot="${u.slot}" type="button">
+            <img class="orb-img" src="./assets/orig_ui/orb_${u.elem}.webp" style="opacity:${u.hp <= 0 ? 0.25 : (0.45 + (u.rage / 100) * 0.55)};" alt="">
+            <img class="orb-spec" src="./assets/ui/bp_ball_specular.webp" alt="">
+            <span class="orb-pct">${u.rage}%</span>
+          </button>
+        `).join('');
+        const petOrb = `
+          <button class="orb-btn ${snap.petRage >= 100 ? 'ready' : ''}" data-orb-pet="1" type="button">
+            <img class="orb-img" src="./assets/orig_ui/orb_light.webp" style="opacity:${0.45 + (snap.petRage / 100) * 0.55};" alt="">
+            <img class="orb-spec" src="./assets/ui/bp_ball_specular.webp" alt="">
+            <span class="orb-pct">${snap.petRage}%</span>
+          </button>
+        `;
+        orbsRow.innerHTML = heroOrbs + petOrb;
+        orbsRow.querySelectorAll('[data-orb-slot]').forEach(b => {
+          b.onclick = () => this.app.battle.triggerUltimate(Number(b.dataset.orbSlot));
+        });
+        const po = orbsRow.querySelector('[data-orb-pet]');
+        if (po) po.onclick = () => this.app.battle.triggerPetUltimate();
+      }
+    },
+
+    openBattlePauseModal() {
+      const UI = global.MHGH_UI;
+      this.app.battle.setPaused(true);
+      const html = `
+        <div style="display:flex;flex-direction:column;gap:8px;">
+          <button id="btn-bp-resume" class="btn-jade" type="button">▶ Tiếp Tục Chiến Đấu</button>
+          <button id="btn-bp-restart" class="btn-gold" type="button">🔄 Đánh Lại Trận Này</button>
+          <button id="btn-bp-exit" class="btn-imperial" type="button">🚪 Rút Lui Về Thành</button>
+        </div>
+      `;
+      UI.openModal('Tạm Dừng Chiến Đấu', html, { locked: true });
+      document.getElementById('btn-bp-resume').onclick = () => { UI.closeModal(); this.app.battle.setPaused(false); };
+      document.getElementById('btn-bp-restart').onclick = () => { UI.closeModal(); if (this.lastBattleConfig) this.startBattleWithConfig(this.lastBattleConfig); };
+      document.getElementById('btn-bp-exit').onclick = () => {
+        UI.closeModal();
+        this.exitBattleScreen();
+      };
+    },
+
+    exitBattleScreen() {
+      this.app.battle.stop();
+      const scr = document.getElementById('scr-battle');
+      if (scr) scr.classList.remove('active');
+      global.MHGH_Audio.playBgm('main');
+      this.app.refreshHeader();
+      this.app.renderCurrentScreen();
+    },
+
+    handleBattleFinish(res) {
+      const S = global.MHGH_State;
+      const UI = global.MHGH_UI;
+      const st = res.stage || {};
+      let bonusText = '';
+      if (res.victory) {
+        S.data.stats.battlesWon = (S.data.stats.battlesWon || 0) + 1;
+        const gainGold = (st.rewardGold || 10000) + (res.lootGold || 0);
+        const gainKnb = st.rewardKnb || 100;
+        const gainExp = st.rewardExp || 150;
+        S.data.gold += gainGold;
+        S.data.knb += gainKnb;
+        S.addExp(gainExp);
+        bonusText = `+${UI.fmtNum(gainGold)} Bạc · +${gainKnb} KNB · +${gainExp} EXP`;
+
+        if (res.mode === 'campaign' && st.id) {
+          const prevStars = S.data.campaign.stageStars[st.id] || 0;
+          S.data.campaign.stageStars[st.id] = Math.max(prevStars, res.stars);
+          if (st.id >= S.data.campaign.maxStage) S.data.campaign.maxStage = Math.min(49, st.id + 1);
+        } else if (res.mode === 'tower') {
+          S.data.towerFloor++;
+          S.data.breakStone += 10;
+        } else if (res.mode === 'arena') {
+          S.data.arenaWins++;
+          if (st.targetRank) S.data.arenaRank = Math.min(S.data.arenaRank, st.targetRank);
+          S.data.essence += 80;
+        } else if (st.onWinBonus) {
+          st.onWinBonus();
+        }
+        S.save();
+        this.app.refreshHeader();
+      }
+
+      const maxDmg = Math.max(1, ...(res.damageReport || []).map(x => x.dmg || 0));
+      const dmgHtml = (res.damageReport || []).map(d => `
+        <div class="end-dmg-row">
+          <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#ffe891;">${UI.esc(d.name)}</span>
+          <div class="end-dmg-track"><div class="end-dmg-fill" style="width:${Math.round((d.dmg / maxDmg) * 100)}%"></div></div>
+          <span style="text-align:right;color:#ffab40;">${UI.fmtNum(d.dmg)}</span>
+        </div>
+      `).join('');
+
+      const starsHtml = [1, 2, 3].map(i => `<img src="./assets/orig_ui/${i <= res.stars ? 'end_star.webp' : 'end_star_bg.webp'}" alt="★">`).join('');
+      const modalHtml = `
+        <div class="end-modal-card">
+          <img class="end-title-img" src="./assets/orig_ui/${res.victory ? 'end_title_win.webp' : 'end_title_lose.webp'}" alt="${res.victory ? 'Chiến Thắng' : 'Thất Bại'}">
+          ${res.victory ? `<div class="end-stars">${starsHtml}</div>` : '<div style="font-size:13px;font-weight:900;color:#ff8a80;margin:6px 0;">Thất Bại — Hãy nâng cấp Võ Hiệp &amp; Trang Bị!</div>'}
+          ${bonusText ? `<div style="font-size:12px;font-weight:900;color:#69f0ae;margin-bottom:6px;">${bonusText}</div>` : ''}
+          <div class="end-dmg-list">
+            <div style="font-size:11px;font-weight:900;color:#ffd56b;margin-bottom:4px;">📊 Thống Kê Sát Thương Đội Hình</div>
+            ${dmgHtml}
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;">
+            <button id="btn-end-retry" class="btn-imperial" type="button">🔄 Đánh Lại</button>
+            <button id="btn-end-done" class="btn-gold" type="button">✓ Xác Nhận</button>
+          </div>
+        </div>
+      `;
+      UI.openModal('', modalHtml, { raw: true, locked: true });
+      document.getElementById('btn-end-retry').onclick = () => {
+        UI.closeModal();
+        if (this.lastBattleConfig) this.startBattleWithConfig(this.lastBattleConfig);
+      };
+      document.getElementById('btn-end-done').onclick = () => {
+        UI.closeModal();
+        this.exitBattleScreen();
+      };
+    },
+  };
+
+  global.MHGH_WorldUI = WorldUI;
+})(window);
