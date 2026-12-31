@@ -1,4 +1,4 @@
-name: R14.2 Imperial Jade master comparison
+name: R14.3 Imperial Jade final refinement
 on:
   push:
     branches: [development]
@@ -24,6 +24,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: MGH_R142_Imperial_Jade_Master
-          path: r142-evidence/
+          name: MGH_R143_Imperial_Jade_Refinement
+          path: r143-evidence/
           if-no-files-found: error

@@ -121,7 +121,9 @@
 
     // R14.1 owner selection pilot: view-only, no Save fields or gameplay consumers.
     applyR141HeroPilot(body,def,prog,st,owned,role,tr,ls,nq,ns){
-      const mode=new URLSearchParams(location.search).get('hero-ui');
+      const requested=new URLSearchParams(location.search).get('hero-ui');
+      const finalJade=requested==='a3-final';
+      const mode=finalJade?'a3':requested;
       if(!['a1','a2','a3'].includes(mode))return;
       const S=global.MHGH_State,UI=global.MHGH_UI,gd=this.app.gameData;
       const exact=n=>Number.isFinite(n)?n.toLocaleString('vi-VN',{maximumFractionDigits:8}):'—';
@@ -229,6 +231,29 @@
         right.replaceChildren(attrs,tabbar,content);
         body.prepend(money);
         select(['growth','skill','bonds'].includes(this.r142HeroTab)?this.r142HeroTab:'growth');
+        if(finalJade){
+          body.classList.add('r143-master');
+          // A single framed portrait composition. Native ornament is outside the image area.
+          const folio=el('section','r143-portrait-folio');
+          folio.append(seal,stage);left.prepend(folio);
+          const trim=el('div','r143-native-trim');trim.setAttribute('aria-hidden','true');folio.append(trim);
+          // Preserve original gear buttons and expanded inspection; consolidate companion rail.
+          extraPanel.classList.add('r143-companion-rail');
+          equipPanel.append(extraPanel);
+          // Keep native quality colors and show selected hero identity once.
+          talent.setAttribute('aria-label','Phẩm chất '+def.rarity);
+          const detailTitle=attrs.querySelector('h3');
+          detailTitle.innerHTML='<span class="r143-stat-heading">Nội lực & thuộc tính</span>';
+          const name=seal.querySelector('h2');name.title=def.name;
+          // Explicit active hero navigation state is CSS-scoped, no dock mutation.
+          tabbar.addEventListener('keydown',e=>{
+            if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;
+            const buttons=[...tabbar.querySelectorAll('button')],i=buttons.indexOf(document.activeElement);
+            if(i<0)return;e.preventDefault();
+            const next=e.key==='Home'?0:e.key==='End'?buttons.length-1:(i+(e.key==='ArrowRight'?1:-1)+buttons.length)%buttons.length;
+            buttons[next].focus();select(buttons[next].dataset.tab);
+          });
+        }
       }
     },
 

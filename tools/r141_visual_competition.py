@@ -5,7 +5,7 @@ from functools import partial
 from http.server import ThreadingHTTPServer,SimpleHTTPRequestHandler
 from playwright.sync_api import sync_playwright
 from PIL import Image,ImageDraw
-ROOT=Path(__file__).resolve().parents[1]/"game";OUT=Path("r142-evidence");OUT.mkdir(exist_ok=True)
+ROOT=Path(__file__).resolve().parents[1]/"game";OUT=Path("r143-evidence");OUT.mkdir(exist_ok=True)
 class Handler(SimpleHTTPRequestHandler):
     def log_message(self,*a):pass
 server=ThreadingHTTPServer(("127.0.0.1",8765),partial(Handler,directory=str(ROOT)))
@@ -13,10 +13,10 @@ threading.Thread(target=server.serve_forever,daemon=True).start()
 URL="http://127.0.0.1:8765/";results=[];errors=[];blocked=[]
 def emit(path):
     b64=base64.b64encode(path.read_bytes()).decode()
-    for i in range(0,len(b64),3000):print("R142_IMAGE "+path.name+" "+str(i//3000)+" "+b64[i:i+3000],flush=True)
+    for i in range(0,len(b64),3000):print("R143_IMAGE "+path.name+" "+str(i//3000)+" "+b64[i:i+3000],flush=True)
 with sync_playwright() as p:
     browser=p.chromium.launch(args=["--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader"])
-    for mode in ["a2","a3"]:
+    for mode in ["a3","a3-final"]:
         for advanced in [False,True]:
             ctx=browser.new_context(viewport={"width":1280,"height":720},service_workers="block")
             def route(r):
@@ -46,7 +46,7 @@ with sync_playwright() as p:
                   MHGH_App.refreshHeader();return {profile:S.campaignNativeMode(),player:d.playerLv,heroes:ids.map(id=>({id,lv:S.getHeroProg(id).lv,stars:S.getHeroProg(id).stars,breakLv:S.getHeroProg(id).breakLv,awake:S.awakeningState(id).completed,equip:S.getHeroProg(id).equip,stats:S.computeHeroStats(id,true)})),pet:S.r121PetState(),gold:d.gold,knb:d.knb};}""")
             label=mode+"_"+("advanced" if advanced else "fresh")
             page.evaluate("()=>MHGH_App.openHeroDetail(MHGH_State.data.squad[0])")
-            page.locator(".r141-"+mode).wait_for()
+            page.locator(".r143-master" if mode=="a3-final" else ".r141-a3").wait_for()
             before=page.evaluate("()=>JSON.stringify(MHGH_State.data)")
             for w,h in [(1280,720),(430,900)]:
                 page.set_viewport_size({"width":w,"height":h})
@@ -57,9 +57,11 @@ with sync_playwright() as p:
                 met=page.evaluate("""()=>{const body=document.querySelector('#hero-detail-body'),s=MHGH_State.computeHeroStats(MHGH_State.data.squad[0],true),exact=n=>n.toLocaleString('vi-VN',{maximumFractionDigits:8});const vals=Object.fromEntries([...body.querySelectorAll('[data-stat]')].map(e=>[e.dataset.stat,e.querySelector('strong').textContent]));return {shell:document.querySelector('#app-shell').clientWidth,slots:body.querySelectorAll('[data-jump-equip]').length,stats:vals,exact:vals.hp===exact(s.hp)&&vals.atk===exact(s.atk)&&vals.def===exact(s.def)&&vals.power===exact(s.power),scroll:[body.clientHeight,body.scrollHeight],missing:[...body.querySelectorAll('img')].filter(e=>e.complete&&!e.naturalWidth).map(e=>e.src),overflow:body.scrollWidth>body.clientWidth+2}}""")
                 assert met["slots"]==5 and met["exact"] and not met["missing"] and not met["overflow"],met
                 if w==1280:assert met["shell"]==1180,met
-                if mode=="a3":
+                if mode in ["a3","a3-final"]:
                     assert len(met["stats"])==14,met
+                    if mode=="a3-final" and w==1280:assert met["scroll"][1]<=met["scroll"][0]+5,met
                     page.locator('[data-tab="skill"]').click();assert page.locator(".r141-skill").is_visible()
+                    if mode=="a3-final":page.screenshot(path=str(OUT/(stem+"_skill.png")))
                     page.locator('[data-tab="bonds"]').click();assert page.locator(".r141-bonds").is_visible()
                     page.locator('[data-tab="growth"]').click();assert page.locator(".r141-actions").is_visible()
                     page.evaluate("()=>document.querySelector('#hero-detail-body').scrollTop=0")
@@ -72,7 +74,7 @@ with sync_playwright() as p:
                     page.locator(".r141-inspect summary").click();page.screenshot(path=str(OUT/(stem+"_equipment_inspect.png")))
                     page.locator(".r141-inspect summary").click()
                 assert page.evaluate("()=>JSON.stringify(MHGH_State.data)")==before,"visual pilot mutated Save"
-                results.append({"name":stem,**met});print("R142_METRIC "+json.dumps(results[-1],ensure_ascii=False),flush=True)
+                results.append({"name":stem,**met});print("R143_METRIC "+json.dumps(results[-1],ensure_ascii=False),flush=True)
             page.locator("#btn-toggle-live").click();page.locator("#hero-det-canvas").wait_for();page.wait_for_timeout(500)
             page.screenshot(path=str(OUT/(label+"_animation.png")))
             page.locator("#btn-toggle-live").click();page.locator(".hero-det-portrait").wait_for()
@@ -86,14 +88,14 @@ server.shutdown()
 # Compare real captures side by side; retain full individual PNGs.
 for width in [1280,430]:
     for state in ["fresh","advanced"]:
-        pics=[Image.open(OUT/(m+"_"+state+"_"+str(width)+".png")).convert("RGB") for m in ["a2","a3"]]
+        pics=[Image.open(OUT/(m+"_"+state+"_"+str(width)+".png")).convert("RGB") for m in ["a3","a3-final"]]
         W=sum(x.width for x in pics)+12;H=max(x.height for x in pics)+32
         sheet=Image.new("RGB",(W,H),(25,22,21));d=ImageDraw.Draw(sheet);x=0
-        for label,im in zip(["A2 | Paper folio","A3 | Imperial Jade"],pics):
+        for label,im in zip(["R14.2 | Imperial Jade","R14.3 | Refined master"],pics):
             d.text((x+8,7),label,fill="white");sheet.paste(im,(x,28));x+=im.width+12
         sheet.thumbnail((1500,900))
         path=OUT/("compare_"+state+"_"+str(width)+".jpg");sheet.save(path,quality=82,optimize=True);emit(path)
 receipt={"results":results,"page_errors":errors,"blocked_external":blocked,"scope":"R13 isolated visual fixtures only, no Save or production gameplay mutation"}
 (OUT/"receipt.json").write_text(json.dumps(receipt,ensure_ascii=False,indent=2),encoding="utf8")
-print("R142_RECEIPT "+json.dumps({"cases":len(results),"errors":errors,"blocked":blocked}),flush=True)
+print("R143_RECEIPT "+json.dumps({"cases":len(results),"errors":errors,"blocked":blocked}),flush=True)
 assert len(results)==8 and not errors and not blocked
