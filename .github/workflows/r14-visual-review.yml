@@ -1,4 +1,4 @@
-name: R15.1 commercial art review
+name: R16 combat presentation comparison
 on:
   push:
     branches: [development]
@@ -16,13 +16,15 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - run: |
-          git diff --exit-code 1b8cd5a50ca00a06ef13fcade35a7e965aedeaec HEAD -- game/assets game/js/core game/js/engine game/js/main.js
+          git diff --exit-code 719421241f4a61c6632601ab09efeaa60a602d6f HEAD -- game/assets game/js/core game/js/main.js game/js/ui/heroes-screens.js game/js/ui/gear-inventory.js
+          git worktree add --detach /tmp/mgh-r151 719421241f4a61c6632601ab09efeaa60a602d6f
+          ffmpeg -version
           python -m pip install playwright pillow
           python -m playwright install --with-deps chromium
       - run: python tools/r14_visual_review.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: MGH_R151_Commercial_Art_Evidence
-          path: r151-evidence/
+          name: MGH_R16_Comparative_Combat_Video
+          path: r16-evidence/
           if-no-files-found: error

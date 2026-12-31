@@ -59,10 +59,10 @@
     return true;
   }
 
-  function drawUnitShadowAndAura(ctx, unit, time) {
+  function drawUnitShadowAndAura(ctx, unit, time, presentationScale=1) {
     ctx.save();
-    const rX = unit.isPet ? 36 : 38;
-    const rY = unit.isPet ? 12 : 13;
+    const rX = (unit.isPet ? 36 : 38)*presentationScale;
+    const rY = (unit.isPet ? 12 : 13)*presentationScale;
     const sh = ctx.createRadialGradient(unit.x, unit.y + 2, 2, unit.x, unit.y + 2, rX);
     sh.addColorStop(0, 'rgba(0,0,0,0.52)');
     sh.addColorStop(0.65, 'rgba(0,0,0,0.22)');
@@ -79,8 +79,8 @@
       const pulse = 0.88 + 0.12 * Math.sin(time * 3.2 + unit.slot * 1.1);
       const dg = ctx.createRadialGradient(unit.x - 10, cy - 16, 8, unit.x, cy, rad);
       dg.addColorStop(0, `rgba(255, 250, 220, ${0.06 * pulse})`);
-      dg.addColorStop(0.68, `rgba(255, 224, 130, ${0.14 * pulse})`);
-      dg.addColorStop(0.92, `rgba(255, 240, 175, ${0.34 * pulse})`);
+      dg.addColorStop(0.68, `rgba(255, 224, 130, ${0.07 * pulse})`);
+      dg.addColorStop(0.92, `rgba(255, 240, 175, ${0.14 * pulse})`);
       dg.addColorStop(1, 'rgba(255, 220, 120, 0)');
       ctx.fillStyle = dg;
       ctx.beginPath();
@@ -108,13 +108,15 @@
     ctx.restore();
   }
 
-  function drawUnitOverlay(ctx, unit, time, isFocusedTarget) {
+  function drawUnitOverlay(ctx, unit, time, isFocusedTarget, presentationScale=1) {
     if (unit.hp <= 0) return;
     ctx.save();
     if (unit.side === 1) {
       const bw = 76, bh = 10;
       const bx = unit.x - bw / 2;
-      const by = unit.y - 128;
+      const frames=unit.role?.actions?.standby?.frames||[];
+      const tops=frames.map(f=>Math.max(1,-f[5])).sort((a,b)=>a-b);
+      const by=unit.y-Math.max(78,Math.min(190,(tops[Math.floor(tops.length/2)]||116)*presentationScale+12));
       const pct = Math.max(0, Math.min(1, unit.hp / unit.maxHp));
       const frameRec = getImage('assets/ui/ehp_frame.webp');
       const fillRec = getImage('assets/ui/ehp_red.webp');

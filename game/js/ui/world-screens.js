@@ -797,9 +797,12 @@
 
       const spdBtn = document.getElementById('btn-battle-speed');
       if (spdBtn) spdBtn.textContent = `x${snap.speed}`;
+      const focus=document.getElementById('bt-focus');if(focus){focus.textContent=snap.focusName?'Mục tiêu: '+snap.focusName+' · '+Math.max(0,snap.focusHp).toLocaleString('vi-VN')+'/'+snap.focusMaxHp.toLocaleString('vi-VN')+' HP':'Chạm vào đối thủ để chọn mục tiêu';}
+      const autoControl=document.getElementById('btn-battle-auto');if(autoControl){autoControl.setAttribute('aria-pressed',String(snap.autoBattle));autoControl.setAttribute('aria-label',snap.autoBattle?'Tự động đang bật':'Tự động đang tắt');}
       const autoImg = document.getElementById('img-battle-auto');
       if (autoImg) autoImg.src = snap.autoBattle ? './assets/ui/btn_pve_at.webp' : './assets/ui/btn_pve_mt.webp';
 
+      const focused=document.activeElement;const focusKey=focused&&['ultSlot','ultPet','orbSlot','orbPet'].find(k=>focused.dataset?.[k]!=null);const focusValue=focusKey?focused.dataset[focusKey]:null;
       // 5 Hero Cards + Slot 6 White Bạch Kỳ Lân (with status buff icons row above each hero!)
       const cardsRow = document.getElementById('battle-cards-row');
       if (cardsRow) {
@@ -811,11 +814,12 @@
           return `
             <div class="b-card-wrap">
               <div class="b-buff-row">${buffsHtml}</div>
-              <button class="b-card ${u.ready ? 'ready' : ''} ${dead ? 'dead' : ''}" data-ult-slot="${u.slot}" type="button" title="${UI.esc(u.name)}">
+              <button class="b-card ${u.ready ? 'ready' : ''} ${dead ? 'dead' : ''}" data-ult-slot="${u.slot}" type="button" title="${UI.esc(u.name)} · HP ${u.hp.toLocaleString('vi-VN')}/${u.maxHp.toLocaleString('vi-VN')} · Nộ ${u.rage}% · ${UI.esc(u.skillName)}" aria-label="${UI.esc(u.name)}: ${u.ready?'Có thể dùng tuyệt kỹ':dead?'Đã gục':'Nộ '+u.rage+'%'}">
                 <img class="bc-p3" src="./${u.p3}" alt="${UI.esc(u.name)}">
                 <img class="bc-frame" src="./assets/ui/headframe_${u.elem}.webp" alt="">
                 ${u.ready ? `<img class="bc-ready-arrow" src="./assets/ui/ready_arrow.webp" alt="Sẵn sàng">` : ''}
                 <div class="bc-bars">
+                  <span class="r16-card-name">${UI.esc(u.name)}</span><span class="r16-card-status">${dead?'Gục':u.ready?'Tuyệt kỹ':hpPct+'% HP'}</span>
                   <div class="bc-hp-track"><div class="bc-hp-fill ${hpCls}" style="width:${hpPct}%"></div></div>
                   <div class="bc-rage-track"><div class="bc-rage-fill" style="width:${Math.min(100, u.rage)}%"></div></div>
                 </div>
@@ -824,15 +828,15 @@
           `;
         }).join('');
 
-        const petReady = snap.petRage >= 100;
+        const petReady = snap.petReady;
         const petCard = `
           <div class="b-card-wrap">
             <div class="b-buff-row"></div>
-            <button class="b-card ${petReady ? 'ready' : ''}" data-ult-pet="1" type="button" title="${UI.esc(snap.petName)}">
+            <button class="b-card ${petReady ? 'ready' : ''}" data-ult-pet="1" type="button" title="${UI.esc(snap.petName)} · Nộ ${snap.petRage}%" aria-label="${UI.esc(snap.petName)}: ${petReady?'Có thể thi triển':'Nộ '+snap.petRage+'%'}">
               <img class="bc-p3" src="./${snap.petP3}" alt="${UI.esc(snap.petName)}">
               <img class="bc-frame" src="./assets/ui/headframe_light.webp" alt="">
               ${petReady ? `<img class="bc-ready-arrow" src="./assets/ui/ready_arrow.webp" alt="Thần Thú">` : ''}
-              <div class="bc-bars">
+              <div class="bc-bars"><span class="r16-card-name">${UI.esc(snap.petName)}</span><span class="r16-card-status">${petReady?'Sẵn sàng':snap.petRage+'% nộ'}</span>
                 <div class="bc-rage-track" style="height:6px;"><div class="bc-rage-fill" style="width:${Math.min(100, snap.petRage)}%;background:linear-gradient(90deg,#26c6da,#fff176);"></div></div>
               </div>
             </button>
@@ -850,14 +854,14 @@
       const orbsRow = document.getElementById('battle-orbs');
       if (orbsRow) {
         const heroOrbs = snap.ourUnits.map(u => `
-          <button class="orb-btn ${u.ready ? 'ready' : ''}" data-orb-slot="${u.slot}" type="button">
+          <button class="orb-btn ${u.ready ? 'ready' : ''}" data-orb-slot="${u.slot}" type="button" aria-label="${UI.esc(u.name)} · Nộ ${u.rage}%">
             <img class="orb-img" src="./assets/orig_ui/orb_${u.elem}.webp" style="opacity:${u.hp <= 0 ? 0.25 : (0.45 + (u.rage / 100) * 0.55)};" alt="">
             <img class="orb-spec" src="./assets/ui/bp_ball_specular.webp" alt="">
             <span class="orb-pct">${u.rage}%</span>
           </button>
         `).join('');
         const petOrb = `
-          <button class="orb-btn ${snap.petRage >= 100 ? 'ready' : ''}" data-orb-pet="1" type="button">
+          <button class="orb-btn ${snap.petReady ? 'ready' : ''}" data-orb-pet="1" type="button" aria-label="${UI.esc(snap.petName)} · Nộ ${snap.petRage}%">
             <img class="orb-img" src="./assets/orig_ui/orb_light.webp" style="opacity:${0.45 + (snap.petRage / 100) * 0.55};" alt="">
             <img class="orb-spec" src="./assets/ui/bp_ball_specular.webp" alt="">
             <span class="orb-pct">${snap.petRage}%</span>
@@ -870,6 +874,7 @@
         const po = orbsRow.querySelector('[data-orb-pet]');
         if (po) po.onclick = () => this.app.battle.triggerPetUltimate();
       }
+      if(focusKey){const next=[...document.querySelectorAll('#battle-cards-row button,#battle-orbs button')].find(b=>b.dataset[focusKey]===focusValue);next?.focus({preventScroll:true});}
     },
 
     openBattlePauseModal() {

@@ -106,7 +106,8 @@
         this.canvas2d.height = ph;
       }
       this.curLogicalH = Math.max(LOGICAL_H, Math.round(LOGICAL_W * (ph / pw)));
-      this.yOffset = Math.round((this.curLogicalH - LOGICAL_H) * 0.52);
+      // Render projection only: center the combat band higher in a tall portrait view.
+      this.yOffset = Math.round((this.curLogicalH - LOGICAL_H) * 0.28);
       this.vfx.resize(pw, ph, LOGICAL_W, this.curLogicalH);
     }
 
@@ -379,6 +380,10 @@
         speed: this.speed,
         autoBattle: this.autoBattle,
         petRage: Math.round(this.petRage),
+        petReady: !!this.petUnit&&this.petRage>=100&&this._canNativePetHeal()&&!this.ultQueue.includes(this.petUnit),
+        focusName: this.enemyUnits[this.focusedEnemyIdx]?.hp>0?this.enemyUnits[this.focusedEnemyIdx].name:'',
+        focusHp: this.enemyUnits[this.focusedEnemyIdx]?.hp||0,
+        focusMaxHp: this.enemyUnits[this.focusedEnemyIdx]?.maxHp||0,
         petP3: (this.petUnit && this.petUnit.role && this.petUnit.role.p3) || 'assets/roles/feiyunchedian1_p3.webp',
         petName: (this.petUnit && this.petUnit.name) || 'Bạch Kỳ Lân',
         lootGold: this.lootGold || 0,
@@ -395,7 +400,7 @@
           rage: Math.round(u.rage),
           p3: u.role ? u.role.p3 : '',
           skillName: u.hero ? u.hero.skillName : '',
-          ready: u.hp > 0 && u.rage >= 100 && u.stun <= 0 && u.sleep <= 0 && u.silence <= 0,
+          ready: u.hp > 0 && u.rage >= 100 && u.stun <= 0 && u.sleep <= 0 && u.silence <= 0 && !this.ultQueue.includes(u),
           buffs: this._getUnitBuffIcons(u),
           stun: u.stun,
           sleep: u.sleep,
@@ -1090,6 +1095,15 @@
       });
     }
 
+    // Stable standby silhouette reference. Not a body-height measurement: weapon/aura pixels may remain.
+    _presentationScale(u) {
+      const original=u.isBoss?1.12:u.isPet?0.86:1;
+      if(u.isPet||u.isBoss||!u.hero||u.hero.nativeEnemy)return original;
+      const frames=u.role?.actions?.standby?.frames;if(!frames?.length)return original;
+      const heights=frames.map(f=>Math.max(1,-f[5])).sort((a,b)=>a-b),med=heights[Math.floor(heights.length/2)];
+      return Math.max(.82,Math.min(1.12,150/med));
+    }
+
     _render() {
       const ctx = this.ctx;
       const cw = this.canvas2d.width;
@@ -1102,7 +1116,7 @@
       ctx.setTransform(scale, 0, 0, scale, 0, 0);
 
       if (this.shakeTime > 0) {
-        const mag = this.shakeMag * (this.shakeTime / 0.22);
+        const mag = Math.min(3,this.shakeMag * (this.shakeTime / 0.22));
         ctx.translate((Math.random() - 0.5) * mag * 2, (Math.random() - 0.5) * mag * 2);
       }
 
@@ -1127,7 +1141,7 @@
 
       const vig = ctx.createRadialGradient(LOGICAL_W * 0.5, curH * 0.52, 160, LOGICAL_W * 0.5, curH * 0.52, Math.max(460, curH * 0.72));
       vig.addColorStop(0, 'rgba(0,0,0,0)');
-      vig.addColorStop(1, 'rgba(0,0,0,0.34)');
+      vig.addColorStop(1, 'rgba(0,0,0,0.19)');
       ctx.fillStyle = vig;
       ctx.fillRect(0, 0, LOGICAL_W, curH);
 
@@ -1142,13 +1156,13 @@
       });
 
       for (let i = 0; i < renderList.length; i++) {
-        global.MHGH_Sprites.drawUnitShadowAndAura(ctx, renderList[i], this.time);
+        global.MHGH_Sprites.drawUnitShadowAndAura(ctx, renderList[i], this.time, this._presentationScale(renderList[i]));
       }
 
       for (let i = 0; i < renderList.length; i++) {
         const u = renderList[i];
         const flipX = (u.side === 1);
-        const unitScale = u.isBoss ? 1.12 : (u.isPet ? 0.86 : 1.0);
+        const unitScale = this._presentationScale(u);
         for (let ti = 0; ti < u.trails.length; ti++) {
           const tr = u.trails[ti];
           global.MHGH_Sprites.drawRoleFrame(ctx, u.role, 'attack', tr.wet, tr.x, tr.y, {
@@ -1162,7 +1176,7 @@
 
       const focEnemy = this.enemyUnits[this.focusedEnemyIdx];
       for (let i = 0; i < renderList.length; i++) {
-        global.MHGH_Sprites.drawUnitOverlay(ctx, renderList[i], this.time, renderList[i] === focEnemy);
+        global.MHGH_Sprites.drawUnitOverlay(ctx, renderList[i], this.time, renderList[i] === focEnemy, this._presentationScale(renderList[i]));
       }
 
       global.MHGH_Sprites.drawLootDrops(ctx, this.drops);
