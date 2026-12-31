@@ -55,15 +55,15 @@
       const lvEl = document.getElementById('hdr-lv');
       if (lvEl) lvEl.textContent = `Lv.${d.playerLv}`;
       const nmEl = document.getElementById('hdr-name');
-      if (nmEl) nmEl.textContent = d.playerName;
+      if (nmEl) {nmEl.textContent = d.playerName;nmEl.title=d.playerName;}
       const gEl = document.getElementById('hdr-gold');
-      if (gEl) gEl.textContent = UI.fmtNum(d.gold);
+      if (gEl) {gEl.textContent=d.gold.toLocaleString('vi-VN');gEl.title='Bạc: '+gEl.textContent;}
       const kEl = document.getElementById('hdr-knb');
-      if (kEl) kEl.textContent = UI.fmtNum(d.knb);
+      if (kEl) {kEl.textContent=d.knb.toLocaleString('vi-VN');kEl.title='KNB: '+kEl.textContent;}
       const fEl = document.getElementById('hdr-food');
       if (fEl) fEl.textContent = `${d.food}/${d.maxFood}`;
       const pEl = document.getElementById('hdr-power-fnum');
-      if (pEl) pEl.innerHTML = UI.renderFnumHtml(S.computeSquadPower());
+      if (pEl) {const power=S.computeSquadPower();pEl.innerHTML=UI.renderFnumHtml(power);pEl.title='Lực chiến: '+power.toLocaleString('vi-VN');pEl.setAttribute('aria-label',pEl.title);}
     },
 
     renderHome() {

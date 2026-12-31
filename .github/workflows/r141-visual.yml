@@ -1,8 +1,5 @@
 name: R14.3 Imperial Jade final refinement
 on:
-  push:
-    branches: [development]
-    paths: ['tools/r141_visual_competition.py','.github/workflows/r141-visual.yml','game/js/ui/heroes-screens.js','game/css/screens.css']
   workflow_dispatch:
 permissions:
   contents: read

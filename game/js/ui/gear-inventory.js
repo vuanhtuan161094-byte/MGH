@@ -68,10 +68,10 @@
       const recipe=item&&n.upgrades[item.rawId],next=recipe&&S.findEquipment('ne_'+recipe.upgradeId);
       const heroList=S.data.squad.map(id=>`<button class="equip-hero-btn ${id===hero?'active':''}" data-eq-h="${id}"><img src="./${gd.roles[id]?.p3||''}" alt=""><span>${UI.esc(S.getHeroDef(id).name)}</span></button>`).join('');
       const slotList=slots.map(k=>{const e=S.findEquipment(p.equip[k]);return `<button class="eq-slot-btn ${k===slot?'active':''}" data-eq-sl="${k}"><img src="./${e?e.icon:'assets/orig_ui/'+fallback[k]+'.webp'}" alt=""><small>${labels[k]}${e?' +'+S.nativeLevel(e.id):''}</small></button>`;}).join('');
-      const title=item?`<div style="display:flex;align-items:center;gap:6px"><img style="width:46px;height:46px" src="./${item.icon}" alt=""><div><strong>${UI.esc(item.name)}</strong><div>${effects[item.effectType]} +${UI.fmtNum(S.nativeValue(item))} · +${lv}</div></div></div>`:`<strong>Chưa có ${labels[slot]}</strong>`;
+      const title=item?`<div style="display:flex;align-items:center;gap:6px"><img style="width:46px;height:46px" src="./${item.icon}" alt=""><div><strong>${UI.esc(item.name)}</strong><div>${effects[item.effectType]} +${S.nativeValue(item).toLocaleString('vi-VN')} · +${lv}</div></div></div>`:`<strong>Chưa có ${labels[slot]}</strong>`;
       let detail='';
       if(this.eqTab==='str'){
-        detail=title+(item?`<p>Phí cường hóa: ${UI.fmtNum(S.nativeCost(item)||0)} Bạc · Giới hạn +${S.levelCap('strengthLimit')}</p><div style="display:flex;gap:4px"><button id="btn-eq-up1" class="btn-gold btn-sm">+1</button><button id="btn-eq-up5" class="btn-imperial btn-sm">+5</button></div>`:'')+
+        detail=title+(item?`<p>Phí cường hóa: ${(S.nativeCost(item)||0).toLocaleString('vi-VN')} Bạc · Giới hạn +${S.levelCap('strengthLimit')}</p><div style="display:flex;gap:4px"><button id="btn-eq-up1" class="btn-gold btn-sm">+1</button><button id="btn-eq-up5" class="btn-imperial btn-sm">+5</button></div>`:'')+
           (next?`<div class="info-panel" style="margin-top:6px"><img style="width:32px;height:32px" src="./${next.icon}" alt=""> ${UI.esc(next.name)}<div>Yêu cầu cường hóa +${recipe.requireLevel}</div>${Object.entries(recipe.materials).map(([k,v])=>`<div>${UI.esc(n.materials[k].name)}: ${S.data.nativeMaterials[k]||0}/${v.value}</div>`).join('')}<button id="btn-native-upgrade" class="btn-gold btn-sm">Thăng bậc</button></div>`:'')+
           `<button id="btn-eq-swap" class="btn-jade btn-sm" style="margin-top:6px">Chọn trang bị (${avail.length})</button>`+(item?'<button id="btn-native-unequip" class="btn-imperial btn-sm">Tháo</button>':'')+
           '<div style="font-size:10px;margin-top:6px">Bách Chiến: hồi Kháng Kim, Phá Trận, Trại Kim. Giày: đổi điểm Tỷ Võ (chưa mở đường đổi). Hồi: chưa nối công thức chiến đấu.</div>';
@@ -675,15 +675,15 @@
       body.innerHTML = `
         <div class="bag-grid-5" style="margin-bottom:10px;">
           ${cells.map(c => `
-            <button class="bag-cell ${cur && cur.key === c.key ? 'selected' : ''}" data-bag-pick="${c.key}" type="button">
+            <button class="bag-cell ${cur && cur.key === c.key ? 'selected' : ''}" data-bag-pick="${c.key}" type="button" title="${UI.esc(c.name)} ×${c.cnt.toLocaleString('vi-VN')}">
               ${c.icon?`<img src="./${c.icon}" alt="${UI.esc(c.name)}">`:`<span style="font-size:10px">${UI.esc(c.name)}</span>`}
-              <span class="bc-cnt">${UI.fmtNum(c.cnt)}</span>
+              <span class="bc-cnt">${c.cnt.toLocaleString('vi-VN')}</span>
             </button>
           `).join('')}
         </div>
         ${cur ? `
           <div class="info-panel">
-            <div style="font-weight:900;color:#ffe891;font-size:14px;">${UI.esc(cur.name)} (×${UI.fmtNum(cur.cnt)})</div>
+            <div style="font-weight:900;color:#ffe891;font-size:14px;">${UI.esc(cur.name)} (×${cur.cnt.toLocaleString('vi-VN')})</div>
             <div style="font-size:12px;color:#e3c89a;margin:5px 0 10px;">${UI.esc(cur.desc)}</div>
             <div style="display:flex;gap:8px;">
               <button id="btn-bag-use" class="btn-gold" style="flex:1;" type="button" ${cur.act?"":"disabled"}>${cur.actLbl||"Chưa có thao tác"}</button>

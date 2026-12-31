@@ -121,7 +121,7 @@
 
     // R14.1 owner selection pilot: view-only, no Save fields or gameplay consumers.
     applyR141HeroPilot(body,def,prog,st,owned,role,tr,ls,nq,ns){
-      const requested=new URLSearchParams(location.search).get('hero-ui');
+      const requested=new URLSearchParams(location.search).get('hero-ui')||'a3-final';
       const finalJade=requested==='a3-final';
       const mode=finalJade?'a3':requested;
       if(!['a1','a2','a3'].includes(mode))return;

@@ -1155,3 +1155,171 @@
   .r143-master .r143-companion-rail h3{max-width:68px;margin:0;line-height:1.3}
   .r143-master .r143-companion-rail .det-slot{min-height:38px;grid-template-columns:32px minmax(0,1fr)}
 }
+
+
+/* R15 — approved Imperial Jade. Contextual presentation; no map or battle geometry changes. */
+#app-shell{
+ --panel-bg:linear-gradient(145deg,#33251d,#1b1713 75%);
+ --panel-border:#a48753;--panel-border-soft:#826747;
+ --gold-bright:#f2d39b;--gold-main:#dcb779;--text-light:#f4e7ce;--text-muted:#d1c1a6;
+ --subheader-bg:linear-gradient(90deg,#2a2018,#493023,#2a2018);
+ --card-bg:#281f18;--jade-accent:#567d61;
+ background:#1c1713;
+}
+body.theme-jade #app-shell{--panel-bg:linear-gradient(145deg,#2e3c30,#17231c);--subheader-bg:linear-gradient(90deg,#22372d,#354e3b,#22372d);--panel-border:#8d9a74}
+#app-shell:not(:has(#scr-hero-detail.active)) #global-header{background:#211b16;border-bottom:1px solid #b4935a;box-shadow:none}
+#app-shell:not(:has(#scr-hero-detail.active)) .hdr-inner{background:linear-gradient(180deg,#312b22,#201b16);height:62px;gap:3px 7px}
+#app-shell:not(:has(#scr-hero-detail.active)) .hdr-name{font-size:13px;color:#f1e3c9;white-space:normal;line-height:1.15}
+.hdr-cur-chip,.hdr-energy-wrap{border-radius:3px;background:#1b1a15;border-color:#8a7651;font-size:12px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.hdr-energy-wrap{color:#b9ddbb;border-color:#69846a}
+#app-shell:not(:has(#scr-hero-detail.active)) #global-dock{
+ background:linear-gradient(180deg,#32251d,#161411);border-top:1px solid #bc995f;padding:2px 6px calc(var(--safe-bottom) + 3px);gap:4px
+}
+#app-shell:not(:has(#scr-hero-detail.active)) .dock-btn{border:1px solid transparent;border-radius:2px;height:49px}
+#app-shell:not(:has(#scr-hero-detail.active)) .dock-btn img{height:46px;width:49px;filter:drop-shadow(0 1px 2px #080604)}
+#app-shell:not(:has(#scr-hero-detail.active)) .dock-btn.active{background:linear-gradient(#44634b,#243e31);border-color:#9c9c6c}
+.screen:not(#scr-home):not(#scr-campaign):not(#scr-hero-detail):not(#scr-gacha){background:var(--panel-bg)}
+.screen:not(#scr-hero-detail) .sub-hdr{background:var(--subheader-bg);border-color:#a98a55;box-shadow:none;height:44px}
+.screen:not(#scr-hero-detail) .sub-hdr-title{font:600 18px/1.25 Georgia,"Times New Roman",serif;letter-spacing:.25px;color:#f0d4a0;text-shadow:none}
+.screen:not(#scr-hero-detail) .screen-scroll{padding:10px;line-height:1.45;font-size:13px}
+#app-shell :is(button,summary,input,select):focus-visible{outline:2px solid #efcb83;outline-offset:2px}
+#app-shell:not(:has(#scr-hero-detail.active)) :is(.btn-gold,.btn-imperial,.btn-blue,.btn-jade),.modal-backdrop :is(.btn-gold,.btn-imperial,.btn-blue,.btn-jade){
+ border-radius:3px;box-shadow:none;text-shadow:none;border:1px solid #a98b59;
+ background:linear-gradient(#54432e,#382b20);color:#f4e2bd;font-size:13px;font-weight:600;min-height:34px;line-height:1.25;
+}
+#app-shell:not(:has(#scr-hero-detail.active)) .btn-gold,.modal-backdrop .btn-gold{background:linear-gradient(#94703d,#684a2b);color:#fff0ce}
+#app-shell:not(:has(#scr-hero-detail.active)) .btn-jade,.modal-backdrop .btn-jade{background:linear-gradient(#3d624d,#263d31);border-color:#869873;color:#e6f0dc}
+#app-shell:not(:has(#scr-hero-detail.active)) .btn-blue,.modal-backdrop .btn-blue{background:#36473c;border-color:#788b73;color:#e3eddd}
+#app-shell:not(:has(#scr-hero-detail.active)) button:disabled,.modal-backdrop button:disabled{opacity:.65;cursor:not-allowed}
+.screen:not(#scr-hero-detail) .tab-strip{background:#231b16;border-bottom:1px solid #94764c;gap:4px;flex-wrap:wrap}
+.screen:not(#scr-hero-detail) .tab-pill{font-size:13px;color:#dcc8a4;background:#30251d;border:1px solid #806647;border-radius:3px;padding:6px 9px;white-space:normal}
+.screen:not(#scr-hero-detail) .tab-pill.active{background:linear-gradient(#3b5b45,#253d31);border-color:#9fa47b;color:#f0e7d1}
+.screen:not(#scr-hero-detail) .info-panel,.modal-backdrop .info-panel{background:#2b231b;color:#f1e3c9;border:1px solid #806747;border-radius:3px;padding:10px;line-height:1.45;font-size:13px;overflow-wrap:anywhere}
+.screen:not(#scr-hero-detail) .h-card,.modal-backdrop .h-card{
+ background:linear-gradient(110deg,#30251d,#231d17);color:#f1e3cb;border:1px solid #826747;border-radius:3px;box-shadow:none;padding:9px;gap:10px;overflow-wrap:anywhere;
+}
+.screen:not(#scr-hero-detail) .hc-title,.modal-backdrop .hc-title{font-size:14px;color:#f1d2a0;line-height:1.35}
+.screen:not(#scr-hero-detail) .hc-desc,.modal-backdrop .hc-desc{font-size:12px;color:#d7c6ac;line-height:1.45}
+.screen:not(#scr-hero-detail) .h-card>button,.modal-backdrop .h-card>button{flex-shrink:0;max-width:42%;white-space:normal}
+.screen:not(#scr-hero-detail) .info-panel small,.modal-backdrop small{font-size:12px;color:#cbbba0}
+.screen:not(#scr-hero-detail) .bond-chip{font-size:12px;background:#30261e;border-color:#877050;color:#e1ccac}
+.screen:not(#scr-hero-detail) .bond-chip.on{background:#294635;border-color:#829b74;color:#d9edce}
+.modal-backdrop .modal-card:not(.r141-awake-modal){background:#251d17;border:1px solid #aa8a55;border-radius:4px;color:#f1e3c9;box-shadow:0 10px 30px #080503bc}
+.modal-backdrop .modal-hdr{background:linear-gradient(90deg,#30231a,#483124,#30231a);border-color:#aa8a55}
+.modal-backdrop .modal-hdr h3{font:600 17px/1.3 Georgia,"Times New Roman",serif;color:#f3d39d}
+.modal-backdrop .modal-body{font-size:13px;line-height:1.45;overflow-wrap:anywhere}
+.modal-backdrop .modal-close{border-radius:3px}
+.modal-backdrop .r141-awake-modal .h-card{background:#2b2923!important}
+/* Home: actual native scenery and portrait cards, no dashboard or background overlay. */
+#scr-home{padding:8px 8px 5px;background-position:center;background-size:cover}
+.home-hero-card{border:1px solid #c4a267;border-radius:3px;box-shadow:0 3px 8px #10090588}
+.home-hero-card .hh-name{white-space:normal;overflow:visible;text-overflow:clip;font-size:12px;line-height:1.2;overflow-wrap:anywhere}
+.home-hero-card .hh-foot{padding:3px 2px;background:linear-gradient(transparent,#1c120dee 24%);min-height:35px}
+.home-hero-card .hh-lv{font-size:11px}
+.home-bbar{border:1px solid #a78b57;border-radius:3px;background:linear-gradient(180deg,#493323e8,#211a14f5)}
+/* Roster and formation: portrait gallery and formation stages. */
+.mgmt-btn{background:linear-gradient(#3c2e22,#231c16);border:1px solid #806747;border-radius:3px}
+.mgmt-btn span{font-size:12px;color:#ebd1a0}
+.roster-cell{border-radius:3px;border-color:#8e7350;background:linear-gradient(#33271f,#231c17)}
+.roster-cell .rc-name,.form-col .fc-name,.equip-hero-btn span{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;font-size:12px;line-height:1.25;max-width:none}
+.roster-cell .rc-sub,.form-col .fc-stat{font-size:11px;white-space:normal;overflow-wrap:anywhere}
+.form-col{border-radius:3px;border-color:#a68b5c}
+.form-col.active,.roster-cell.selected,.equip-hero-btn.active,.eq-slot-btn.active,.bag-cell.selected{box-shadow:inset 0 0 0 1px #b6cf9d;border-color:#a1b48a;background-color:#2b4636}
+.form-col .fc-art{object-fit:contain}
+.search-input{background:#201b16;border:1px solid #9a8158;color:#f4e7ce;font-size:13px;border-radius:3px;min-width:0}
+.search-row{flex-wrap:wrap}
+.az-btn{font-size:12px}
+/* Equipment: three-part selection, no artificially huge blank detail panel. */
+.equip-layout{background:linear-gradient(#211b15d9,#211b15ee),url('../assets/orig_ui/eq_panel_bg.webp') center/cover;grid-template-columns:76px 68px minmax(0,1fr)}
+.equip-hero-btn,.eq-slot-btn{background:#291f18;border:1px solid #806747;border-radius:3px;min-width:0}
+.equip-hero-btn.active,.eq-slot-btn.active{background:#304737}
+.eq-slot-btn small{font-size:12px;white-space:normal}
+.equip-detail-pane{justify-content:flex-start;gap:9px;background:#261f18;border:1px solid #a48855;border-radius:3px;font-size:13px;line-height:1.45;overflow-wrap:anywhere;min-width:0}
+.equip-detail-pane p{margin:3px 0}
+.equip-detail-pane .eq-compare-row{background:#1c1914;border-bottom:1px solid #7f6643;font-size:13px}
+.equip-detail-pane .info-panel{margin:0}
+.equip-detail-pane .h-card{flex-wrap:wrap}
+.equip-detail-pane .h-card .hc-body{min-width:90px}
+/* Collection shelves and item inspection. Native item artwork remains unchanged. */
+.bag-cell{border-radius:3px;background:linear-gradient(#34271e,#201a15);border-color:#917651;padding:6px 6px 17px;min-width:0;overflow-wrap:anywhere}
+.bag-cell .bc-cnt{font-size:11px;background:#171611c9;color:#f3dfba;padding:1px 3px;max-width:100%;overflow-wrap:anywhere;text-shadow:none}
+.bag-cell>span:not(.bc-cnt){font-size:12px!important;line-height:1.25}
+.shop-shelf-wrap{background:linear-gradient(#211912bb,#211912dd),url('../assets/orig_ui/shop_bg.webp') center/cover}
+.shop-card{background:linear-gradient(#33271e,#211b16);border-radius:3px;border-color:#9c8054}
+.shop-card .sc-name{font-size:12px;min-height:30px;height:auto;overflow:visible}
+.shop-card .sc-price{font-size:12px;color:#f2cf95;flex-wrap:wrap}
+#trumps-body .h-card{border-left:3px solid #a48753}
+#trumps-body .h-card .hc-desc{white-space:normal}
+#pets-body .pet-stage-box{border-radius:3px;border-color:#b19664}
+#pets-body .info-panel>.info-panel{background:#1c211a;border-color:#6d8465}
+#pets-body .info-panel button{margin:2px;white-space:normal}
+#pets-body .pet-stage-box canvas{object-fit:contain}
+.train-wrap{font-size:13px;color:#f1dfbd}
+.train-bar-lbl,.train-bar-val{font-size:12px}
+.break-card{border-radius:3px}
+#skillup-body .roster-grid{gap:5px}
+/* Recruitment shrine and arena art: dedicated artwork space, never behind status text. */
+#gacha-body>.info-panel:first-child{background:#251c16;flex-wrap:wrap;gap:8px}
+.gacha-door-card{background:linear-gradient(#35271eee,#201a15f5);border-radius:3px;border-color:#a38654}
+.gacha-door-card .gd-cost{font-size:12px;line-height:1.35;text-align:center}
+.gacha-door-card>div:not(.gd-cost){font-size:13px!important;text-align:center}
+#arena-body>.info-panel:first-child{background:#292119!important}
+#arena-body>.info-panel:first-child:before{content:"";display:block;height:82px;background:url('../assets/orig_ui/lunjian_panel.webp') center/contain no-repeat;margin-bottom:6px}
+#guild-body>.info-panel:first-child{background-color:#282119;position:relative}
+#guild-body>.info-panel:first-child>div{background:#211b17dc;padding:4px 6px}
+.kyngo-tab span{font-size:12px}
+.pve-banner-btn{border-radius:3px;border-color:#ac8e5a}
+.map-chapter-bar,.map-chest-bar{background:#281f18;border-color:#a48855;font-size:12px}
+.map-node-label{font-size:11px}
+/* Desktop: broaden only management and home contexts. Map and battle retain original width and camera. */
+@media(min-width:900px){
+ #app-shell:has(:is(#scr-home,#scr-heroes,#scr-formation,#scr-equip,#scr-trumps,#scr-pets,#scr-bag,#scr-shop,#scr-gacha,#scr-book,#scr-train,#scr-break,#scr-skillup,#scr-kyngo,#scr-pve,#scr-tower,#scr-arena,#scr-guild,#scr-settings).active):not(:has(#scr-battle.active)){max-width:960px}
+ #app-shell:has(#scr-home.active):not(:has(#scr-battle.active)){max-width:760px}
+ #app-shell:has(:is(#scr-campaign,#scr-battle).active){max-width:430px}
+ #app-shell:not(:has(#scr-hero-detail.active)) .hdr-inner{grid-template-columns:1fr auto auto auto;grid-template-rows:1fr;height:44px;padding:5px 16px}
+ #app-shell:has(:is(#scr-campaign,#scr-battle).active) .hdr-inner{grid-template-columns:1fr auto;grid-template-rows:1fr 1fr;height:62px;padding:4px 8px}
+ #app-shell:not(:has(#scr-hero-detail.active)) #global-dock{padding-left:8%;padding-right:8%}
+ #scr-home .home-hero-card{height:clamp(120px,26vh,200px)}
+ #scr-home .home-squad-row{gap:8px}
+ #scr-home .home-utils-row{justify-content:space-evenly}
+ #scr-home .home-medallions{gap:24px}
+ #scr-home .med-center{width:150px;height:150px}
+ #scr-home .med-side{width:106px;height:106px}
+ .screen:not(#scr-hero-detail) .screen-scroll{padding:12px 16px}
+ #heroes-body .mgmt-grid{grid-template-columns:repeat(8,minmax(0,1fr));gap:8px}
+ .roster-grid{grid-template-columns:repeat(8,minmax(0,1fr));gap:8px}
+ #formation-body .form-cols{gap:10px}
+ .form-col{padding:8px 5px}
+ .form-col .fc-art{max-width:112px;height:110px}
+ .form-col .fc-name{font-size:14px}
+ .form-col .fc-stat{font-size:12px}
+ .equip-layout{grid-template-columns:152px 104px minmax(0,1fr);gap:12px;padding:14px}
+ .equip-hero-btn{flex-direction:row;gap:8px;padding:6px;text-align:left}
+ .equip-hero-btn img{width:46px;height:46px}
+ .equip-hero-btn span{font-size:13px}
+ .equip-detail-pane{padding:16px;font-size:14px}
+ .equip-detail-pane .h-card{flex-wrap:nowrap}
+ #bag-body{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(220px,1fr);align-items:start;gap:12px}
+ #bag-body>.info-panel{position:sticky;top:0}
+ #bag-body .bag-grid-5{grid-template-columns:repeat(6,minmax(0,1fr))}
+ .shop-grid-3x3{grid-template-columns:repeat(5,minmax(0,1fr))}
+ .shop-card img{width:56px;height:56px}
+ #trumps-body,#pets-body{display:block}
+ #trumps-body .h-card .hc-ico,#pets-body .h-card .hc-ico{width:58px;height:58px}
+ #pets-body .pet-stage-box{height:230px;max-width:480px;margin:0 auto 10px}
+ .gacha-doors{gap:15px}
+ .gacha-door-card .gd-door{height:clamp(190px,33vh,260px)}
+ .gacha-door-card .gd-btn img{max-width:150px;height:42px}
+ .modal-backdrop .modal-card:not(.r141-awake-modal):not(.end-modal-card){max-width:660px}
+ #app-shell:has(:is(#scr-campaign,#scr-battle).active) .modal-backdrop .modal-card{max-width:392px}
+}
+@media(max-width:450px){
+ .hdr-cur-chip{font-size:11px;padding:2px 4px;gap:2px}
+ .hdr-cur-chip img{width:13px;height:13px}
+ .home-hero-card .hh-name{font-size:11px}
+ .screen:not(#scr-hero-detail) .h-card{gap:6px;padding:7px}
+ .screen:not(#scr-hero-detail) .h-card>button{max-width:39%;padding:5px 6px}
+ .equip-layout{grid-template-columns:67px 61px minmax(0,1fr);gap:4px;padding:6px}
+ .equip-hero-btn span{font-size:11px}
+ .bag-cell .bc-cnt{font-size:10px}
+}

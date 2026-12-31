@@ -354,3 +354,15 @@
   height: 100%;
   background: url('../assets/orig_ui/end_dmg_bar.webp') left / cover no-repeat, linear-gradient(90deg, #ff9100, #ffea00);
 }
+
+/* R15: HUD material pass only; original arena/deck geometry and input hit targets unchanged. */
+#scr-battle .battle-top-hud{background:linear-gradient(180deg,#241d17eb,transparent)}
+#scr-battle .bt-pill,#scr-battle .bt-loots{background:#241e17e8;border-color:#9e8559;border-radius:3px}
+#scr-battle .bt-pill.wave{background:#623c2a;border-color:#b4935e;color:#f2d39d}
+#scr-battle .bt-stage-name{color:#f2d49e}
+#scr-battle .bt-pause-btn{background:#2e251c;border-color:#ad905c;border-radius:3px;color:#f1d2a0}
+#scr-battle .battle-deck{background:linear-gradient(180deg,#382b20,#211b15);border-color:#b3915c}
+#scr-battle .b-card{border-color:#b09261;border-radius:3px}
+#scr-battle .b-card.ready{border-color:#d6cd91;box-shadow:0 0 7px #97b87899}
+#scr-battle .orb-btn{border-color:#a78a58}
+#scr-battle .end-modal-card{border-color:#b09261;background:#282017}
