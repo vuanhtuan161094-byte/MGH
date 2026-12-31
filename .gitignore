@@ -1,0 +1,10 @@
+/game/
+/private/
+*.zip
+*.xapk
+*.apk
+*.obb
+*.bin
+*.bundle
+__pycache__/
+.env
