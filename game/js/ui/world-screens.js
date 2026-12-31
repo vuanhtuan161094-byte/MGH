@@ -579,6 +579,10 @@
           UI.toast('Báo danh thành công: +1.200 KNB, +5 Thiếp, +30 Tiên Đan!');
         };
       } else if (this.kyngoTab === 'lvup') {
+        if(S.campaignNativeMode()){
+          body.innerHTML=S.nativeLevelRewardRows().map(([id,lv,reward])=>{const claimed=S.nativeLevelClaimed(id,lv),ok=S.data.playerLv>=lv;return `<div class="h-card"><img class="hc-ico" src="./assets/ui/chest.webp" alt=""><div class="hc-body"><div class="hc-title">Quà Đạt Cấp ${lv}</div><div class="hc-desc">${Object.entries(reward).map(([k,v])=>UI.esc(S.nativeLevelRewardItem(k)?.name||k)+' ×'+UI.fmtNum(v)).join(' · ')}</div></div><button class="btn-gold btn-sm" data-r11-level-reward="${id}" ${!ok||claimed?'disabled':''}>${claimed?'Đã nhận / kế thừa':ok?'Nhận':'Lv.'+lv}</button></div>`;}).join('');
+          body.querySelectorAll('[data-r11-level-reward]').forEach(b=>b.onclick=()=>{const msg=S.claimNativeLevelReward(Number(b.dataset.r11LevelReward));if(msg===null)return UI.toast('Chưa đủ điều kiện!');this.app.refreshHeader();this.renderKyNgo();UI.toast(msg);});return;
+        }
         const packs = [10, 20, 30, 40, 50];
         body.innerHTML = packs.map(lv => {
           const claimed = k.claimedLv.includes(lv);

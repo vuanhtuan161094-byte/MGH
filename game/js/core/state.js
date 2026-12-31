@@ -270,6 +270,22 @@
       }
       return {count:done,error,reward:'+'+(this.data.gold-old.gold)+' Bạc · +'+(this.data.heroRice-old.rice)+' Gạo · +'+(this.data.playerExp-old.xp)+' EXP'};
     },
+    nativeLevelRewardRows(){return [[1,5,{"11":1000000,"2020":5,"3006":3}],[2,7,{"1":1000000,"3006":3,"22512":1}],[3,10,{"11":1000000,"2020":5,"3006":3}],[4,12,{"1":1000000,"2016":10,"22512":1}],[5,14,{"11":1000000,"2016":10,"3007":3}],[6,17,{"1":1000000,"2017":5,"3007":3}],[7,20,{"11":1000000,"2017":5,"5003":200}],[8,25,{"1":1500000,"2017":5,"7001":50}],[9,30,{"11":1000000,"2020":5,"5004":10}],[10,35,{"1":1500000,"2020":5,"5003":200}],[11,40,{"11":1000000,"2020":5,"5004":10}],[12,45,{"1":2000000,"2020":5,"5003":300}],[13,50,{"11":2000000,"2020":5,"5004":30}],[14,55,{"1":2000000,"2020":5,"5003":300}],[15,60,{"11":2000000,"2020":5,"5004":30}],[16,65,{"1":2000000,"2020":5,"5003":300}],[17,70,{"11":2000000,"2020":5,"5004":30}],[18,75,{"1":2000000,"2020":5,"5003":300}],[19,80,{"11":2000000,"2020":5,"5004":30}],[20,85,{"1":2000000,"4300":10,"10015":1}],[21,90,{"11":2000000,"4300":10,"10016":1}],[22,95,{"1":2000000,"4300":10,"11009":1}],[23,100,{"11":2000000,"4299":10,"11010":1}]];},
+    nativeLevelRewardItem(id){
+      return this.gameData.nativeCampaignR10?.items[id]||{"2016":{"name":"Tiên Dược","source":"Quà đạt cấp native"},"2017":{"name":"Thần Dược","source":"Quà đạt cấp native"},"4299":{"name":"Thần Phách","source":"Sự kiện đặc biệt / quà đạt cấp"},"4300":{"name":"Tiên Phách","source":"Đấu liên server và sự kiện / quà đạt cấp"},"22512":{"name":"Mảnh Đào","source":"Mua từ Tiệm Thần Bí / quà đạt cấp"}}[id]||this.gameData.nativeItemsR81?.gems.find(x=>String(x.rawId)===String(id))||this.gameData.nativeHeroesR82?.materials[id]||this.gameData.nativeItemsR81?.materials[id]||null;
+    },
+    nativeLevelClaimed(id,lv){
+      return !!this.data.nativeLevelClaims?.[id]||!!this.data.kyngo.claimedLv?.includes(lv);
+    },
+    claimNativeLevelReward(id){
+      if(!this.campaignNativeMode())return null;
+      const row=this.nativeLevelRewardRows().find(x=>x[0]===id);
+      if(!row||this.data.playerLv<row[1]||this.nativeLevelClaimed(row[0],row[1]))return null;
+      this.data.nativeLevelClaims=this.data.nativeLevelClaims||{};
+      this.data.nativeLevelClaims[id]=true;
+      const names=Object.entries(row[2]).map(([k,v])=>this.grantMissionItem(k,v)).filter(Boolean);
+      this.save();return names.join(' · ');
+    },
     lootCount(id){return this.data.nativeCampaign?.loot?.[String(id)]||0;},
     consumeLoot(id,count){
       if(!Number.isInteger(count)||count<=0||this.lootCount(id)<count)return false;
@@ -353,10 +369,10 @@
         else if(ni.gems.some(x=>String(x.rawId)===id)){for(let j=0;j<count;j++)this.addNativeGem('gem_'+id);}
         else if(this.gameData.trumps.some(x=>x.id==='tr_'+id)){if(!d.ownedTrumps.includes('tr_'+id))d.ownedTrumps.push('tr_'+id);else return '';}
         else if(this.gameData.lingshou.some(x=>x.id==='ls_'+id)){if(!d.ownedLingshou.includes('ls_'+id))d.ownedLingshou.push('ls_'+id);else return '';}
-        else if(n.items[id]||ni.magic.some(x=>String(x.rawId)===id)||ni.equipment2_piece[id]||ni.lingshou_piece[id]||ni.pets.some(x=>String(x.pieceId)===id))d.nativeCampaign.loot[id]=(d.nativeCampaign.loot[id]||0)+count;
+        else if(this.nativeLevelRewardItem(id)||ni.magic.some(x=>String(x.rawId)===id)||ni.equipment2_piece[id]||ni.lingshou_piece[id]||ni.pets.some(x=>String(x.pieceId)===id))d.nativeCampaign.loot[id]=(d.nativeCampaign.loot[id]||0)+count;
         else return '';
       }
-      return '+'+count.toLocaleString('vi-VN')+' '+(n.items[id]?.name||id);
+      return '+'+count.toLocaleString('vi-VN')+' '+(this.nativeLevelRewardItem(id)?.name||id);
     },
     grantMissionRewards(rewards){return Object.entries(rewards||{}).map(([k,v])=>this.grantMissionItem(k,v.value)).filter(Boolean);},
     settleNativeMission(id,stars,sweep=false){

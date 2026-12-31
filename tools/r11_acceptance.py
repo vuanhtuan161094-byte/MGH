@@ -49,15 +49,24 @@ with sync_playwright() as p:
         return ev("()=>({level:MHGH_State.data.playerLv,team:MHGH_State.data.squad.length,rice:MHGH_State.data.heroRice,stars:MHGH_State.data.nativeCampaign.stars})")
     test("fresh_actual_tutorial_hub_and_capacity",early)
     def sweep():
-        old=ev("()=>({food:MHGH_State.data.food,gold:MHGH_State.data.gold,xp:MHGH_State.data.playerExp,claimed:MHGH_State.data.nativeCampaign.completeClaimed[1001]})")
+        old=ev("()=>({food:MHGH_State.data.food,gold:MHGH_State.data.gold,xp:MHGH_State.data.playerExp,level:MHGH_State.data.playerLv,claimed:MHGH_State.data.nativeCampaign.completeClaimed[1001]})")
         nav("campaign");click('[data-native-hub="1001"]');click('[data-r11-sweep="1001"]')
-        d=ev("()=>({food:MHGH_State.data.food,gold:MHGH_State.data.gold,xp:MHGH_State.data.playerExp,attempts:MHGH_State.data.nativeCampaign.attempts[1001].count,claimed:MHGH_State.data.nativeCampaign.completeClaimed[1001]})")
+        d=ev("()=>({food:MHGH_State.data.food,gold:MHGH_State.data.gold,xp:MHGH_State.data.playerExp,level:MHGH_State.data.playerLv,attempts:MHGH_State.data.nativeCampaign.attempts[1001].count,claimed:MHGH_State.data.nativeCampaign.completeClaimed[1001]})")
         # First mission's native 5 Lương, 500 Bạc, 150 XP. Level-up adds 10 Lương.
-        assert d["gold"]-old["gold"]==5000 and d["xp"]-old["xp"]==1500 and d["attempts"]==11 and d["claimed"]
-        assert d["food"]>=old["food"]-50 and d["food"]<=old["food"]-20
+        assert d["gold"]-old["gold"]==5000 and d["xp"]-old["xp"]==1500 and d["attempts"]==11 and d["claimed"],(old,d)
+        assert d["food"]==old["food"]-50+10*(d["level"]-old["level"]),(old,d)
         assert ev("()=>MHGH_State.sweepNativeMission(619999,10).count===0")
         return d
     test("paid_sweep_no_duplicate_first_reward",sweep)
+    def level_reward():
+        old=ev("()=>({rice:MHGH_State.data.heroRice,ticket:MHGH_State.heroMaterialCount(2020),mat:MHGH_State.data.nativeMaterials[3006]||0})")
+        nav("kyngo");click('[data-kn-tab="lvup"]');assert page.locator('[data-r11-level-reward]').count()==23
+        click('[data-r11-level-reward="1"]')
+        d=ev("()=>({rice:MHGH_State.data.heroRice,ticket:MHGH_State.heroMaterialCount(2020),mat:MHGH_State.data.nativeMaterials[3006]||0})")
+        assert d["rice"]-old["rice"]==1000000 and d["ticket"]-old["ticket"]==5 and d["mat"]-old["mat"]==3,(old,d)
+        assert page.locator('[data-r11-level-reward="1"]').is_disabled() and page.locator('[data-r11-level-reward="23"]').is_disabled()
+        return d
+    test("earned_level5_native_reward_once",level_reward)
     def threshold():
         d=ev("""()=>{const S=MHGH_State,d=S.data;d.playerLv=82;d.playerExp=S.xpThreshold(82);d.food=100;
           const old=d.playerExp;S.addExp(1);return {old,threshold:S.xpThreshold(83),lv:d.playerLv,food:d.food,cap:S.teamCapacity()};}""")
@@ -92,6 +101,11 @@ with sync_playwright() as p:
         assert d=={"ok":[True,True,True],"remaining":[0,0,0],"dup":False,"catalog":[243,95]},d
         return d
     test("isolated_collectible_exact_piece_consumers",collectibles)
+    def late_reward():
+        d=ev("""()=>{const S=MHGH_State,d=S.data;d.playerLv=90;const before=d.heroRice,a=S.lootCount(4300),g=d.nativeGemCounts.gem_10016||0;const r=S.claimNativeLevelReward(21),repeat=S.claimNativeLevelReward(21);return {rice:d.heroRice-before,phach:S.lootCount(4300)-a,gem:(d.nativeGemCounts.gem_10016||0)-g,ok:!!r,repeat:repeat===null};}""")
+        assert d=={"rice":2000000,"phach":10,"gem":1,"ok":True,"repeat":True},d
+        return d
+    test("isolated_level90_native_reward_and_ownership",late_reward)
     def persist():
         old=ev("()=>JSON.stringify({starter:MHGH_State.data.journeyStarter,magic:MHGH_State.data.nativeMagic,loot:MHGH_State.data.nativeCampaign.loot,items:MHGH_State.data.ownedTrumps,lv:MHGH_State.data.playerLv})")
         boot()
