@@ -373,7 +373,7 @@
 
       body.innerHTML = `
         <div class="info-panel" style="display:flex;justify-content:space-between;align-items:center;">
-          <span>📜 Phiếu chiêu mộ (V4): <strong style="color:#69f0ae;">${S.data.summonTicket}</strong></span>
+          <span>${S.heroNativeMode()?"Ngân Bài "+S.heroMaterialCount(2019)+" · Kim Bài "+S.heroMaterialCount(2020)+" · ":""}📜 Phiếu chiêu mộ (V4): <strong style="color:#69f0ae;">${S.data.summonTicket}</strong></span>
           <span>💎 KNB: <strong style="color:#ffe891;">${UI.fmtNum(S.data.knb)}</strong></span>
           <span>👥 ${S.data.ownedHeroes.length}/${gd.heroes.length}</span>
         </div>
@@ -388,7 +388,7 @@
           <div class="gacha-door-card">
             <img class="gd-door" src="./assets/orig_ui/gacha_door_high.webp" alt="Vạn Lý Tầm Hiệp">
             <div style="font-size:11px;font-weight:900;color:#ffd740;">Vạn Lý Tầm Hiệp</div>
-            <div class="gd-cost">280 KNB (Tỉ lệ UR cao)</div>
+            <div class="gd-cost">280 KNB${S.heroNativeMode()?" / 1 Kim Bài (V4 odds)":" (Tỉ lệ UR cao)"}</div>
             <button class="gd-btn" data-pull="single_high" type="button"><img src="./assets/orig_ui/gacha_btn_call.webp" alt="Mời"></button>
           </div>
           <div class="gacha-door-card" style="border-color:#ffea70;">
@@ -411,7 +411,8 @@
       const UI = global.MHGH_UI;
       let count = 1, guaranteeUr = false;
       if (kind === 'single_common') {
-        if (S.data.summonTicket > 0) S.data.summonTicket--;
+        if(S.heroNativeMode()&&S.heroMaterialCount(2019)>0)S.addHeroMaterial(2019,-1);
+        else if (S.data.summonTicket > 0) S.data.summonTicket--;
         else if (S.isNormal()) {
           const cost = gd.nativeProgressionR8.recruitment.juniorCallCost;
           if (S.data.knb < cost) return UI.toast('Cần '+cost+' KNB hoặc 1 Phiếu chiêu mộ!');
@@ -419,8 +420,8 @@
         } else if (S.data.gold >= 50000) S.data.gold -= 50000;
         else return UI.toast('Không đủ Phiếu chiêu mộ hoặc 50K Bạc!');
       } else if (kind === 'single_high') {
-        if (S.data.knb < 280) return UI.toast('Cần 280 KNB!');
-        S.data.knb -= 280;
+        if(S.heroNativeMode()&&S.heroMaterialCount(2020)>0)S.addHeroMaterial(2020,-1);
+        else {if (S.data.knb < 280) return UI.toast('Cần 280 KNB hoặc Kim Bài!');S.data.knb -= 280;}
       } else {
         if (S.data.knb < 2480) return UI.toast('Cần 2.480 KNB!');
         S.data.knb -= 2480;
@@ -812,11 +813,12 @@
         S.data.stats.battlesWon = (S.data.stats.battlesWon || 0) + 1;
         const gainGold = (st.rewardGold || 10000) + (res.lootGold || 0);
         const gainKnb = st.rewardKnb || 100;
-        const gainExp = st.rewardExp || 150;
+        const nativeGrant = res.mode==='campaign'&&st.id?S.grantHeroHub(st.id):null;
+        const gainExp = nativeGrant?nativeGrant.xp:(st.rewardExp || 150);
         S.data.gold += gainGold;
         S.data.knb += gainKnb;
         S.addExp(gainExp);
-        bonusText = `+${UI.fmtNum(gainGold)} Bạc · +${gainKnb} KNB · +${gainExp} EXP`;
+        bonusText = `+${UI.fmtNum(gainGold)} Bạc · +${gainKnb} KNB · +${gainExp} EXP`+(nativeGrant?' · +'+UI.fmtNum(nativeGrant.rice)+' Gạo':'');
 
         if (res.mode === 'campaign' && st.id) {
           bonusText += S.grantNativeHub(st.id);

@@ -624,6 +624,10 @@
       }
 
       if(S.nativeMode()&&this.bagTab==='items')for(const [k,v] of Object.entries(S.data.nativeMaterials))if(v>0){const m=gd.nativeItemsR81.materials[k];if(m)cells.push({key:'native_mat_'+k,name:m.name,cnt:v,icon:['3008','3010'].includes(k)?'assets/items/shop/'+k+'.webp':null,desc:m.sourceHint,act:()=>this.app.navigate('equip'),actLbl:'Tới thăng bậc'});}
+      if(S.heroNativeMode()&&this.bagTab==='items'){
+        cells.push({key:'native_hero_rice',name:'Gạo',cnt:S.data.heroRice,icon:null,desc:'Dùng tăng cấp và tăng sao võ hiệp (native; khác Lương xuất chiến).',act:()=>this.app.navigate('heroes'),actLbl:'Tới võ hiệp'});
+        for(const [k,v] of Object.entries(S.data.heroMaterials))if(v>0){const n=gd.nativeHeroesR82.materials[k];if(n)cells.push({key:'hero_mat_'+k,name:n.name,cnt:v,icon:null,desc:n.source,act:()=>this.app.navigate('heroes'),actLbl:'Tới võ hiệp'});}
+      }
       const cur = cells.find(c => c.key === this.selectedBagKey) || cells[0];
       if (cur) this.selectedBagKey = cur.key;
 

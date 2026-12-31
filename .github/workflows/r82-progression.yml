@@ -1,0 +1,28 @@
+name: R8.2 native progression transfer
+on:
+  push:
+    branches: [development]
+    paths: ['.github/workflows/r82-progression.yml']
+permissions:
+  contents: read
+jobs:
+  transfer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: development
+      - name: Transfer verified progression subset (no full extraction)
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          curl -fL --retry 2 --max-time 240 -A 'APKPure/3.20.51 (Linux; Android 12)' 'https://d.apkpure.net/b/XAPK/mobi.mgh.mong.daihiep?version=latest' -o "$RUNNER_TEMP/mgh.xapk"
+          echo "8c4f7974a301fed31694fe891866686aa05dee7b9873472ac6d15961856f068d  $RUNNER_TEMP/mgh.xapk" | sha256sum -c -
+          python3 tools/build_native_heroes_r82.py "$RUNNER_TEMP/mgh.xapk"
+          python3 game/tools/build_sw.py
+          find game/js -name '*.js' -print0 | xargs -0 -r -n1 node --check
+          git add game/assets/data/native_heroes_r82.json game/sw.js
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Import verified native hero progression subset'
+          git push origin HEAD:refs/heads/development

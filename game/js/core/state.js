@@ -204,6 +204,130 @@
     isNormal() { return this.data.profile === 'normal'; },
     isDemo() { return DEMO_SLOT && this.data.profile === 'demo'; },
     nativeMode() { return this.isNormal() && !!this.gameData.nativeItemsR81; },
+    heroNativeMode() { return this.isNormal() && !!this.gameData.nativeHeroesR82; },
+    heroChain(id) { return this.heroNativeMode() ? this.gameData.nativeHeroesR82.heroes[id] : null; },
+    heroCard(id) { return this.heroChain(id)?.cards[this.getHeroProg(id).stars] || null; },
+    heroNext(id) {
+      const c=this.heroCard(id),chain=this.heroChain(id);
+      const next=c&&chain.cards[c.starLevel+1];
+      return next&&c.advId===next.id?next:null;
+    },
+    heroMigrate() {
+      if(!this.heroNativeMode())return;
+      const d=this.data,n=this.gameData.nativeHeroesR82;
+      if(!d.heroMaterials)d.heroMaterials={};
+      if(!Number.isFinite(d.heroRice))d.heroRice=0;
+      if(!d.heroRewardClaimed)d.heroRewardClaimed={};
+      if(d.heroProgressVersion!==1){
+        const threshold=n.user_level[d.playerLv]?.xp||0;
+        d.heroLegacyExp={level:d.playerLv,exp:d.playerExp};
+        d.playerExp=threshold+Math.max(0,Number(d.playerExp)||0);
+        d.heroProgressVersion=1;
+      }
+      for(const id of d.ownedHeroes)this.initHeroProgress(id);
+    },
+    initHeroProgress(id) {
+      if(!this.heroNativeMode())return;
+      const p=this.data.heroes[id],n=this.gameData.nativeHeroesR82;
+      if(!p)return;
+      if(!Number.isFinite(p.nativeXP))p.nativeXP=n.card_level[p.lv]?.xp||0;
+      if(!Number.isFinite(p.nativeSkillFails))p.nativeSkillFails=0;
+      if(!Number.isFinite(p.nativeAnchorStar))p.nativeAnchorStar=p.stars;
+      const c=n.heroes[id]?.cards[p.stars];
+      if(c)p.nativeCardId=c.id;
+    },
+    heroMaterialCount(k) {
+      return String(k)==='5004'?this.data.breakStone:(this.data.heroMaterials?.[k]||0);
+    },
+    addHeroMaterial(k,v) {
+      if(String(k)==='5004'){this.data.breakStone+=v;return;}
+      this.data.heroMaterials[k]=(this.data.heroMaterials[k]||0)+v;
+    },
+    heroMaterialsText(materials) {
+      const n=this.gameData.nativeHeroesR82;
+      return Object.entries(materials||{}).map(([k,v])=>(n.materials[k]?.name||(k==='5004'?'Thần Đan':'ID '+k))+' '+this.heroMaterialCount(k)+'/'+(typeof v==='number'?v:v.value)).join(' · ');
+    },
+    heroCanPay(materials) {
+      return Object.entries(materials||{}).every(([k,v])=>{const q=typeof v==='number'?v:v.value;return Number.isInteger(q)&&q>=0&&this.heroMaterialCount(k)>=q;});
+    },
+    heroPay(materials) {
+      for(const [k,v] of Object.entries(materials||{}))this.addHeroMaterial(k,-(typeof v==='number'?v:v.value));
+    },
+    heroLevelQuote(id) {
+      if(!this.heroNativeMode()||!this.data.ownedHeroes.includes(id))return null;
+      const p=this.getHeroProg(id),n=this.gameData.nativeHeroesR82;
+      const cap=this.levelCap('cardLevelLimit'),xp=n.card_level[p.lv+1]?.xp;
+      const delta=xp-p.nativeXP;
+      if(p.lv>=cap||!Number.isFinite(delta)||delta<=0)return null;
+      return {cost:Math.round(delta*n.settings.advSwallowSoulMod),xp};
+    },
+    heroLevelNative(id) {
+      const q=this.heroLevelQuote(id);if(!q||this.data.heroRice<q.cost)return false;
+      const p=this.getHeroProg(id);this.data.heroRice-=q.cost;p.lv++;p.nativeXP=q.xp;this.save();return true;
+    },
+    heroStarQuote(id) {
+      const c=this.heroCard(id),next=this.heroNext(id),p=this.getHeroProg(id),n=this.gameData.nativeHeroesR82;
+      if(!c||!next||!this.data.ownedHeroes.includes(id))return null;
+      const r=n.card_star_level[c.starLevel];if(!r||r.advSoul<0)return null;
+      // Primary material route only. Alternative special-material server choice HOLD.
+      return {next:next.id,star:next.starLevel,minLevel:r.upgradeLevelLimt,rice:r.advSoul,materials:c.advMaterial};
+    },
+    heroStarNative(id) {
+      if(!this.heroNativeMode())return false;
+      const q=this.heroStarQuote(id),p=this.getHeroProg(id);
+      if(!q||p.lv<q.minLevel||this.data.heroRice<q.rice||!this.heroCanPay(q.materials))return false;
+      this.heroPay(q.materials);this.data.heroRice-=q.rice;p.stars=q.star;p.nativeCardId=q.next;this.save();return true;
+    },
+    heroPieceQuote(id) {
+      const chain=this.heroChain(id);if(!chain)return null;
+      const n=this.gameData.nativeHeroesR82,c=chain.cards[1],r=c&&n.card_piece[c.breakPieceId];
+      if(!r||r.cardId!==c.id||r.requireNum<=0)return null;
+      return {id:c.id,piece:c.breakPieceId,count:r.requireNum};
+    },
+    heroRecruitNative(id) {
+      const q=this.heroPieceQuote(id);
+      if(!q||this.data.ownedHeroes.includes(id)||this.heroMaterialCount(q.piece)<q.count)return false;
+      this.heroPay({[q.piece]:q.count});
+      this.data.ownedHeroes.push(id);const p=makeHeroProg(id,false);p.stars=1;this.data.heroes[id]=p;
+      this.initHeroProgress(id);this.save();return true;
+    },
+    heroSkillQuote(id) {
+      if(!this.heroNativeMode()||!this.data.ownedHeroes.includes(id))return null;
+      const p=this.getHeroProg(id),r=this.gameData.nativeHeroesR82.skill_upgrade[p.skillLv];
+      if(!r||r.chance<0||p.skillLv>=6)return null;
+      return {materials:r.material,chance:Math.min(100,r.chance+Math.max(0,p.nativeSkillFails||0)*this.gameData.nativeHeroesR82.settings.upgradeSkillFailAddChance*100)};
+    },
+    heroSkillNative(id) {
+      if(!this.heroNativeMode()||!this.canAccess('skillup'))return null;
+      const q=this.heroSkillQuote(id),p=this.getHeroProg(id);
+      if(!q||!this.heroCanPay(q.materials))return null;
+      this.heroPay(q.materials);
+      // Explicit local RNG adapter to displayed client rate, not server replay.
+      const success=Math.random()*100<q.chance;
+      if(success){p.skillLv++;p.nativeSkillFails=0;}else p.nativeSkillFails++;
+      this.save();return success;
+    },
+    heroAdvanceRow(level) {return this.heroNativeMode()?this.gameData.nativeHeroesR82.card_advance_level[level]:null;},
+    heroAdvanceFactor(level) {return 1+(this.heroAdvanceRow(level)?.advAttrs?.[0]?.[1]??(level||0)*0.05);},
+    heroStarRatio(id,field) {
+      const p=this.getHeroProg(id),chain=this.heroChain(id),a=chain?.cards[p.nativeAnchorStar],c=chain?.cards[p.stars];
+      const old=1+Math.max(0,(p.nativeAnchorStar??p.stars)-4)*0.14;
+      if(!a||!c||!(a[field]>0))return 1+Math.max(0,p.stars-4)*0.14;
+      return old*c[field]/a[field];
+    },
+    grantHeroHub(stageId) {
+      if(!this.heroNativeMode())return null;
+      const d=this.data,n=this.gameData.nativeHeroesR82,r=n.routes[stageId];if(!r)return null;
+      const first=!d.heroRewardClaimed[stageId],grants={...r.rewards};
+      if(first)for(const [k,v] of Object.entries(r.first))grants[k]=(grants[k]||0)+v;
+      // Same compressed-hub adapter as R8.1: one of each evidenced rare
+      // hero material on first clear; never claim original random drop odds.
+      if(first)for(const k of r.rare)grants[k]=(grants[k]||0)+1;
+      d.heroRewardClaimed[stageId]=true;
+      d.heroRice+=grants[11]||0;
+      for(const [k,v] of Object.entries(grants))if(n.materials[k])this.addHeroMaterial(k,v);
+      return {rice:grants[11]||0,xp:grants[31]||0};
+    },
     equipmentSlots() { return this.nativeMode() ? ['helm','weapon','armor','belt','shoe'] : ['weapon','armor','helm','shoe']; },
     equipmentCatalog() { return this.nativeMode() ? this.gameData.nativeItemsR81.equipment : this.gameData.equipment; },
     findEquipment(id) { return this.equipmentCatalog().find(e=>e.id===id); },
@@ -441,6 +565,7 @@
         if (typeof p.skillLv !== 'number') p.skillLv = 1;
       });
       this.nativeMigrate();
+      this.heroMigrate();
     },
 
     save() {
@@ -473,6 +598,7 @@
       if (!s.ownedHeroes.includes(id)) {
         s.ownedHeroes.push(id);
         s.heroes[id] = makeHeroProg(id, false);
+        this.initHeroProgress(id);
         if (s.gm.autoLevel) {
           s.heroes[id].lv = Math.max(s.heroes[id].lv, s.playerLv);
           s.heroes[id].stars = 5;
@@ -504,12 +630,12 @@
 
       const lvFactor = 1 + (p.lv - 1) * 0.065;
       const starFactor = 1 + Math.max(0, p.stars - 4) * 0.14;
-      const breakFactor = 1 + (p.breakLv || 0) * 0.05; // +5% all stats per Đột Phá!
+      const breakFactor = this.heroAdvanceFactor(p.breakLv||0); // native cumulative factor for normal profile
       const talentFactor = 1 + Math.max(0, (def.talent || 14) - 13) * 0.06;
 
-      let hp = Math.round(def.hp * lvFactor * starFactor * breakFactor * talentFactor);
-      let atk = Math.round(def.atk * lvFactor * starFactor * breakFactor * talentFactor);
-      let df = Math.round(def.def * lvFactor * starFactor * breakFactor * talentFactor);
+      let hp = Math.round(def.hp * lvFactor * (this.heroNativeMode()?this.heroStarRatio(heroId,'hp'):starFactor) * breakFactor * talentFactor);
+      let atk = Math.round(def.atk * lvFactor * (this.heroNativeMode()?this.heroStarRatio(heroId,'attack'):starFactor) * breakFactor * talentFactor);
+      let df = Math.round(def.def * lvFactor * (this.heroNativeMode()?this.heroStarRatio(heroId,'defense'):starFactor) * breakFactor * talentFactor);
       let spd = Math.round((def.spd || 60) + p.stars * 2 + (p.breakLv || 0) * 1.5);
       let crit = Math.min(75, Math.round((def.crit || 20) + Math.max(0, p.stars - 4) * 3 + (p.breakLv || 0)));
 
@@ -620,6 +746,18 @@
 
     addExp(amt) {
       const s = this.data;
+      if(this.heroNativeMode()){
+        const n=this.gameData.nativeHeroesR82;
+        s.playerExp+=Math.max(0,amt);
+        // Cumulative native thresholds; HOLD at 82->83 nonmonotonic source.
+        // Existing higher-level saves are not downgraded.
+        while(s.playerLv<150){
+          const cur=n.user_level[s.playerLv]?.xp,next=n.user_level[s.playerLv+1]?.xp;
+          if(!Number.isFinite(next)||next<=cur||s.playerExp<next)break;
+          s.playerLv++;s.food=Math.min(1000,s.food+10);
+        }
+        this.save();return;
+      }
       s.playerExp += amt;
       let need = s.playerLv * 180;
       while (s.playerExp >= need && s.playerLv < 120) {
