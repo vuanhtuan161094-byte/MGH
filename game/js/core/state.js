@@ -206,6 +206,29 @@
     nativeMode() { return this.isNormal() && !!this.gameData.nativeItemsR81; },
     heroNativeMode() { return this.isNormal() && !!this.gameData.nativeHeroesR82; },
     heroChain(id) { return this.heroNativeMode() ? this.gameData.nativeHeroesR82.heroes[id] : null; },
+    combatNativeMode() {return this.heroNativeMode()&&!!this.gameData.nativeCombatR9;},
+    nativeSkill(id,ultimate=true) {
+      if(!this.combatNativeMode())return null;
+      const c=this.heroCard(id),n=this.gameData.nativeCombatR9;if(!c)return null;
+      let row=n.skills[ultimate?c.bigSkillId:c.skillId];
+      if(!row||![1,2,3].includes(row.effectType))return null;
+      if(ultimate){
+        const desired=Math.max(1,Math.min(6,this.getHeroProg(id).skillLv||1));
+        while(row.level<desired){
+          const next=n.skills[row.nextLevelId];
+          if(!next||next.level!==row.level+1||next.name!==row.name||![1,2,3].includes(next.effectType))break;
+          row=next;
+        }
+      }
+      if(row.effectType===1&&![1,6,41,42,43,44,45,73,83].includes(row.targetNum))return null;
+      if(row.effectType===2&&![1,6,51,52,53,54,55].includes(row.targetNum))return null;
+      return row;
+    },
+    nativeLeader() {
+      if(!this.combatNativeMode())return null;
+      const c=this.heroCard(this.data.squad[0]),r=c&&this.gameData.nativeCombatR9.leaders[c.leaderSkillId];
+      return r&&r.condition?.every(a=>a.every(x=>x===0))?r:null;
+    },
     heroCard(id) { return this.heroChain(id)?.cards[this.getHeroProg(id).stars] || null; },
     heroNext(id) {
       const c=this.heroCard(id),chain=this.heroChain(id);
@@ -643,6 +666,8 @@
       let df = Math.round(def.def * lvFactor * (this.heroNativeMode()?this.heroStarRatio(heroId,'defense'):starFactor) * breakFactor * talentFactor);
       let spd = Math.round((def.spd || 60) + p.stars * 2 + (p.breakLv || 0) * 1.5);
       let crit = Math.min(75, Math.round((def.crit || 20) + Math.max(0, p.stars - 4) * 3 + (p.breakLv || 0)));
+      const nativeCard=this.combatNativeMode()?this.heroCard(heroId):null;
+      let rec=nativeCard?Math.round(nativeCard.resume+(p.lv-1)*nativeCard.resumeGrow):0,critDmg=0;
 
       // Bồi Dưỡng bonuses
       if (p.train) {
@@ -657,7 +682,7 @@
         const eq = eqId && this.findEquipment(eqId);
         if (eq && this.nativeMode()) {
           const v=this.nativeFlat([[eq.effectType,this.nativeValue(eq)]]);
-          hp+=v.hp;atk+=v.atk;df+=v.def;spd+=v.spd;
+          hp+=v.hp;atk+=v.atk;df+=v.def;spd+=v.spd;rec+=v.rec;
         } else if (eq) {
           const elv = (p.eqLv && p.eqLv[slot]) || 1;
           const soul = (p.eqSoul && p.eqSoul[slot]) || 0;
@@ -673,7 +698,7 @@
           hp += gem.hp || 0;
           atk += gem.atk || 0;
           df += gem.def || 0;
-          if(this.nativeMode())spd+=gem.spd||0;
+          if(this.nativeMode()){spd+=gem.spd||0;rec+=gem.rec||0;}
         }
       });
 
@@ -683,7 +708,7 @@
         hp += tr.hp || 0;
         atk += tr.atk || 0;
         df += tr.def || 0;
-        if(this.nativeMode())spd+=tr.spd||0;
+        if(this.nativeMode()){spd+=tr.spd||0;rec+=tr.rec||0;}
       }
 
       // Linh Thú
@@ -693,7 +718,7 @@
         hp += Math.round((ls.hp || 0) * specMult);
         atk += Math.round((ls.atk || 0) * specMult);
         df += Math.round((ls.def || 0) * specMult);
-        if(this.nativeMode())spd+=ls.spd||0;
+        if(this.nativeMode()){spd+=ls.spd||0;rec+=ls.rec||0;}
       }
 
       // Active Duyên Phận Bonds & Leader Skill when in squad
@@ -706,8 +731,9 @@
           defPct += b.defPct || 0;
         });
         // Leader Skill (+15% Công & +10% HP toàn đội)
-        atkPct += 15;
-        hpPct += 10;
+        if(this.combatNativeMode()){
+          const l=this.nativeLeader();if(l){if(l.effectType===16)hpPct+=l.effectValue*100;else if(l.effectType===17)atkPct+=l.effectValue*100;else if(l.effectType===18)defPct+=l.effectValue*100;else if(l.effectType===7)crit+=l.effectValue/10;else if(l.effectType===8)critDmg+=l.effectValue/100;}
+        }else{atkPct+=15;hpPct+=10;}
         hp = Math.round(hp * (1 + hpPct / 100));
         atk = Math.round(atk * (1 + atkPct / 100));
         df = Math.round(df * (1 + defPct / 100));
@@ -715,7 +741,7 @@
 
       const skillBonus = 1 + ((p.skillLv || 1) - 1) * 0.12;
       const power = Math.round((hp * 0.16 + atk * 1.45 + df * 0.9 + spd * 14 + crit * 35) * skillBonus);
-      return { hp, atk, def: df, spd, crit, power, skillMultBonus: skillBonus };
+      return { hp, atk, def: df, spd, crit, rec,critDmg,power, skillMultBonus: skillBonus };
     },
 
     computeSquadPower() {
@@ -740,8 +766,9 @@
           atk: st.atk,
           def: st.def,
           spd: st.spd,
-          crit: st.crit,
+          crit: st.crit,rec:st.rec,critDmg:st.critDmg,
           hero: Object.assign({}, def, {
+            nativeNormal:this.nativeSkill(id,false),nativeUltimate:this.nativeSkill(id,true),
             skillMult: (def.skillMult || 1.35) * (st.skillMultBonus || 1),
             skillLv: prog.skillLv || 1,
           }),

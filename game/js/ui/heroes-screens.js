@@ -131,6 +131,7 @@
       const prog = S.getHeroProg(def.id);
       const st = S.computeHeroStats(def.id, true);
       const nq=S.heroNativeMode()?S.heroLevelQuote(def.id):null, ns=S.heroNativeMode()?S.heroStarQuote(def.id):null, np=S.heroNativeMode()?S.heroPieceQuote(def.id):null;
+      const nativeSkill=S.nativeSkill(def.id,true);
 
       const titleEl = document.getElementById('hero-detail-title');
       if (titleEl) titleEl.textContent = `${def.name}${prog.breakLv > 0 ? ` +${prog.breakLv}` : ''}`;
@@ -204,7 +205,7 @@
 
         <div class="info-panel">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
-            <span style="font-weight:900;color:#ffe891;">⚔ Tuyệt Kỹ: ${UI.esc(def.skillName)} (Cấp ${prog.skillLv}/${S.heroNativeMode()?6:5})</span>
+            <span style="font-weight:900;color:#ffe891;">⚔ Tuyệt Kỹ: ${UI.esc(nativeSkill?.name||def.skillName)} (Cấp ${prog.skillLv}/${S.heroNativeMode()?6:5})</span>
             <span style="font-size:10.5px;color:#80d8ff;">Tốc ${st.spd} · Bạo ${st.crit}%</span>
           </div>
           <div style="font-size:11.5px;color:#e3c89a;line-height:1.4;">${UI.esc(def.skillDesc)}</div>

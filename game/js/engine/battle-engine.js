@@ -124,6 +124,7 @@
           role: this.gameData.roles[e.id],
           maxHp: e.hp, hp: e.hp,
           atk: e.atk, def: e.def, spd: e.spd || 48, crit: e.crit || 10,
+          nativeBuffs:[],baseMaxHp:e.hp,
           rage: 35,
           homeX: pos[0], homeY: pos[1],
           x: pos[0] - 80, y: pos[1], // Enter smoothly!
@@ -205,7 +206,8 @@
           hero: h.hero,
           role: this.gameData.roles[h.id],
           maxHp: h.hp, hp: h.hp,
-          atk: h.atk, def: h.def, spd: h.spd, crit: h.crit,
+          atk: h.atk, def: h.def, spd: h.spd, crit: h.crit,rec:h.rec||0,critDmg:h.critDmg||0,
+          nativeBuffs:[],baseMaxHp:h.hp,
           rage: this.mode === 'sandbox' ? 100 : 65,
           homeX: pos[0], homeY: pos[1],
           x: pos[0], y: pos[1],
@@ -214,7 +216,7 @@
           hitFlash: 0,
           recoilX: 0,
           stun: 0, sleep: 0, silence: 0,
-          buffAtk: 1, buffDef: 0, buffSpd: 0, buffCrit: 0, // Start with Leader Aura active!
+          buffAtk: h.hero?.nativeNormal?0:1, buffDef: 0, buffSpd: 0, buffCrit: 0,
           debuffAtk: 0, debuffDef: 0,
           damageDealt: 0,
           isPet: false, isBoss: false,
@@ -512,8 +514,8 @@
         }
         const alive = [...this.ourUnits, ...this.enemyUnits].filter(u => u.hp > 0);
         alive.sort((a, b) => {
-          const sa = a.spd * (a.buffSpd > 0 ? 1.35 : 1);
-          const sb = b.spd * (b.buffSpd > 0 ? 1.35 : 1);
+          const sa = this._nativeStat(a,'spd') * (a.buffSpd > 0 ? 1.35 : 1);
+          const sb = this._nativeStat(b,'spd') * (b.buffSpd > 0 ? 1.35 : 1);
           return sb - sa;
         });
         this.actionQueue = alive;
@@ -546,6 +548,7 @@
     _endActorTurn() {
       if (this.actionQueue.length === 0) {
         [...this.ourUnits, ...this.enemyUnits].forEach(u => {
+          this._tickNativeBuffs(u);
           if (u.silence > 0) u.silence--;
           if (u.buffAtk > 0) u.buffAtk--;
           if (u.buffDef > 0) u.buffDef--;
@@ -589,7 +592,8 @@
       const atkMeta = actor.role && actor.role.actions && actor.role.actions.attack;
       const wetLen = atkMeta && atkMeta.wet ? atkMeta.wet.length : Math.max(20, earData.s2 || 36);
       const closeDist = atkMeta ? (atkMeta.cd || 68) : 68;
-      const skillKind = isUlt && actor.hero ? actor.hero.skillKind : 'single';
+      const nativeSkill=actor.hero&&(isUlt?actor.hero.nativeUltimate:actor.hero.nativeNormal);
+      const skillKind = nativeSkill?(nativeSkill.effectType!==1?'support':nativeSkill.targetNum===6?'aoe':nativeSkill.targetNum>=42&&nativeSkill.targetNum<=45?'multi2':'single'):(isUlt && actor.hero ? actor.hero.skillKind : 'single');
       const isRanged = isUlt && (skillKind === 'aoe' || skillKind === 'support' || skillKind === 'control' || skillKind === 'control_support' || actor.isPet);
 
       const dashX = isRanged
@@ -613,6 +617,7 @@
         }
       }
 
+      if(nativeSkill){hitTargets=nativeSkill.effectType===1?this._nativeTargets(actor,nativeSkill.targetNum,target,foePool):[];}
       const evList = (earData.ev || []).slice();
       let dmgTickCount = 0;
       let hasAnyFx = false;
@@ -624,7 +629,7 @@
       });
 
       this.activeAction = {
-        actor, target, hitTargets, allyPool, isUlt,
+        actor, target, hitTargets, allyPool, isUlt,nativeSkill,
         phase: 'dash', phaseTime: 0,
         dashDur: isRanged ? 0.16 : 0.24,
         retDur: isRanged ? 0.16 : 0.22,
@@ -640,7 +645,7 @@
       if (isUlt && actor.hero) {
         this.cutIn = {
           heroName: actor.name,
-          skillName: actor.hero.skillName,
+          skillName: nativeSkill?.name||actor.hero.skillName,
           namePic: actor.hero.namePic,
           portraitUrl: actor.role ? actor.role.p1 : '',
           elem: actor.elem,
@@ -768,25 +773,111 @@
       });
     }
 
+    // Native code meanings from Constants.lua / BattleMainFrame.lua.
+    _nativeSum(u,type){return (u.nativeBuffs||[]).filter(b=>b.row.buffType===1&&b.row.effectType===type).reduce((a,b)=>a+b.row.effectValue,0);}
+    _nativeStat(u,key){
+      const ids={atk:[2,10],def:[3,11],spd:[6,13],rec:[4,12]}[key];
+      return Math.max(0,((u[key]||0)+this._nativeSum(u,ids[0]))*(1+this._nativeSum(u,ids[1])));
+    }
+    _nativeSample(pool,count){const a=pool.slice(),out=[];while(a.length&&out.length<count)out.push(a.splice(Math.floor(Math.random()*a.length),1)[0]);return out;}
+    _nativeTargets(actor,code,target,foes){
+      if(code===1)return target?[target]:[];
+      if(code===6)return foes.slice();
+      if(code>=41&&code<=45){
+        if(!this.autoBattle&&actor.side===0&&target&&foes.includes(target))return [target,...this._nativeSample(foes.filter(x=>x!==target),code-41)];
+        return this._nativeSample(foes,code-40);
+      }
+      if(code===73||code===83)return foes.slice().sort((a,b)=>code===73?this._nativeStat(b,'atk')-this._nativeStat(a,'atk'):b.crit-a.crit).slice(0,1);
+      return [];
+    }
+    _nativeDamage(act,target,atk,def,crit){
+      const n=this.gameData.nativeCombatR9,u=act.actor,row=act.nativeSkill;
+      const weights=row.batterWeight||[],i=act.dmgDealtTicks-1,k=act.dmgTickCount;
+      const share=weights.length===k?Math.max(0,weights[i]||0)/100:1/k;
+      const a=atk*row.effectValue,raw=Math.max(a-def,0.05*a);
+      const critical=crit?Math.max(1,n.settings.critAddtionMod+(u.critDmg||0)+this._nativeSum(u,8)/100):1;
+      // ElementVSFactorTable in this native client is [1,1,1].
+      const mod=Math.max(0,1-Math.min(1,this._nativeSum(target,19)/100)+this._nativeSum(u,22)/100);
+      return Math.max(0,Math.ceil(raw*share*critical*mod+this._nativeSum(u,18)));
+    }
+    _nativeHp(u,delta){
+      if(!u||u.hp<=0)return;
+      const old=u.hp;u.hp=Math.max(0,Math.min(u.maxHp,old+Math.trunc(delta)));
+      const d=u.hp-old;if(d)this._spawnFloat(u.homeX,u.homeY-96,(d>0?'+':'')+d,d>0?'heal':'dmg');
+    }
+    _nativeResizeHp(u){
+      if(u.hp<=0)return;
+      const old=u.maxHp,base=u.baseMaxHp||old;
+      const pct=Math.max(this.gameData.nativeCombatR9.settings.maxpercentageHPlimitdamage,this._nativeSum(u,9));
+      u.maxHp=Math.max(1,Math.ceil(base*(1+pct)));u.hp=Math.max(1,Math.min(u.maxHp,Math.trunc(u.hp*u.maxHp/old)));
+    }
+    _nativeBuffTargets(act,code){
+      const u=act.actor,foes=(u.side===0?this.enemyUnits:this.ourUnits).filter(x=>x.hp>0),allies=(u.side===0?this.ourUnits:this.enemyUnits).filter(x=>x.hp>0);
+      if(code===1)return [u];if(code===2)return allies;if(code===3)return act.hitTargets.filter(x=>x.hp>0);if(code===4)return foes;
+      if(code>=41&&code<=45)return this._nativeSample(foes,code-40);
+      if(code>=51&&code<=56)return this._nativeSample(allies,code-50);
+      return [];
+    }
+    _nativeRegister(u,row,source){
+      if(!u||u.hp<=0)return;
+      if(row.buffType===3){
+        if((u.nativeBuffs||[]).some(b=>b.row.effectType===21&&b.row.buffType===1))return;
+        const k={3:'silence',4:'stun',5:'sleep'}[row.effectType];
+        if(k){u[k]=Math.max(u[k]||0,row.rounds);this._spawnFloat(u.homeX,u.homeY-110,{3:'Trầm mặc',4:'Choáng',5:'Ngủ'}[row.effectType],'status','#ffd740');}
+        return;
+      }
+      if(row.buffType!==1||![7,8,9,10,11,12,13,14,18,19,21,22,23].includes(row.effectType))return;
+      u.nativeBuffs=u.nativeBuffs||[];
+      u.nativeBuffs=u.nativeBuffs.filter(b=>!(b.row.id===row.id&&b.source===source.uid));u.nativeBuffs.push({row,source:source.uid,left:row.rounds});
+      if(row.effectType===9)this._nativeResizeHp(u);
+      if(row.effectType===21){u.stun=0;u.sleep=0;u.silence=0;}
+      this._spawnFloat(u.homeX,u.homeY-110,row.effectValue<0?'Giảm thuộc tính':'Hiệu ứng '+row.id,'status',row.effectValue<0?'#ff8a80':'#69f0ae');
+    }
+    _tickNativeBuffs(u){
+      if(!u.nativeBuffs?.length||u.hp<=0)return;
+      const hpBefore=this._nativeSum(u,9);
+      for(const b of u.nativeBuffs){
+        if(b.row.effectType===14&&b.row.effectValue>0)this._nativeHp(u,b.row.effectValue*this._nativeStat(u,'rec'));
+        if(b.row.effectType===23&&b.row.effectValue<0)this._nativeHp(u,Math.max(this.gameData.nativeCombatR9.settings.maxpercentageHPdamage,b.row.effectValue)*u.hp);
+        b.left--;
+      }
+      u.nativeBuffs=u.nativeBuffs.filter(b=>b.left>0);
+      if(hpBefore!==this._nativeSum(u,9))this._nativeResizeHp(u);
+    }
+    _nativeEffects(act){
+      const n=this.gameData.nativeCombatR9,row=act.nativeSkill,u=act.actor;
+      if(row.effectType===2){
+        const allies=act.allyPool.filter(a=>a.hp>0);
+        const targets=row.targetNum===1?[u]:row.targetNum===6?allies:this._nativeSample(allies.filter(a=>a.hp<a.maxHp),row.targetNum-50);
+        for(const a of targets)this._nativeHp(a,row.effectValue*this._nativeStat(u,'rec'));
+      }
+      for(const [id,code] of [[row.buffId,row.buffTarget],[row.buff2Id,row.buff2Target]]){
+        if(!id||id===9999)continue;const buff=n.buffs[id];if(!buff)continue;
+        for(const t of this._nativeBuffTargets(act,code))this._nativeRegister(t,buff,u);
+      }
+    }
+
     _dealDamageTick(act) {
       const u = act.actor;
       const targets = act.hitTargets;
       act.dmgDealtTicks++;
       const share = 1 / act.dmgTickCount;
 
+      if(act.nativeSkill&&act.nativeSkill.effectType!==1){if(!act.effectApplied)this._applyActionEffects(act,false);return;}
       const atkMult = (u.buffAtk > 0 ? 1.28 : 1.0) * (u.debuffAtk > 0 ? 0.82 : 1.0);
       const skillMult = act.isUlt && u.hero ? Math.max(0.8, u.hero.skillMult || 1.45) : 1.0;
-      const critChance = (u.crit + (u.buffCrit > 0 ? 25 : 0)) / 100;
+      const critChance = Math.max(0,Math.min(1,(u.crit + (u.buffCrit > 0 ? 25 : 0)+this._nativeSum(u,7)/10)/100));
 
       targets.forEach(t => {
         if (!t || t.hp <= 0) return;
         const defMult = (t.buffDef > 0 ? 1.3 : 1.0) * (t.debuffDef > 0 ? 0.72 : 1.0);
-        const effDef = t.def * defMult;
-        const raw = Math.max(u.atk * 0.28, u.atk * atkMult - effDef * 0.42);
+        const effDef = this._nativeStat(t,'def') * defMult;
+        const effectiveAtk=this._nativeStat(u,'atk')*atkMult;
+        const raw = Math.max(u.atk * 0.28, effectiveAtk - effDef * 0.42);
         const eb = elemBonus(u.elem, t.elem);
         const isCrit = Math.random() < critChance;
         const variance = 0.93 + Math.random() * 0.14;
-        const dmg = Math.max(15, Math.round(raw * skillMult * share * eb * (isCrit ? 1.55 : 1.0) * variance));
+        const dmg = act.nativeSkill?this._nativeDamage(act,t,effectiveAtk,effDef,isCrit):Math.max(15, Math.round(raw * skillMult * share * eb * (isCrit ? 1.55 : 1.0) * variance));
 
         t.hp = Math.max(0, t.hp - dmg);
         u.damageDealt = (u.damageDealt || 0) + dmg;
@@ -826,6 +917,7 @@
         return;
       }
       const h = u.hero;
+      if(act.nativeSkill){this._nativeEffects(act);this.onHudUpdate(this.getHudSnapshot());return;}
 
       if (h.teamBuff === 'heal') {
         global.MHGH_Audio.playSfx('mx24_cure');
