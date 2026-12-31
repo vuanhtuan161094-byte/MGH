@@ -91,7 +91,7 @@ try:
           const pool=S.r122PassivePool();if(pool.length!==175)throw Error('passive pool '+pool.length);
           d.petSkinId='feiyunchedian1';const old=d.knb;if(!S.r122Refresh(0)||d.knb!==old||!S.r122Refresh(1)||d.knb!==old-50||S.r122Slots()!==5||S.r122Refresh(5))throw Error('passive slots cost');
           const unit={uid:'r122test',hp:1000,maxHp:1000,baseMaxHp:1000,nativeBuffs:[],hero:{nativeProfession:5},atk:100,homeX:0,homeY:0},oldUnits=B.ourUnits;
-          B.ourUnits=[unit];B._r122ApplyPassives({skin:S.r122PetSkin(),passives:[1004,1005]});if(B._nativeStat(unit,'atk')!==145&&Math.abs(B._nativeStat(unit,'atk')-150)>1e-6)throw Error('passive modifiers '+B._nativeStat(unit,'atk'));B.ourUnits=oldUnits;
+          const oldPet=B.petUnit;B.petUnit={uid:'r122_pet_fixture',isPet:true};B.ourUnits=[unit];B._r122ApplyPassives({skin:S.r122PetSkin(),passives:[1004,1005]});if(Math.abs(B._nativeStat(unit,'atk')-150)>1e-6)throw Error('passive modifiers '+B._nativeStat(unit,'atk'));B.ourUnits=oldUnits;B.petUnit=oldPet;
           const ally={uid:'heal',hp:50,maxHp:1000,nativeBuffs:[],rage:0,homeX:0,homeY:0},pet={uid:'pet',isPet:true,rec:500,nativeBuffs:[]};
           B._nativeEffects({actor:pet,nativeSkill:N.skills[40005],allyPool:[ally]});if(ally.rage!==100)throw Error('morale');
           B._nativeEffects({actor:pet,nativeSkill:N.skills[40006],allyPool:[ally]});if(ally.hp!==450)throw Error('team heal');
