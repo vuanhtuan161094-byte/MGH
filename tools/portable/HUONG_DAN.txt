@@ -1,0 +1,12 @@
+MGH R12 - WINDOWS PORTABLE (64-bit)
+1. Giai nen TOAN BO ZIP vao mot thu muc.
+2. Nhan dup CHOI_GAME.exe.
+3. Giu cua so may chu mo khi choi. Trinh duyet tu mo khi server san sang.
+4. Dong cua so may chu khi choi xong.
+Khong can Python, Node.js, admin, Internet hay cai dat them. Can Windows 10/11 x64 va trinh duyet hien dai.
+Dia chi: http://localhost:8765/index.html
+Dung cung trinh duyet va profile cu de giu Save. Khong xoa du lieu trang web.
+Neu cong 8765 bi chiem: dong launcher cu; khong doi cong va khong tu tat chuong trinh khac.
+Neu trinh duyet khong tu mo, mo dia chi tren sau khi thay READY.
+EXE tu build tu ma nguon Go trong repo, chua ky so. Windows co the hien canh bao ung dung chua xac minh; chi dung ban tai tu repo chinh chu.
+Gameplay R12 giu nguyen: cadbbb92d965629160d89aef985cadca4958f97b.

@@ -1,0 +1,56 @@
+name: MGH R12 portable Windows delivery
+on:
+  push:
+    branches: [development]
+    paths: ['.github/workflows/portable-windows.yml','tools/portable/**','game/Choi_Tren_Windows.bat']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: windows-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify unchanged R12 runtime and build native Windows executable
+        shell: pwsh
+        run: |
+          git diff --exit-code cadbbb92d965629160d89aef985cadca4958f97b HEAD -- game/assets game/css game/js game/index.html game/sw.js game/manifest.webmanifest game/icons
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          go version
+          $env:CGO_ENABLED = '0'
+          $env:GOOS = 'windows'
+          $env:GOARCH = 'amd64'
+          New-Item -ItemType Directory -Force dist/MGH_R12_Portable | Out-Null
+          Copy-Item game/assets,game/css,game/js,game/icons,game/index.html,game/sw.js,game/manifest.webmanifest,game/Choi_Tren_Windows.bat -Destination dist/MGH_R12_Portable -Recurse
+          Copy-Item tools/portable/HUONG_DAN.txt dist/MGH_R12_Portable/HUONG_DAN.txt
+          go build -trimpath -ldflags "-s -w -X main.buildID=R12-cadbbb92d965629160d89aef985cadca4958f97b" -o dist/MGH_R12_Portable/CHOI_GAME.exe tools/portable/main.go
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          Get-FileHash dist/MGH_R12_Portable/CHOI_GAME.exe -Algorithm SHA256
+      - name: Actual Windows offline browser smoke
+        shell: pwsh
+        run: |
+          python -m pip install playwright
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          python tools/portable/acceptance.py
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+      - name: Upload extract-and-play ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: MGH_R12_Windows_Portable
+          path: dist/MGH_R12_Portable/
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 30
+      - name: Upload acceptance evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: portable-acceptance
+          path: |
+            portable-receipt.json
+            portable-server.log
+            portable-playable.png
