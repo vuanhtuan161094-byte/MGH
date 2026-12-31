@@ -1,0 +1,29 @@
+name: MGH R6 gameplay acceptance
+on:
+  push:
+    branches: [development]
+    paths: ['.github/workflows/r6-acceptance.yml','tools/r6_acceptance.py']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  gameplay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify original game tree
+        run: |
+          test "$(git rev-parse HEAD:game)" = "973acf19ab796a0c191fb3de139d698c86452d35"
+          test "$(git ls-tree -r HEAD:game | wc -l)" -eq 1951
+      - run: |
+          python3 -m pip install playwright
+          python3 -m playwright install --with-deps chromium
+      - run: python3 tools/r6_acceptance.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r6-gameplay-receipt
+          path: r6-browser-receipt.json
