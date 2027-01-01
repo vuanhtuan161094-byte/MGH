@@ -378,16 +378,30 @@
     activitySupplyOffers(){
       if(!this.campaignNativeMode())return [];
       const h=this.gameData.nativeHeroesR82,n=this.gameData.nativeItemsR81;
-      const result=[{id:'100000',lv:5,count:1,source:'Sự kiện chỉ định'},{id:'5006',lv:30,count:2,source:'Vật phẩm sự kiện'},{id:'4298',lv:30,count:2,source:'Sự kiện / liên server'},{id:'4300',lv:30,count:2,source:'Sự kiện / liên server'},{id:'4299',lv:50,count:1,source:'Sự kiện đặc biệt'},{id:'4302',lv:50,count:1,source:'Sự kiện'},{id:'4303',lv:50,count:1,source:'Sự kiện'},{id:'4304',lv:50,count:1,source:'Sự kiện'}];
+      const result=[{id:'11',lv:18,count:1,source:'Tu luyện — tiếp tế Gạo offline'},{id:'5004',lv:23,count:1,source:'Đột phá — tiếp tế Thần Đan offline'},{id:'100000',lv:5,count:1,source:'Sự kiện chỉ định'},{id:'5006',lv:30,count:2,source:'Vật phẩm sự kiện'},{id:'4298',lv:30,count:2,source:'Sự kiện / liên server'},{id:'4300',lv:30,count:2,source:'Sự kiện / liên server'},{id:'4299',lv:50,count:1,source:'Sự kiện đặc biệt'},{id:'4302',lv:50,count:1,source:'Sự kiện'},{id:'4303',lv:50,count:1,source:'Sự kiện'},{id:'4304',lv:50,count:1,source:'Sự kiện'}];
       for(const [id,row] of Object.entries(h.materials))if(h.card_piece[id]&&/sự kiện/i.test(row.source||'')&&!(row.buySoulNum>0))result.push({id,lv:30,count:1,source:row.source});
       for(const [id,source] of [['3408','Sự kiện'],['3411','Sự kiện'],['3420','Cấm Địa Bang Hội']])if(n.pets.some(x=>String(x.pieceId)===id&&this.gameData.petSkins.some(sk=>sk.id===x.resID2)&&this.gameData.roles[x.resID2]?.actions?.standby))result.push({id,lv:30,count:5,source});
       for(const [id,row] of Object.entries(n.equipment2_piece))if(!n.equipment2_shop[id]&&!n.equipment2_shop[row.equipment2Id]&&row.requireNum>0&&n.trumps.some(x=>x.rawId===row.equipment2Id))result.push({id,lv:18,count:1,source:'Bảo vật — bổ sung offline'});
       for(const [id,row] of Object.entries(n.lingshou_piece))if(!n.lingshou_shop[id]&&!n.lingshou_shop[row.lingshouId]&&row.requireNum>0&&n.lingshou.some(x=>x.rawId===row.lingshouId))result.push({id,lv:30,count:1,source:'Linh thú — bổ sung offline'});
       for(const id of Object.keys(this.r121MaterialNames()))if(!result.some(x=>x.id===id))result.push({id,lv:id.startsWith('68')?30:21,count:id==='99013'?1:id==='3301'?10:5,source:id.startsWith('68')?'Sự kiện — tiếp tế offline':'Cấm Địa Bang Hội — tiếp tế offline'});
-      return result.filter(r=>this.r121MaterialNames()[r.id]||h.materials[r.id]||n.equipment2_piece[r.id]||n.lingshou_piece[r.id]||n.pets.some(p=>String(p.pieceId)===r.id));
+      return result.filter(r=>['11','5004'].includes(r.id)||this.r121MaterialNames()[r.id]||h.materials[r.id]||n.equipment2_piece[r.id]||n.lingshou_piece[r.id]||n.pets.some(p=>String(p.pieceId)===r.id));
+    },
+    r18TrainingYield(item,mid){
+      const c=this.gameData.nativeCampaignR10,h=this.gameData.nativeHeroesR82,m=c.missions[mid];
+      if(!m||!['11','5004'].includes(String(item)))return null;
+      // Explicit offline pacing: one paid victory provides 1/50 of a
+      // single hero's cumulative investment at the next campaign level band.
+      // Original source XP, costs, drop tables and existing supplies stay unchanged.
+      const next=c.chapters[m.chapter],allDone=Object.keys(c.missions).every(id=>this.data.nativeCampaign.stars[id]>0);
+      const cap=next?Math.max(...next.part.flatMap(hid=>c.hubs[hid].missions.map(id=>c.missions[id].requireLevel))):(allDone?120:90);
+      if(String(item)==='11')return Math.max(1,Math.floor(h.card_level[cap].xp*h.settings.advSwallowSoulMod/50));
+      const adv=[8,16,24,32,40,50,60][m.chapter-1];
+      const total=Object.values(h.card_advance_level).filter(row=>row.advLevel<=adv).reduce((sum,row)=>sum+(row.requireItems?.[5004]?.value||0),0);
+      return Math.max(1,Math.floor(total/50));
     },
     r13SupplyCount(offer,mid){
       const m=this.gameData.nativeCampaignR10.missions[mid];if(!m)return offer.count;
+      const trainingYield=this.r18TrainingYield(offer.id,mid);if(trainingYield!==null)return trainingYield;
       const training=['3301','3302','3303','3304','3305','4305','4306','4307','4308','4309','99011','99012','99013','68001','68002','68003','68004','68005','3020','50264','50265','50266','50267','5006'];
       return offer.count*(training.includes(String(offer.id))?Math.pow(2,Math.max(0,Math.min(6,m.chapter-1))):1);
     },
@@ -829,9 +843,21 @@
       if(p.lv>=cap||!Number.isFinite(delta)||delta<=0)return null;
       return {cost:Math.round(delta*n.settings.advSwallowSoulMod),xp};
     },
-    heroLevelNative(id) {
-      const q=this.heroLevelQuote(id);if(!q||this.data.heroRice<q.cost)return false;
-      const p=this.getHeroProg(id);this.data.heroRice-=q.cost;p.lv++;p.nativeXP=q.xp;this.save();return true;
+    // R18: exact consecutive native quotes, no discount or automatic spending.
+    heroLevelBatchQuote(id,limit=1) {
+      if(!this.heroNativeMode()||!this.data.ownedHeroes.includes(id)||!Number.isInteger(limit)||limit<1||limit>120)return null;
+      const p=this.getHeroProg(id),n=this.gameData.nativeHeroesR82,cap=this.levelCap('cardLevelLimit');
+      let lv=p.lv,xp=p.nativeXP,cost=0,count=0;
+      while(lv<cap&&count<limit){
+        const next=n.card_level[lv+1]?.xp,delta=next-xp,price=Math.round(delta*n.settings.advSwallowSoulMod);
+        if(!Number.isFinite(delta)||delta<=0||!Number.isSafeInteger(price)||price<=0||cost+price>this.data.heroRice)break;
+        cost+=price;xp=next;lv++;count++;
+      }
+      return count?{count,cost,xp,level:lv}:null;
+    },
+    heroLevelNative(id,limit=1) {
+      const q=this.heroLevelBatchQuote(id,limit);if(!q)return false;
+      const p=this.getHeroProg(id);this.data.heroRice-=q.cost;p.lv=q.level;p.nativeXP=q.xp;this.save();return true;
     },
     heroStarQuote(id) {
       const c=this.heroCard(id),next=this.heroNext(id),p=this.getHeroProg(id),n=this.gameData.nativeHeroesR82;

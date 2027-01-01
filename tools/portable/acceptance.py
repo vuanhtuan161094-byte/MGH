@@ -87,6 +87,62 @@ try:
         page.screenshot(path="portable-progression.png")
         progress=page.evaluate("()=>({lv:MHGH_State.data.playerLv,xp:MHGH_State.data.playerExp,gold:MHGH_State.data.gold,rice:MHGH_State.data.heroRice,food:MHGH_State.data.food,stars:MHGH_State.data.nativeCampaign.stars,tickets:MHGH_State.heroMaterialCount(2020)})")
         print("R17_EARNED "+json.dumps(progress),flush=True)
+        # Earned middle-game milestone: finish the actual starter corridor, then paid sweeps and level packs.
+        def nav(name):page.evaluate("(s)=>MHGH_App.navigate(s)",name)
+        def fight(mid,supply=None):
+            nav("campaign")
+            page.evaluate("([mid,item])=>MHGH_WorldUI.launchNativeMission(mid,item)",[mid,supply])
+            page.locator("#btn-end-done").wait_for(state="visible",timeout=120000)
+            assert page.evaluate("id=>MHGH_State.data.nativeCampaign.stars[id]>0",mid)
+            page.locator("#btn-end-done").click()
+        for mid in [1003,1101,1102,1103,1104,1201]:
+            fight(mid)
+        middle=page.evaluate("""()=>{const S=MHGH_State,d=S.data;let n=0;
+          function claim(){for(const [id,l] of S.nativeLevelRewardRows())if(d.playerLv>=l&&!S.nativeLevelClaimed(id,l))S.claimNativeLevelReward(id);}
+          while(d.playerLv<26&&n++<400){claim();if(d.food<25){const id=['2017','2016','2015'].find(x=>S.canOpenNativeBox(x));if(!id)break;S.openNativeBox(id);}
+          const r=S.sweepNativeMission(1001,Math.min(10,Math.floor(d.food/5)));if(!r.count)break;}
+          claim();return {lv:d.playerLv,food:d.food,xp:d.playerExp,gold:d.gold,rice:d.heroRice,tickets:S.heroMaterialCount(2020),clears:Object.keys(d.nativeCampaign.stars).length,steps:n};}""")
+        assert middle["lv"]>=26 and middle["clears"]>=8 and middle["tickets"]>=1,middle
+        print("R18_EARNED_MIDDLE "+json.dumps(middle),flush=True)
+        # Actual earned ticket, no GM or fixture: use existing UI transaction.
+        nav("gacha");page.locator('[data-pull="single_high"]').click()
+        assert page.evaluate("()=>MHGH_State.heroMaterialCount(2020)")==middle["tickets"]-1
+        page.evaluate("()=>MHGH_UI.closeModal()")
+        # Batch purchase: verify exact sum of sequential source costs and actual stat improvement.
+        page.evaluate("()=>MHGH_App.openHeroDetail(MHGH_State.data.squad[0])")
+        quote=page.evaluate("""()=>{const S=MHGH_State,id=S.data.squad[0],p=S.getHeroProg(id),q=S.heroLevelBatchQuote(id,10);return {q,rice:S.data.heroRice,level:p.lv,atk:S.computeHeroStats(id,true).atk};}""")
+        assert quote["q"] and quote["q"]["count"]>=2,quote
+        page.locator("#btn-hero-lvup").click()
+        page.locator('[data-r18-level="10"]').click()
+        assert page.evaluate("()=>{const S=MHGH_State,id=S.data.squad[0];return S.getHeroProg(id).lv}")==quote["q"]["level"]
+        assert page.evaluate("()=>MHGH_State.data.heroRice")==quote["rice"]-quote["q"]["cost"]
+        assert page.evaluate("()=>{const S=MHGH_State;return S.computeHeroStats(S.data.squad[0],true).atk}")>quote["atk"]
+        equipped=page.evaluate("""()=>{const S=MHGH_State,d=S.data;for(const hero of d.squad)for(const id of d.ownedEquip){const e=S.findEquipment(id);if(e&&S.equipNative(hero,e.slot,id))return {hero,id,slot:e.slot};}return null;}""")
+        assert equipped,equipped
+        # Existing earned supply contracts: use actual combat and exact credited resources.
+        supply=[]
+        for item in ["11","5004"]:
+            offer=page.evaluate("""item=>{const S=MHGH_State,d=S.data;for(let k=0;k<20&&d.food<25;k++){const b=['2017','2016','2015'].find(x=>S.canOpenNativeBox(x));if(!b)break;S.openNativeBox(b);}const m=S.activitySupplyMission(),q=S.activitySupplyOffers().find(x=>x.id===item);return m&&q?{mid:m.id,count:S.r13SupplyCount(q,m.id),food:d.food,rice:d.heroRice,stone:d.breakStone,wins:S.activityState().wins.supply||0}:null;}""",item)
+            assert offer,("no affordable earned supply",item)
+            fight(offer["mid"],item)
+            after=page.evaluate("()=>{const S=MHGH_State,d=S.data;return {food:d.food,rice:d.heroRice,stone:d.breakStone,wins:S.activityState().wins.supply||0}}")
+            assert after["wins"]==offer["wins"]+1,(item,offer,after)
+            assert (after["rice"]-offer["rice"]>=offer["count"] if item=="11" else after["stone"]-offer["stone"]==offer["count"]),(item,offer,after)
+            supply.append({"item":item,"before":offer,"after":after})
+        print("R18_EARNED_SUPPLY "+json.dumps(supply),flush=True)
+        # Isolated late quote/consumer checks: never represented as earned progression.
+        late=page.evaluate("""()=>{const S=MHGH_State,d=S.data,H=S.gameData.nativeHeroesR82,C=S.gameData.nativeCampaignR10,ids=Object.values(C.missions),m=ids.find(m=>m.chapter===7),before=JSON.stringify(d);
+          const rice=S.r18TrainingYield('11',m.id),stone=S.r18TrainingYield('5004',m.id);
+          if(rice!==Math.floor(H.card_level[90].xp*H.settings.advSwallowSoulMod/50)||stone!==Math.floor(H.card_advance_level[60].returnNum/50))throw Error('late yield');
+          const all=new Set();for(let i=0;i<ids.length;i++){let added=0;for(const x of ids)if(!all.has(x.id)&&(x.preMission<=0||all.has(x.preMission))){all.add(x.id);added++;}if(!added)break;}
+          if(all.size!==619)throw Error('graph');
+          try{const id=d.squad[0],p=S.getHeroProg(id);d.playerLv=120;d.heroRice=H.card_level[120].xp*H.settings.advSwallowSoulMod;const q=S.heroLevelBatchQuote(id,120),old=d.heroRice;if(!q||q.level!==120||!S.heroLevelNative(id,120)||d.heroRice!==old-q.cost||S.heroLevelBatchQuote(id,1))throw Error('batch cap');
+          for(const x of ids)d.nativeCampaign.stars[x.id]=3;
+          const end=S.r18TrainingYield('11',m.id);if(end!==Math.floor(H.card_level[120].xp*H.settings.advSwallowSoulMod/50))throw Error('postgame yield');
+          return {reachable:all.size,chapter7Rice:rice,chapter7Stone:stone,postgameRice:end,heroLv:120,exactDebit:q.cost};
+          }finally{S.data=JSON.parse(before);S.save();}}""")
+        print("R18_LATE_FIXTURE "+json.dumps(late),flush=True)
+        page.screenshot(path="portable-r18-middle.png")
         saved=page.evaluate("()=>JSON.stringify({stars:MHGH_State.data.nativeCampaign.stars,gold:MHGH_State.data.gold,rice:MHGH_State.data.heroRice})")
         # Stop the actual EXE and restart it. Same browser profile and origin.
         stop(proc)
@@ -114,7 +170,7 @@ try:
         assert not errors,errors
         assert not external,external
         browser.close()
-    receipt={"status":"PASS","origin":origin,"exe_sha256":hashlib.sha256(exe.read_bytes()).hexdigest(),"port_conflict":"PASS","duplicate_launch":"PASS","server_restart_save":"PASS","real_first_mission":"PASS","r15_default_hero":"PASS","r15_tabs":"PASS","r15_map_width":"PASS","r16_hud_stable_nodes":"PASS","r17_earned_progression":progress,"external_requests":external,"js_errors":errors,"scope":"Windows executable with --no-browser, Edge automation on same localhost origin; default-browser opening not exercised; external page requests blocked; service worker disabled for network proof."}
+    receipt={"status":"PASS","origin":origin,"exe_sha256":hashlib.sha256(exe.read_bytes()).hexdigest(),"port_conflict":"PASS","duplicate_launch":"PASS","server_restart_save":"PASS","real_first_mission":"PASS","r15_default_hero":"PASS","r15_tabs":"PASS","r15_map_width":"PASS","r16_hud_stable_nodes":"PASS","r17_earned_progression":progress,"r18_earned_middle":middle,"r18_earned_supply":supply,"r18_equipped":equipped,"r18_late_fixture":late,"external_requests":external,"js_errors":errors,"scope":"Windows executable with --no-browser, Edge automation on same localhost origin; default-browser opening not exercised; external page requests blocked; service worker disabled for network proof."}
     print(json.dumps(receipt),flush=True)
     Path("portable-receipt.json").write_text(json.dumps(receipt,indent=2))
 finally:

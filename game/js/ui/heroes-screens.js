@@ -192,7 +192,7 @@
       actions.querySelectorAll('button').forEach(b=>{
         if(b.id==='btn-native-awake')return;
         if(b.id==='btn-hero-lvup'&&S.heroNativeMode()){b.textContent='Tăng cấp';b.append(el('small','',nq?exact(nq.cost)+' Gạo':'Đạt trần / HOLD'));b.disabled=!nq||S.data.heroRice<nq.cost;}
-        else if(b.id==='btn-hero-starup'&&S.heroNativeMode()){b.textContent='Tăng sao';b.append(el('small','',ns?'Cấp '+ns.minLevel+' · '+exact(ns.rice)+' Gạo':'Đạt trần / HOLD'));b.disabled=!ns||S.data.playerLv<ns.minLevel||S.data.heroRice<ns.rice||!S.heroCanPay(ns.materials);}
+        else if(b.id==='btn-hero-starup'&&S.heroNativeMode()){b.textContent='Tăng sao';b.append(el('small','',ns?'Cấp '+ns.minLevel+' · '+exact(ns.rice)+' Gạo':'Đạt trần / HOLD'));b.disabled=!ns||prog.lv<ns.minLevel||S.data.heroRice<ns.rice||!S.heroCanPay(ns.materials);}
         else if(labelMap[b.id])b.textContent=labelMap[b.id];
         else b.textContent=b.textContent.replace(/^[^\p{L}\p{N}]+/u,'');
       });
@@ -397,8 +397,11 @@
       const lvBtn = body.querySelector('#btn-hero-lvup');
       if (lvBtn) lvBtn.onclick = () => {
         if(S.heroNativeMode()){
-          if(!S.heroLevelNative(def.id))return UI.toast('Không đủ Gạo hoặc đã đạt giới hạn!');
-          this.app.refreshHeader();this.renderHeroDetail(def.id);return;
+          const options=[1,10,120].map(n=>({n,q:S.heroLevelBatchQuote(def.id,n)})).filter(x=>x.q);
+          if(!options.length)return UI.toast('Không đủ Gạo hoặc đã đạt giới hạn!');
+          const seen=new Set(),unique=options.filter(x=>!seen.has(x.q.count)&&seen.add(x.q.count));
+          UI.openModal('Tăng cấp · '+def.name,`<div class="info-panel">Gạo hiện có: <strong>${S.data.heroRice.toLocaleString('vi-VN')}</strong><div>Chỉ tiêu hao đúng chi phí từng cấp. Không tự động mua thêm.</div></div>${unique.map(({n,q})=>`<div class="h-card"><div class="hc-body"><strong>Cấp ${prog.lv} → ${q.level}</strong><div>${q.cost.toLocaleString('vi-VN')} Gạo</div></div><button class="btn-gold btn-sm" data-r18-level="${n}">Tăng ${q.count} cấp</button></div>`).join('')}`);
+          document.querySelectorAll('[data-r18-level]').forEach(b=>b.onclick=()=>{const q=S.heroLevelBatchQuote(def.id,Number(b.dataset.r18Level));if(!q||!S.heroLevelNative(def.id,Number(b.dataset.r18Level)))return UI.toast('Không đủ Gạo hoặc đã đạt giới hạn!');UI.closeModal();this.app.refreshHeader();this.renderHeroDetail(def.id);UI.toast(def.name+' lên cấp '+q.level);});return;
         }
         const cost = prog.lv * 1200;
         const cap = S.levelCap('cardLevelLimit');
