@@ -34,7 +34,8 @@
         gd.nativeHeroesR82 = nh && nh.schema === 1 ? nh : null;
         gd.nativeCombatR9 = nc && nc.schema === 1 ? nc : null;
         gd.nativeCampaignR10 = camp && camp.schema === 1 ? camp : null;
-        if(gd.nativeCampaignR10)Object.assign(gd.roles,gd.nativeCampaignR10.roles);
+        if(!gd.nativeItemsR81||!gd.nativeHeroesR82||!gd.nativeCombatR9||!gd.nativeCampaignR10)throw new Error('Thiếu dữ liệu native. Hãy giải nén lại toàn bộ ZIP; Save chưa được thay đổi.');
+        Object.assign(gd.roles,gd.nativeCampaignR10.roles);
         this.gameData = gd;
         this.particleDefs = pt;
 

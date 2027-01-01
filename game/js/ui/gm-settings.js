@@ -261,15 +261,15 @@
 
       body.innerHTML = `
         <div class="info-panel">
-          <div style="font-weight:900;color:#ffe891;font-size:13.5px;margin-bottom:6px;">🎨 Giao Diện Chủ Đề (Dual Theme)</div>
+          <div style="font-weight:900;color:#ffe891;font-size:13.5px;margin-bottom:6px;">Giao diện</div>
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
-            <button class="btn-sm ${st.theme !== 'jade' ? 'btn-gold' : 'btn-imperial'}" data-theme-set="vc9" type="button">🏮 Hoàng Cung VC9 (Mặc Định)</button>
+            <button class="btn-sm ${st.theme !== 'jade' ? 'btn-gold' : 'btn-imperial'}" data-theme-set="vc9" type="button">Imperial Jade (mặc định)</button>
             <button class="btn-sm ${st.theme === 'jade' ? 'btn-jade' : 'btn-blue'}" data-theme-set="jade" type="button">🐉 Cổ Điển Ngọc Bích</button>
           </div>
         </div>
 
         <div class="info-panel">
-          <div style="font-weight:900;color:#ffe891;font-size:13.5px;margin-bottom:6px;">📥 Chế Độ Chơi Offline 100% iPhone X</div>
+          <div style="font-weight:900;color:#ffe891;font-size:13.5px;margin-bottom:6px;">📥 Chế Độ Chơi Offline 100% </div>
           <div id="offline-dl-txt" style="font-size:11.5px;color:#69f0ae;margin-bottom:6px;">
             ${pwa.fullOfflineReady ? '✅ Đã lưu toàn bộ 146 tướng & VFX offline trên máy!' : `Đang lưu sẵn lõi game (${pwa.cachedFiles} tệp). Bấm nút bên dưới để tải toàn bộ 146 tướng về máy chơi khi tắt Wi-Fi / 4G!`}
           </div>
@@ -280,7 +280,7 @@
         </div>
 
         <div class="info-panel">
-          <div style="font-weight:900;color:#ffe891;font-size:13.5px;margin-bottom:8px;">🔊 Âm Thanh &amp; Hiệu Năng iPhone X</div>
+          <div style="font-weight:900;color:#ffe891;font-size:13.5px;margin-bottom:8px;">🔊 Âm Thanh &amp; Hiệu Năng </div>
           <label style="display:block;font-size:12px;margin-bottom:6px;">Nhạc nền (BGM): <input id="rng-bgm" type="range" min="0" max="100" value="${Math.round(st.bgmVol * 100)}" style="width:58%;vertical-align:middle;"></label>
           <label style="display:block;font-size:12px;margin-bottom:6px;">Hiệu ứng (SFX): <input id="rng-sfx" type="range" min="0" max="100" value="${Math.round(st.sfxVol * 100)}" style="width:58%;vertical-align:middle;"></label>
           <label style="display:block;font-size:12px;margin-bottom:8px;">Giọng Tướng: <input id="rng-voice" type="range" min="0" max="100" value="${Math.round(st.voiceVol * 100)}" style="width:58%;vertical-align:middle;"></label>
@@ -292,20 +292,20 @@
 
         <div class="info-panel">
           <div style="font-weight:900;color:#ffe891;font-size:13.5px;margin-bottom:8px;">💾 Quản Lý Dữ Liệu Lưu Trữ (Offline)</div>
-          <div style="margin-bottom:6px;">Hồ sơ: ${S.isDemo() ? 'GM thử nghiệm riêng' : (S.isNormal() ? 'Chơi thường R8' : 'Save V4 kế thừa')}</div>
-          <button id="btn-profile-switch" class="btn-blue btn-sm" style="width:100%;margin-bottom:6px;" type="button">${S.isDemo() ? 'Về hồ sơ chơi chính' : 'Mở hồ sơ GM riêng'}</button>
+          <div style="margin-bottom:6px;">Hồ sơ: ${S.isDemo() ? 'GM thử nghiệm riêng' : (S.isNormal() ? 'Chơi thường' : 'Save V4 kế thừa')}</div>
+          ${S.isDemo()?'<button id="btn-profile-switch" class="btn-blue btn-sm" style="width:100%;margin-bottom:6px;" type="button">Về hồ sơ chơi chính</button>':''}
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
-            <button id="btn-save-export" class="btn-blue btn-sm" type="button">📤 Sao Chép Save</button>
+            <button id="btn-save-export" class="btn-blue btn-sm" type="button">Tải bản sao Save (JSON)</button>
             <button id="btn-save-reset" class="btn-imperial btn-sm" type="button">🗑 Xóa Dữ Liệu Chơi Lại</button>
           </div>
         </div>
       `;
 
-      body.querySelector('#btn-profile-switch').onclick = () => {
+      const profileSwitch=body.querySelector('#btn-profile-switch');
+      if(profileSwitch&&S.isDemo())profileSwitch.onclick=()=>{
         S.save();
-        const url = new URL(global.location.href);
-        if (S.isDemo()) url.searchParams.delete('mode'); else url.searchParams.set('mode','demo');
-        global.location.href = url.href;
+        const url=new URL(global.location.href);url.searchParams.delete('mode');url.searchParams.delete('hero-ui');
+        global.location.href=url.href;
       };
       body.querySelectorAll('[data-theme-set]').forEach(b => {
         b.onclick = () => {
@@ -314,7 +314,7 @@
           S.save();
           global.MHGH_Audio.playSfx('button_pressed');
           this.renderSettings();
-          UI.toast(st.theme === 'jade' ? 'Đã chuyển sang giao diện Cổ Điển Ngọc Bích!' : 'Đã chuyển sang giao diện Hoàng Cung VC9!');
+          UI.toast(st.theme === 'jade' ? 'Đã chuyển sang giao diện Cổ Điển Ngọc Bích!' : 'Đã chuyển sang Imperial Jade!');
         };
       });
 
@@ -348,9 +348,13 @@
         this.renderSettings();
       };
       body.querySelector('#btn-save-export').onclick = () => {
-        const str = S.exportJson();
-        if (navigator.clipboard) navigator.clipboard.writeText(str).catch(() => {});
-        UI.toast('Đã sao chép dữ liệu Save JSON vào bộ nhớ tạm!');
+        try {
+          const blob=new Blob([S.exportJson()],{type:'application/json'});
+          const url=URL.createObjectURL(blob),a=document.createElement('a');
+          a.href=url;a.download='MGH-'+(S.isDemo()?'demo':S.isNormal()?'normal':'legacy')+'-'+new Date().toISOString().slice(0,10)+'.json';
+          document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+          UI.toast('Đã yêu cầu tải bản sao Save. Kiểm tra thư mục tải xuống.');
+        }catch(e){UI.toast('Không thể tạo bản sao Save: '+e.message);}
       };
       body.querySelector('#btn-save-reset').onclick = () => {
         const html = `

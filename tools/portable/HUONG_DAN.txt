@@ -1,4 +1,4 @@
-MGH R18 - WINDOWS PORTABLE (64-bit)
+MGH R20 GOLD MASTER - WINDOWS PORTABLE (64-bit)
 1. Giai nen TOAN BO ZIP vao mot thu muc.
 2. Nhan dup CHOI_GAME.exe.
 3. Giu cua so may chu mo khi choi. Trinh duyet tu mo khi server san sang.
@@ -9,6 +9,8 @@ Dung cung trinh duyet va profile cu de giu Save. Khong xoa du lieu trang web.
 Neu cong 8765 bi chiem: dong launcher cu; khong doi cong va khong tu tat chuong trinh khac.
 Neu trinh duyet khong tu mo, mo dia chi tren sau khi thay READY.
 EXE tu build tu ma nguon Go trong repo, chua ky so. Windows co the hien canh bao ung dung chua xac minh; chi dung ban tai tu repo chinh chu.
-R18: Imperial Jade da ap dung mac dinh. Giu cung localhost va Save.
+R20: Imperial Jade da ap dung mac dinh. Giu cung localhost va Save.
 
 R19: tat Tu dong de giu no khi; cham doi thu hoac Doi muc tieu, chon tuyet ky khi san sang. Ky nang co quy tac muc tieu rieng van theo engine.
+
+Sao luu: vao Cai Dat > Tai ban sao Save (JSON). Day la ban sao du lieu, khong phai file chay game. Khong xoa ho so trinh duyet. GM chi danh cho thu nghiem qua URL ?mode=demo voi Save rieng; giao dien thuong khong hien nut GM. Ban offline la ban phuc dung, khong phai server goc.

@@ -1425,6 +1425,7 @@
     importJson(str) {
       const parsed = JSON.parse(str);
       if (!parsed || !parsed.ownedHeroes) throw new Error('Dữ liệu save không hợp lệ!');
+      if(!DEMO_SLOT&&parsed.profile==='demo')throw new Error('Save GM chỉ dùng trong hồ sơ thử nghiệm riêng.');
       this.data = this._merge(createProfile(this.gameData), parsed);
       this.data.profile = DEMO_SLOT ? 'demo' : (parsed.profile === 'normal' ? 'normal' : 'legacy');
       this._ensureIntegrity();

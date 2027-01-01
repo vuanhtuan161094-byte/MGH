@@ -105,22 +105,56 @@ try:
         page.screenshot(path="portable-progression.png")
         progress=page.evaluate("()=>({lv:MHGH_State.data.playerLv,xp:MHGH_State.data.playerExp,gold:MHGH_State.data.gold,rice:MHGH_State.data.heroRice,food:MHGH_State.data.food,stars:MHGH_State.data.nativeCampaign.stars,tickets:MHGH_State.heroMaterialCount(2020)})")
         print("R17_EARNED "+json.dumps(progress),flush=True)
-        # Existing R18 and R18 Final receipts are inherited; no replay of middle/postgame fixture.
-        # Formation actual UI swap and native leader readout, restore original order.
-        page.evaluate("()=>MHGH_App.navigate('formation')")
-        lineup=page.evaluate("()=>MHGH_State.data.squad.slice()")
-        page.locator('[data-fslot="0"]').click()
-        page.locator('[data-pick-squad="'+lineup[1]+'"]').click()
-        assert page.evaluate("()=>MHGH_State.data.squad[0]")==lineup[1]
-        assert page.evaluate("""()=>{const S=MHGH_State,r=S.nativeLeader(),text=document.querySelector('#formation-body').textContent;return text.includes(r&&[16,17,18,7,8].includes(r.effectType)?r.desc:'Chưa có hiệu ứng đội trưởng native được áp dụng')}""")
-        page.locator('[data-pick-squad="'+lineup[0]+'"]').click()
-        assert page.evaluate("()=>MHGH_State.data.squad")==lineup
-        # Isolated eligibility fixture: do not touch persistent Save or real earned battle.
-        pet=page.evaluate("""()=>{const B=MHGH_App.battle,old={nativePetHeal:B.nativePetHeal,nativePetConfig:B.nativePetConfig,nativePetUses:B.nativePetUses,petRage:B.petRage,ourUnits:B.ourUnits,petUnit:B.petUnit};
-          try{B.nativePetHeal=true;B.nativePetConfig={id:40003};B.nativePetUses=0;B.petRage=100;B.petUnit={hp:99999};B.ourUnits=[{hp:100,maxHp:100},{hp:0,maxHp:100}];
-          if(B.petSkillBlock()!=='')throw Error('revive eligible');B.ourUnits[1].hp=100;if(B.petSkillBlock()!=='Chưa có mục tiêu')throw Error('stale revive target');B.nativePetUses=1;if(B.petSkillBlock()!=='Hết lượt')throw Error('use cap');return {revive:'PASS',stale:'PASS',cap:'PASS'};}finally{Object.assign(B,old)}}""")
-        print("R19_TACTICAL "+json.dumps({"actual":tactical,"formation":"PASS","pet_fixture":pet}),flush=True)
+        # R20 normal release isolation, actual JSON backup and separate GM transaction.
+        page.evaluate("()=>MHGH_App.navigate('settings')")
+        assert page.locator('#btn-float-gm').is_hidden()
+        assert page.locator('#btn-profile-switch').count()==0
+        assert page.locator('#btn-save-export').is_visible()
+        with page.expect_download() as info:
+            page.locator('#btn-save-export').click()
+        download=info.value
+        backup=json.loads(Path(download.path()).read_text(encoding="utf8"))
+        assert backup["profile"]=="normal" and backup["nativeCampaign"]["stars"]["1001"]==3
+        assert backup["gold"]==progress["gold"] and backup["heroRice"]==progress["rice"]
+        normal=page.evaluate("()=>localStorage.getItem('mhgh_master_v4_save')")
+        page.goto(origin+"/index.html?mode=demo",wait_until="domcontentloaded")
+        page.locator("#btn-enter-game").click(timeout=60000)
+        assert page.evaluate("()=>MHGH_State.isDemo()")
+        page.evaluate("()=>MHGH_App.navigate('settings')")
+        assert page.locator('#btn-profile-switch').is_visible()
+        assert page.locator('#btn-float-gm').is_visible()
+        page.evaluate("()=>MHGH_GmSettings.openGmModal()")
+        page.locator('[data-gmt="res"]').click()
+        demoGold=page.evaluate("()=>MHGH_State.data.gold")
+        page.locator('[data-gm-res="gold"]').click()
+        assert page.evaluate("()=>MHGH_State.data.gold")==demoGold+10000000
+        demo=page.evaluate("()=>MHGH_State.exportJson()")
+        assert page.evaluate("()=>localStorage.getItem('mhgh_master_v4_save')")==normal
+        page.evaluate("()=>MHGH_UI.closeModal()")
+        page.locator('#btn-profile-switch').click()
+        page.locator("#btn-enter-game").click(timeout=60000)
+        assert page.evaluate("()=>MHGH_State.isNormal()&& !MHGH_State.isDemo()&&!MHGH_State.data.gm.enabled&&!MHGH_State.data.gm.autoLevel")
+        assert page.evaluate("()=>MHGH_State.data.gold")==progress["gold"]
+        assert page.evaluate("str=>{const S=MHGH_State,before=S.exportJson();try{S.importJson(str);return false;}catch(e){return S.exportJson()===before;}}",demo)
+        # An ordinary URL cannot select a developer art pilot.
+        page.goto(origin+"/index.html?hero-ui=a1",wait_until="domcontentloaded")
+        page.locator("#btn-enter-game").click(timeout=60000)
+        page.evaluate("()=>MHGH_App.openHeroDetail(MHGH_State.data.squad[0])")
+        page.locator(".r143-master").wait_for()
+        page.evaluate("()=>MHGH_App.navigate('settings')")
+        assert page.locator('#btn-profile-switch').count()==0
+        page.screenshot(path="portable-r20-settings.png")
+        # Missing native file must stop boot BEFORE reading/mutating the main Save.
         saved=page.evaluate("()=>JSON.stringify({stars:MHGH_State.data.nativeCampaign.stars,gold:MHGH_State.data.gold,rice:MHGH_State.data.heroRice})")
+        raw=page.evaluate("()=>localStorage.getItem('mhgh_master_v4_save')")
+        page.route("**/assets/data/native_campaign_r10.json",lambda route:route.fulfill(status=404,body="missing"))
+        page.goto(origin+"/index.html",wait_until="domcontentloaded")
+        page.wait_for_function("()=>document.querySelector('#loading-text').textContent.includes('Save chưa được thay đổi')")
+        assert page.locator("#btn-enter-game").is_hidden()
+        assert page.evaluate("()=>localStorage.getItem('mhgh_master_v4_save')")==raw
+        page.unroute("**/assets/data/native_campaign_r10.json")
+        # Expected console error is not a pageerror. Existing earned Save is restored by normal boot.
+        print("R20_RELEASE "+json.dumps({"normal_gm_hidden":True,"demo_separate":True,"demo_import_rejected":True,"backup_json":True,"normal_art_lock":True,"missing_native_preserves_save":True}),flush=True)
         # Stop the actual EXE and restart it. Same browser profile and origin.
         stop(proc)
         proc=subprocess.Popen([str(exe),"--no-browser"],cwd=str(root.parent),stdout=log,stderr=subprocess.STDOUT)
@@ -147,7 +181,7 @@ try:
         assert not errors,errors
         assert not external,external
         browser.close()
-    receipt={"status":"PASS","origin":origin,"exe_sha256":hashlib.sha256(exe.read_bytes()).hexdigest(),"port_conflict":"PASS","duplicate_launch":"PASS","server_restart_save":"PASS","real_first_mission":"PASS","r15_default_hero":"PASS","r15_tabs":"PASS","r15_map_width":"PASS","r16_hud_stable_nodes":"PASS","r17_earned_progression":progress,"r18_inherited_verified_ci":53157616889,"r18_final_verified_ci":53158724528,"r19_manual":tactical,"r19_formation":"PASS","r19_pet_fixture":pet,"external_requests":external,"js_errors":errors,"scope":"Windows executable with --no-browser, Edge automation on same localhost origin; default-browser opening not exercised; external page requests blocked; service worker disabled for network proof."}
+    receipt={"status":"PASS","origin":origin,"exe_sha256":hashlib.sha256(exe.read_bytes()).hexdigest(),"port_conflict":"PASS","duplicate_launch":"PASS","server_restart_save":"PASS","real_first_mission":"PASS","r15_default_hero":"PASS","r15_tabs":"PASS","r15_map_width":"PASS","r16_hud_stable_nodes":"PASS","r17_earned_progression":progress,"r18_inherited_verified_ci":53157616889,"r18_final_verified_ci":53158724528,"r19_manual":tactical,"r19_inherited_verified_ci":53163506945,"r20_release":{"normal_gm_hidden":True,"demo_separate":True,"demo_import_rejected":True,"backup_json":True,"normal_art_lock":True,"missing_native_preserves_save":True},"external_requests":external,"js_errors":errors,"scope":"Windows executable with --no-browser, Edge automation on same localhost origin; default-browser opening not exercised; external page requests blocked; service worker disabled for network proof."}
     print(json.dumps(receipt),flush=True)
     Path("portable-receipt.json").write_text(json.dumps(receipt,indent=2))
 finally:
