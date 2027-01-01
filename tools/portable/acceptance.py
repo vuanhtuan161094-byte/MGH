@@ -52,6 +52,9 @@ try:
         page.locator('[data-native-mission="1001"]').first.click()
         page.wait_for_function("()=>MHGH_App.battle.running")
         assert page.evaluate("()=>{const B=MHGH_App.battle,r=B.canvas2d.getBoundingClientRect();const dpr=Math.min(devicePixelRatio||1,2);return r.width>430&&r.height/r.width>=600/640-.005&&Math.abs(B.canvas2d.width-r.width*dpr)<=1&&Math.abs(B.canvas2d.height-r.height*dpr)<=1&&B.canvas2d.width===B.vfxCanvas.width&&B.canvas2d.height===B.vfxCanvas.height&&document.querySelectorAll('.r16-card-name').length>=5}")
+        # Existing HUD refresh previously recreated every portrait/orb, leaving blank frames.
+        page.wait_for_function("()=>[...document.querySelectorAll('#battle-cards-row .bc-p3,#battle-orbs .orb-img')].length===12&&[...document.querySelectorAll('#battle-cards-row .bc-p3,#battle-orbs .orb-img')].every(e=>e.complete&&e.naturalWidth>0)")
+        assert page.evaluate("""()=>{const B=MHGH_App.battle,W=MHGH_WorldUI,selector='#battle-cards-row .bc-p3,#battle-orbs .orb-img',nodes=[...document.querySelectorAll(selector)],buttons=[...document.querySelectorAll('#battle-cards-row button,#battle-orbs button')];for(let i=0;i<8;i++)W.updateBattleHud(B.getHudSnapshot());const after=[...document.querySelectorAll(selector)],controls=[...document.querySelectorAll('#battle-cards-row button,#battle-orbs button')];return nodes.length===12&&nodes.every((n,i)=>n===after[i]&&n.complete&&n.naturalWidth>0)&&buttons.every((n,i)=>n===controls[i]);}""")
         page.screenshot(path="portable-combat.png")
         page.locator("#btn-end-done").wait_for(state="visible",timeout=120000)
         assert page.evaluate("()=>MHGH_State.data.nativeCampaign.stars[1001]>0")
@@ -83,7 +86,7 @@ try:
         assert not errors,errors
         assert not external,external
         browser.close()
-    receipt={"status":"PASS","origin":origin,"exe_sha256":hashlib.sha256(exe.read_bytes()).hexdigest(),"port_conflict":"PASS","duplicate_launch":"PASS","server_restart_save":"PASS","real_first_mission":"PASS","r15_default_hero":"PASS","r15_tabs":"PASS","r15_map_width":"PASS","external_requests":external,"js_errors":errors,"scope":"Windows executable with --no-browser, Edge automation on same localhost origin; default-browser opening not exercised; external page requests blocked; service worker disabled for network proof."}
+    receipt={"status":"PASS","origin":origin,"exe_sha256":hashlib.sha256(exe.read_bytes()).hexdigest(),"port_conflict":"PASS","duplicate_launch":"PASS","server_restart_save":"PASS","real_first_mission":"PASS","r15_default_hero":"PASS","r15_tabs":"PASS","r15_map_width":"PASS","r16_hud_stable_nodes":"PASS","external_requests":external,"js_errors":errors,"scope":"Windows executable with --no-browser, Edge automation on same localhost origin; default-browser opening not exercised; external page requests blocked; service worker disabled for network proof."}
     print(json.dumps(receipt),flush=True)
     Path("portable-receipt.json").write_text(json.dumps(receipt,indent=2))
 finally:

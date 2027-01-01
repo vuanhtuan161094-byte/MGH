@@ -800,10 +800,12 @@
       const focus=document.getElementById('bt-focus');if(focus){focus.textContent=snap.focusName?'Mục tiêu: '+snap.focusName+' · '+Math.max(0,snap.focusHp).toLocaleString('vi-VN')+'/'+snap.focusMaxHp.toLocaleString('vi-VN')+' HP':'Chạm vào đối thủ để chọn mục tiêu';}
       const autoControl=document.getElementById('btn-battle-auto');if(autoControl){autoControl.setAttribute('aria-pressed',String(snap.autoBattle));autoControl.setAttribute('aria-label',snap.autoBattle?'Tự động đang bật':'Tự động đang tắt');}
       const autoImg = document.getElementById('img-battle-auto');
-      if (autoImg) autoImg.src = snap.autoBattle ? './assets/ui/btn_pve_at.webp' : './assets/ui/btn_pve_mt.webp';
+      const autoSrc=snap.autoBattle?'./assets/ui/btn_pve_at.webp':'./assets/ui/btn_pve_mt.webp';
+      if(autoImg&&autoImg.getAttribute('src')!==autoSrc)autoImg.src=autoSrc;
 
       const focused=document.activeElement;const focusKey=focused&&['ultSlot','ultPet','orbSlot','orbPet'].find(k=>focused.dataset?.[k]!=null);const focusValue=focusKey?focused.dataset[focusKey]:null;
       // 5 Hero Cards + Slot 6 White Bạch Kỳ Lân (with status buff icons row above each hero!)
+      const hudIdentity=JSON.stringify([snap.ourUnits.map(u=>[u.slot,u.id,u.name,u.elem,u.p3]),snap.petName,snap.petP3]);
       const cardsRow = document.getElementById('battle-cards-row');
       if (cardsRow) {
         const heroCards = snap.ourUnits.map(u => {
@@ -842,7 +844,31 @@
             </button>
           </div>
         `;
-        cardsRow.innerHTML = heroCards + petCard;
+        // Keep native image nodes and hit targets alive across HUD snapshots.
+        if(cardsRow.dataset.r16Identity!==hudIdentity||cardsRow.children.length!==snap.ourUnits.length+1){
+          cardsRow.innerHTML=heroCards+petCard;cardsRow.dataset.r16Identity=hudIdentity;
+        }
+        const updateArrow=(button,ready,label)=>{
+          let arrow=button.querySelector('.bc-ready-arrow');
+          if(ready&&!arrow){arrow=document.createElement('img');arrow.className='bc-ready-arrow';arrow.src='./assets/ui/ready_arrow.webp';arrow.alt=label;button.append(arrow);}
+          if(arrow)arrow.hidden=!ready;
+        };
+        for(const u of snap.ourUnits){
+          const button=cardsRow.querySelector('[data-ult-slot="'+u.slot+'"]');if(!button)continue;
+          const pct=Math.max(0,Math.min(100,Math.round(u.hp/Math.max(1,u.maxHp)*100))),dead=u.hp<=0;
+          button.classList.toggle('ready',u.ready);button.classList.toggle('dead',dead);
+          button.title=u.name+' · HP '+u.hp.toLocaleString('vi-VN')+'/'+u.maxHp.toLocaleString('vi-VN')+' · Nộ '+u.rage+'% · '+u.skillName;
+          button.setAttribute('aria-label',u.name+': '+(u.ready?'Có thể dùng tuyệt kỹ':dead?'Đã gục':'Nộ '+u.rage+'%'));
+          button.querySelector('.r16-card-status').textContent=dead?'Gục':u.ready?'Tuyệt kỹ':pct+'% HP';
+          const hp=button.querySelector('.bc-hp-fill');hp.classList.toggle('low',pct<=30);hp.classList.toggle('mid',pct>30&&pct<=60);hp.style.width=pct+'%';
+          button.querySelector('.bc-rage-fill').style.width=Math.min(100,u.rage)+'%';updateArrow(button,u.ready,'Sẵn sàng');
+          const buffs=button.parentElement.querySelector('.b-buff-row'),key=JSON.stringify(u.buffs||[]);
+          if(buffs.dataset.r16Buffs!==key){buffs.replaceChildren(...(u.buffs||[]).map(src=>{const img=document.createElement('img');img.src='./'+src;img.alt='';return img;}));buffs.dataset.r16Buffs=key;}
+        }
+        const pet=cardsRow.querySelector('[data-ult-pet]');if(pet){
+          pet.classList.toggle('ready',petReady);pet.title=snap.petName+' · Nộ '+snap.petRage+'%';pet.setAttribute('aria-label',snap.petName+': '+(petReady?'Có thể thi triển':'Nộ '+snap.petRage+'%'));
+          pet.querySelector('.r16-card-status').textContent=petReady?'Sẵn sàng':snap.petRage+'% nộ';pet.querySelector('.bc-rage-fill').style.width=Math.min(100,snap.petRage)+'%';updateArrow(pet,petReady,'Thần Thú');
+        }
         cardsRow.querySelectorAll('[data-ult-slot]').forEach(b => {
           b.onclick = () => this.app.battle.triggerUltimate(Number(b.dataset.ultSlot));
         });
@@ -867,7 +893,10 @@
             <span class="orb-pct">${snap.petRage}%</span>
           </button>
         `;
-        orbsRow.innerHTML = heroOrbs + petOrb;
+        if(orbsRow.dataset.r16Identity!==hudIdentity||orbsRow.children.length!==snap.ourUnits.length+1){orbsRow.innerHTML=heroOrbs+petOrb;orbsRow.dataset.r16Identity=hudIdentity;}
+        const updateOrb=(button,name,rage,ready,opacity)=>{if(!button)return;button.classList.toggle('ready',ready);button.setAttribute('aria-label',name+' · Nộ '+rage+'%');button.querySelector('.orb-img').style.opacity=opacity;button.querySelector('.orb-pct').textContent=rage+'%';};
+        for(const u of snap.ourUnits)updateOrb(orbsRow.querySelector('[data-orb-slot="'+u.slot+'"]'),u.name,u.rage,u.ready,u.hp<=0?.25:.45+u.rage/100*.55);
+        updateOrb(orbsRow.querySelector('[data-orb-pet]'),snap.petName,snap.petRage,snap.petReady,.45+snap.petRage/100*.55);
         orbsRow.querySelectorAll('[data-orb-slot]').forEach(b => {
           b.onclick = () => this.app.battle.triggerUltimate(Number(b.dataset.orbSlot));
         });

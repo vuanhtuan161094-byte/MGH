@@ -1,4 +1,4 @@
-name: MGH R16 final portable Windows delivery
+name: MGH R16 final HUD stability delivery
 on:
   push:
     branches: [development]
