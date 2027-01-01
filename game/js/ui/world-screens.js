@@ -69,6 +69,7 @@
       const gd = this.app.gameData;
       const UI = global.MHGH_UI;
       if(S.campaignNativeMode())return this.renderNativeCampaign();
+      const legacyGuide=document.getElementById('map-star-sum');if(legacyGuide){legacyGuide.disabled=true;legacyGuide.onclick=null;}
       const ch = gd.chapters[this.chapterIdx] || gd.chapters[0];
       if (!ch) return;
 
@@ -134,7 +135,12 @@
     claimChapterChest() {
       const S = global.MHGH_State;
       const UI = global.MHGH_UI;
-      if(S.campaignNativeMode())return UI.toast('Rương sao nhận tại từng hồi mục native!');
+      if(S.campaignNativeMode()){
+        const n=S.gameData.nativeCampaignR10,p=S.data.nativeCampaign,c=n.chapters[this.chapterIdx];
+        const ready=c.part.filter(hid=>!p.starClaimed[hid]&&n.hubs[hid].missions.every(mid=>p.stars[mid]===3));
+        if(ready.length)return this.openNativeHub(ready[0]);
+        return UI.toast('Thắng đủ 3 sao mọi nhiệm vụ trong một hồi mục để nhận rương sao.');
+      }
       const ch = this.app.gameData.chapters[this.chapterIdx];
       if (!ch) return;
       if (S.data.campaign.chestClaimed[ch.id]) return UI.toast('Bạn đã nhận Rương Chương này rồi!');
@@ -151,6 +157,28 @@
       UI.toast(`Nhận Rương Chương ${ch.id}: +1.500 KNB, +3 Thiếp, +2 Rương!`);
     },
 
+    // R17: read-only guidance over existing mission graph and earned reward consumers.
+    nextNativeMission(){
+      const S=global.MHGH_State,n=S.gameData.nativeCampaignR10,p=S.data.nativeCampaign;
+      if(!S.campaignNativeMode())return null;
+      const ordered=n.chapters.flatMap((ch,chapter)=>ch.part.flatMap(hid=>n.hubs[hid].missions.map(mid=>({mid,hid,chapter,m:n.missions[mid]}))));
+      const incomplete=ordered.filter(x=>!p.stars[x.mid]);
+      return incomplete.find(x=>!S.nativeMissionAccess(x.mid))||incomplete.find(x=>x.m.preMission<=0||p.stars[x.m.preMission]>0)||incomplete[0]||null;
+    },
+    nativeMissionQuote(mid){
+      const S=global.MHGH_State,m=S.gameData.nativeCampaignR10.missions[mid];
+      if(!m)return {error:'Không có nhiệm vụ',count:0};
+      const err=S.nativeMissionAccess(mid),food=S.data.food,day=new Date().toISOString().slice(0,10),a=S.data.nativeCampaign.attempts[mid];
+      const left=Math.max(0,m.attackLimit-(a?.day===day?a.count:0));
+      return {error:err||(food<m.energy?'Cần '+m.energy+' Lương (hiện '+food+')':''),count:err?0:Math.min(10,left,Math.floor(food/m.energy)),energy:m.energy,left};
+    },
+    openNextNativeMission(){
+      const next=this.nextNativeMission();
+      if(!next)return global.MHGH_UI.toast('Đã vượt toàn bộ nhiệm vụ Giang Hồ!');
+      this.chapterIdx=next.chapter;
+      if(this.app.currentScreen!=='campaign')this.app.navigate('campaign');else this.renderCampaignMap();
+      this.openNativeHub(next.hid,next.mid);
+    },
     renderNativeCampaign(){
       const S=global.MHGH_State,UI=global.MHGH_UI,gd=this.app.gameData,n=gd.nativeCampaignR10,p=S.data.nativeCampaign;
       const c=n.chapters[this.chapterIdx]||n.chapters[0],old=gd.chapters[this.chapterIdx];
@@ -170,26 +198,31 @@
         return `<button type="button" class="map-node ${open?'':'locked'} ${completed===h.missions.length?'boss':''}" style="left:${pos[0]/640*100}%;top:${pos[1]/960*100}%" data-native-hub="${hid}"><div class="map-node-ring"><img class="map-node-icon" src="./${role.p3||role.p1}" alt=""></div><span class="map-node-label">${UI.esc(h.name)}</span><span class="map-node-stars">${completed}/${h.missions.length}</span></button>`;
       }).join('');
       layer.querySelectorAll('[data-native-hub]').forEach(b=>b.onclick=()=>this.openNativeHub(Number(b.dataset.nativeHub)));
-      document.getElementById('map-star-sum').textContent='⭐ Chương '+c.id+': '+stars+' / '+total;
-      const chest=document.getElementById('btn-claim-ch-chest');if(chest)chest.textContent='Rương sao: từng hồi mục';
+      const next=this.nextNativeMission(),guide=document.getElementById('map-star-sum');
+      guide.textContent=next?'Tiếp tục · '+stars+'/'+total+' sao':'Hoàn thành · '+stars+'/'+total+' sao';
+      guide.title=next?next.m.name+' · '+(S.nativeMissionAccess(next.mid)||next.m.energy+' Lương'):'Đã vượt toàn bộ nhiệm vụ';
+      guide.disabled=!next;guide.onclick=()=>this.openNextNativeMission();
+      const chest=document.getElementById('btn-claim-ch-chest');if(chest){const ready=c.part.filter(hid=>!p.starClaimed[hid]&&n.hubs[hid].missions.every(mid=>p.stars[mid]===3)).length;chest.textContent='Rương sao'+(ready?' ('+ready+')':'');}
     },
-    openNativeHub(hid){
+    openNativeHub(hid,focusMid=null){
       const S=global.MHGH_State,UI=global.MHGH_UI,n=this.app.gameData.nativeCampaignR10,p=S.data.nativeCampaign,h=n.hubs[hid];
       if(!h)return;
+      if(S.refreshFood())S.save();this.app.refreshHeader();
       const rewardText=r=>Object.entries(r||{}).map(([id,v])=>UI.esc(n.items[id]?.name||id)+' ×'+UI.fmtNum(v.value)).join(' · ');
-      UI.openModal(h.name,`<div class="info-panel">Hoàn thành: ${h.missions.filter(id=>p.stars[id]>0).length}/${h.missions.length}<div>Thưởng hoàn thành: ${rewardText(h.completeReward)}</div><div>Thưởng đủ 3 sao: ${rewardText(h.starReward)}</div><button id="btn-native-hub-stars" class="btn-gold btn-sm" ${p.starClaimed[hid]||!h.missions.every(id=>p.stars[id]===3)?'disabled':''}>${p.starClaimed[hid]?'Đã nhận / kế thừa':'Nhận thưởng sao'}</button></div>`+
+      UI.openModal(h.name,`<div class="info-panel">Lương hiện có: <strong>${S.data.food.toLocaleString('vi-VN')}</strong><div>Hoàn thành: ${h.missions.filter(id=>p.stars[id]>0).length}/${h.missions.length}</div><div>Thưởng hoàn thành: ${rewardText(h.completeReward)}</div><div>Thưởng đủ 3 sao: ${rewardText(h.starReward)}</div><button id="btn-native-hub-stars" class="btn-gold btn-sm" ${p.starClaimed[hid]||!h.missions.every(id=>p.stars[id]===3)?'disabled':''}>${p.starClaimed[hid]?'Đã nhận / kế thừa':'Nhận thưởng sao'}</button></div>`+
         h.missions.map(mid=>{
-          const m=n.missions[mid],err=S.nativeMissionAccess(mid),rare=[...new Set(m.waves.flatMap(w=>w.flatMap(e=>n.monsters[e.monster].rareDropItem)))];
+          const m=n.missions[mid],q=this.nativeMissionQuote(mid),err=q.error,rare=[...new Set(m.waves.flatMap(w=>w.flatMap(e=>n.monsters[e.monster].rareDropItem)))];
           const boss=n.monsters[m.waves.at(-1)[0].monster],role=this.app.gameData.roles[boss.resID];
-          return `<div class="h-card"><img class="hc-ico" src="./${role.p3||role.p1}" alt=""><div class="hc-body"><strong>${UI.esc(m.name)} · ${'★'.repeat(p.stars[mid]||0)}</strong><div>${m.energy} Lương · ${m.waves.length} đợt · Lv.${m.requireLevel} · lượt/ngày ${m.attackLimit===99999?'∞':m.attackLimit}</div><div>${rewardText(m.rewards)}</div>${rare.length?'<div>Vật phẩm nguồn: '+rare.map(id=>UI.esc(n.items[id]?.name||id)).join(' · ')+'</div>':''}${mid===1201?"<div>Huyền Ngọc ×1 mỗi lần thắng (offline)</div>":""}<small>${UI.esc(err||'Có thể xuất chiến')}</small></div><button class="btn-gold btn-sm" data-native-mission="${mid}" ${err?'disabled':''}>Đánh</button>${p.stars[mid]===3?`<button class="btn-blue btn-sm" data-r11-sweep="${mid}" ${err?"disabled":""}>Quét ×10</button>`:""}</div>`;
+          return `<div class="h-card r17-mission ${focusMid===mid?'r17-recommended':''}" data-r17-mission="${mid}"><img class="hc-ico" src="./${role.p3||role.p1}" alt=""><div class="hc-body"><strong>${UI.esc(m.name)} · ${'★'.repeat(p.stars[mid]||0)}</strong><div>${m.energy} Lương · ${m.waves.length} đợt · Lv.${m.requireLevel} · lượt/ngày ${m.attackLimit===99999?'∞':m.attackLimit}</div><div>${rewardText(m.rewards)}</div>${rare.length?'<div>Vật phẩm nguồn: '+rare.map(id=>UI.esc(n.items[id]?.name||id)).join(' · ')+'</div>':''}${mid===1201?"<div>Huyền Ngọc ×1 mỗi lần thắng (offline)</div>":""}<small>${UI.esc(err||'Có thể xuất chiến')}${m.attackLimit===99999?'':' · Còn '+q.left+' lượt'}</small></div><div class="r17-mission-actions"><button class="btn-gold btn-sm" data-native-mission="${mid}" ${err?'disabled':''}>Đánh · ${m.energy} Lương</button>${p.stars[mid]===3?`<button class="btn-blue btn-sm" data-r11-sweep="${mid}" data-count="1" ${q.count<1?'disabled':''}>Quét 1 · ${m.energy}</button>${q.count>1?`<button class="btn-blue btn-sm" data-r11-sweep="${mid}" data-count="${q.count}">Quét ${q.count} · ${q.count*m.energy}</button>`:''}`:""}</div></div>`;
         }).join(''));
       document.querySelectorAll('[data-native-mission]').forEach(b=>b.onclick=()=>{UI.closeModal();this.launchNativeMission(Number(b.dataset.nativeMission));});
-      document.querySelectorAll('[data-r11-sweep]').forEach(b=>b.onclick=()=>{const r=S.sweepNativeMission(Number(b.dataset.r11Sweep));this.app.refreshHeader();this.openNativeHub(hid);UI.toast(r.count?('Quét '+r.count+' lượt · '+r.reward):r.error);});
+      document.querySelectorAll('[data-r11-sweep]').forEach(b=>b.onclick=()=>{const r=S.sweepNativeMission(Number(b.dataset.r11Sweep),Number(b.dataset.count));this.app.refreshHeader();this.openNativeHub(hid);UI.toast(r.count?('Quét '+r.count+' lượt · '+r.reward+(r.error?' · '+r.error:'')):r.error);});
       const star=document.getElementById('btn-native-hub-stars');if(star)star.onclick=()=>{const r=S.claimNativeHubStars(hid);if(r===null)return UI.toast('Chưa đủ sao hoặc đã nhận!');this.app.refreshHeader();this.openNativeHub(hid);UI.toast(r);};
+      if(focusMid!=null)document.querySelector('[data-r17-mission="'+focusMid+'"]')?.scrollIntoView({block:'nearest'});
     },
     launchNativeMission(mid,supplyId=null){
       const S=global.MHGH_State,gd=this.app.gameData,n=gd.nativeCampaignR10,m=n.missions[mid];
-      if(!m||S.nativeMissionAccess(mid))return global.MHGH_UI.toast('Nhiệm vụ chưa mở!');
+      if(!m||S.nativeMissionAccess(mid))return global.MHGH_UI.toast(m?S.nativeMissionAccess(mid):'Không có nhiệm vụ');
       const supported=row=>row&&[1,2,3].includes(row.effectType)&&(row.effectType!==1||[1,6,41,42,43,44,45,73,83].includes(row.targetNum))&&(row.effectType!==2||[1,6,51,52,53,54,55].includes(row.targetNum))?row:null;
       const waves=m.waves.map(w=>w.map(e=>{
         const z=n.monsters[e.monster],normal=supported(e.normal),ultimate=supported(e.ultimate);
@@ -780,6 +813,28 @@
       return true;
     },
 
+    requestBattleSkill(slot=null){
+      const B=this.app.battle,UI=global.MHGH_UI;
+      const ok=slot===null?B.triggerPetUltimate():B.triggerUltimate(slot);
+      if(ok){UI.toast('Đã yêu cầu tuyệt kỹ · chờ lượt thi triển');this.updateBattleHud(B.getHudSnapshot());return true;}
+      if(!B.running||B.paused||B.finished)return false;
+      const u=slot===null?B.petUnit:B.ourUnits[slot];
+      if(!u||u.hp<=0&&slot!==null)UI.toast('Võ hiệp không thể xuất chiêu');
+      else if((slot===null?B.petRage:u.rage)<100)UI.toast('Chưa đủ 100% nộ khí');
+      else if(B.ultQueue.includes(u)||B.activeAction?.actor===u&&B.activeAction.isUlt)UI.toast('Tuyệt kỹ đang chờ hoặc đang thi triển');
+      else if(slot===null)UI.toast('Thần thú chưa có mục tiêu hợp lệ hoặc đã hết lượt kỹ năng');
+      else UI.toast('Võ hiệp đang bị khống chế, chưa thể thi triển');
+      return false;
+    },
+
+    retryCostText(cfg){
+      const S=global.MHGH_State;
+      if(cfg?.mode==='native_campaign')return ' · '+((S.gameData.nativeCampaignR10.missions[cfg.stage.id]?.energy||0)+(cfg.stage.supplyId?10:0))+' Lương';
+      if(cfg?.mode==='campaign')return ' · 6 Lương';
+      if(['tower','arena'].includes(cfg?.mode)&&S.campaignNativeMode())return ' · tính lượt hoạt động';
+      return '';
+    },
+
     updateBattleHud(snap) {
       const UI = global.MHGH_UI;
       const stEl = document.getElementById('bt-stage-name');
@@ -870,10 +925,10 @@
           pet.querySelector('.r16-card-status').textContent=petReady?'Sẵn sàng':snap.petRage+'% nộ';pet.querySelector('.bc-rage-fill').style.width=Math.min(100,snap.petRage)+'%';updateArrow(pet,petReady,'Thần Thú');
         }
         cardsRow.querySelectorAll('[data-ult-slot]').forEach(b => {
-          b.onclick = () => this.app.battle.triggerUltimate(Number(b.dataset.ultSlot));
+          b.onclick = () => this.requestBattleSkill(Number(b.dataset.ultSlot));
         });
         const pBtn = cardsRow.querySelector('[data-ult-pet]');
-        if (pBtn) pBtn.onclick = () => this.app.battle.triggerPetUltimate();
+        if (pBtn) pBtn.onclick = () => this.requestBattleSkill();
       }
 
       // 6 Elemental Rage Orbs (pure radial glow + orb_*.webp + bp_ball_specular.webp!)
@@ -898,10 +953,10 @@
         for(const u of snap.ourUnits)updateOrb(orbsRow.querySelector('[data-orb-slot="'+u.slot+'"]'),u.name,u.rage,u.ready,u.hp<=0?.25:.45+u.rage/100*.55);
         updateOrb(orbsRow.querySelector('[data-orb-pet]'),snap.petName,snap.petRage,snap.petReady,.45+snap.petRage/100*.55);
         orbsRow.querySelectorAll('[data-orb-slot]').forEach(b => {
-          b.onclick = () => this.app.battle.triggerUltimate(Number(b.dataset.orbSlot));
+          b.onclick = () => this.requestBattleSkill(Number(b.dataset.orbSlot));
         });
         const po = orbsRow.querySelector('[data-orb-pet]');
-        if (po) po.onclick = () => this.app.battle.triggerPetUltimate();
+        if (po) po.onclick = () => this.requestBattleSkill();
       }
       if(focusKey){const next=[...document.querySelectorAll('#battle-cards-row button,#battle-orbs button')].find(b=>b.dataset[focusKey]===focusValue);next?.focus({preventScroll:true});}
     },
@@ -912,8 +967,8 @@
       const html = `
         <div style="display:flex;flex-direction:column;gap:8px;">
           <button id="btn-bp-resume" class="btn-jade" type="button">▶ Tiếp Tục Chiến Đấu</button>
-          <button id="btn-bp-restart" class="btn-gold" type="button">🔄 Đánh Lại Trận Này</button>
-          <button id="btn-bp-exit" class="btn-imperial" type="button">🚪 Rút Lui Về Thành</button>
+          <button id="btn-bp-restart" class="btn-gold" type="button">Đánh lại${this.retryCostText(this.lastBattleConfig)}</button>
+          <button id="btn-bp-exit" class="btn-imperial" type="button">Rút lui${['native_campaign','campaign'].includes(this.lastBattleConfig?.mode)?' · không hoàn Lương':''}</button>
         </div>
       `;
       UI.openModal('Tạm Dừng Chiến Đấu', html, { locked: true });
@@ -1009,9 +1064,10 @@
             ${dmgHtml}
           </div>
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;">
-            <button id="btn-end-retry" class="btn-imperial" type="button">🔄 Đánh Lại</button>
-            <button id="btn-end-done" class="btn-gold" type="button">✓ Xác Nhận</button>
+            <button id="btn-end-retry" class="btn-imperial" type="button">Đánh lại${this.retryCostText(this.lastBattleConfig)}</button>
+            <button id="btn-end-done" class="btn-gold" type="button">Về màn hình trước</button>
           </div>
+          ${res.victory&&res.mode==='native_campaign'&&this.nextNativeMission()?'<button id="btn-r17-next" class="btn-jade" type="button" style="width:100%;margin-top:8px">Nhiệm vụ tiếp theo</button>':''}
         </div>
       `;
       UI.openModal('', modalHtml, { raw: true, locked: true });
@@ -1019,6 +1075,7 @@
         UI.closeModal();
         if (this.lastBattleConfig && this.startBattleWithConfig(this.lastBattleConfig) === false) this.exitBattleScreen();
       };
+      const nextBtn=document.getElementById('btn-r17-next');if(nextBtn)nextBtn.onclick=()=>{UI.closeModal();this.exitBattleScreen();this.openNextNativeMission();};
       document.getElementById('btn-end-done').onclick = () => {
         UI.closeModal();
         this.exitBattleScreen();

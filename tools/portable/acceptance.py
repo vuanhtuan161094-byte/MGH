@@ -58,7 +58,35 @@ try:
         page.screenshot(path="portable-combat.png")
         page.locator("#btn-end-done").wait_for(state="visible",timeout=120000)
         assert page.evaluate("()=>MHGH_State.data.nativeCampaign.stars[1001]>0")
+        assert "5 Lương" in page.locator("#btn-end-retry").inner_text()
+        page.locator("#btn-r17-next").click()
+        assert page.locator('[data-r17-mission="1002"]').evaluate("e=>e.classList.contains('r17-recommended')")
+        before=page.evaluate("()=>({food:MHGH_State.data.food,xp:MHGH_State.data.playerExp})")
+        page.locator('[data-native-mission="1002"]').click()
+        page.locator("#btn-end-done").wait_for(state="visible",timeout=120000)
+        assert page.evaluate("()=>MHGH_State.data.nativeCampaign.stars[1002]>0")
         page.locator("#btn-end-done").click()
+        # Paid sweep earned from the first three-star mission. No wallet/level fixture.
+        page.locator('[data-native-hub="1001"]').first.click()
+        assert page.evaluate("()=>MHGH_State.data.nativeCampaign.stars[1001]===3")
+        sweep=page.locator('[data-r11-sweep="1001"][data-count="10"]')
+        assert sweep.count()==1
+        a=page.evaluate("()=>({food:MHGH_State.data.food,xp:MHGH_State.data.playerExp,gold:MHGH_State.data.gold})")
+        sweep.click()
+        b=page.evaluate("()=>({food:MHGH_State.data.food,xp:MHGH_State.data.playerExp,gold:MHGH_State.data.gold,lv:MHGH_State.data.playerLv})")
+        assert b["xp"]>a["xp"] and b["gold"]>a["gold"] and b["lv"]>=5,(a,b)
+        page.evaluate("()=>MHGH_UI.closeModal();")
+        page.evaluate("()=>MHGH_App.navigate('home')")
+        page.locator('[data-action="tasks"]').click()
+        page.locator("#r17-task-level").click()
+        assert page.evaluate("()=>MHGH_App.currentScreen==='kyngo'&&MHGH_WorldUI.kyngoTab==='lvup'")
+        a=page.evaluate("()=>MHGH_State.heroMaterialCount(2020)")
+        page.locator('[data-r11-level-reward="1"]').click()
+        assert page.evaluate("()=>MHGH_State.heroMaterialCount(2020)")==a+5
+        assert page.locator('[data-r11-level-reward="1"]').is_disabled()
+        page.screenshot(path="portable-progression.png")
+        progress=page.evaluate("()=>({lv:MHGH_State.data.playerLv,xp:MHGH_State.data.playerExp,gold:MHGH_State.data.gold,rice:MHGH_State.data.heroRice,food:MHGH_State.data.food,stars:MHGH_State.data.nativeCampaign.stars,tickets:MHGH_State.heroMaterialCount(2020)})")
+        print("R17_EARNED "+json.dumps(progress),flush=True)
         saved=page.evaluate("()=>JSON.stringify({stars:MHGH_State.data.nativeCampaign.stars,gold:MHGH_State.data.gold,rice:MHGH_State.data.heroRice})")
         # Stop the actual EXE and restart it. Same browser profile and origin.
         stop(proc)
@@ -86,7 +114,7 @@ try:
         assert not errors,errors
         assert not external,external
         browser.close()
-    receipt={"status":"PASS","origin":origin,"exe_sha256":hashlib.sha256(exe.read_bytes()).hexdigest(),"port_conflict":"PASS","duplicate_launch":"PASS","server_restart_save":"PASS","real_first_mission":"PASS","r15_default_hero":"PASS","r15_tabs":"PASS","r15_map_width":"PASS","r16_hud_stable_nodes":"PASS","external_requests":external,"js_errors":errors,"scope":"Windows executable with --no-browser, Edge automation on same localhost origin; default-browser opening not exercised; external page requests blocked; service worker disabled for network proof."}
+    receipt={"status":"PASS","origin":origin,"exe_sha256":hashlib.sha256(exe.read_bytes()).hexdigest(),"port_conflict":"PASS","duplicate_launch":"PASS","server_restart_save":"PASS","real_first_mission":"PASS","r15_default_hero":"PASS","r15_tabs":"PASS","r15_map_width":"PASS","r16_hud_stable_nodes":"PASS","r17_earned_progression":progress,"external_requests":external,"js_errors":errors,"scope":"Windows executable with --no-browser, Edge automation on same localhost origin; default-browser opening not exercised; external page requests blocked; service worker disabled for network proof."}
     print(json.dumps(receipt),flush=True)
     Path("portable-receipt.json").write_text(json.dumps(receipt,indent=2))
 finally:

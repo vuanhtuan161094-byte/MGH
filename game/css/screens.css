@@ -1430,3 +1430,6 @@ body.theme-jade #app-shell{--panel-bg:linear-gradient(145deg,#2e3c30,#17231c);--
  .r151-recruit-hall .gacha-door-card>div{font-size:12px!important}
  #pve-body .r151-pve-entry{grid-template-columns:39% minmax(0,1fr) auto;gap:5px}
 }
+
+/* R17 contextual quest guidance; no changes to map geometry or ART LOCK. */
+.r17-mission-actions{display:flex;flex-direction:column;gap:5px;min-width:96px;max-width:42%}.r17-mission-actions button{white-space:normal;min-height:32px;font-size:12px}.r17-recommended{border-color:#a9bd86!important;box-shadow:inset 0 0 0 1px #789b65}.r17-guide{display:flex;flex-direction:column;gap:7px}.r17-guide strong{color:#edce94}.map-chest-bar #map-star-sum{font-size:12px;min-height:28px;padding:3px 7px;white-space:nowrap}

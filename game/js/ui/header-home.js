@@ -165,11 +165,14 @@
       global.MHGH_Audio.playSfx('button_pressed');
       const tasks = [
         { id: 't1', title: 'Sở hữu ít nhất 5 Võ Hiệp', done: S.data.ownedHeroes.length >= 5, reward: '+1.000 KNB & +30 Tiên Đan', fn: () => { S.data.knb += 1000; S.data.trainDan += 30; } },
-        { id: 't2', title: 'Chiến thắng 1 trận Giang Hồ', done: (S.data.stats.battlesWon || 0) >= 1, reward: '+80.000 Bạc & +10 Đột Phá Đan', fn: () => { S.data.gold += 80000; S.data.breakStone += 10; } },
-        { id: 't3', title: 'Chiêu mộ Cao Thủ 1 lần', done: (S.data.stats.summonsDone || 0) >= 1, reward: '+5 Anh Hùng Thiếp & +15 Bí Tịch', fn: () => { S.data.summonTicket += 5; S.data.skillBook += 15; } },
+        { id: 't2', title: 'Chiến thắng 1 trận', done: (S.data.stats.battlesWon || 0) >= 1, reward: '+80.000 Bạc & +10 Đột Phá Đan', fn: () => { S.data.gold += 80000; S.data.breakStone += 10; } },
+        { id: 't3', title: 'Chiêu mộ 1 lần', done: (S.data.stats.summonsDone || 0) >= 1, reward: '+5 Anh Hùng Thiếp & +15 Bí Tịch', fn: () => { S.data.summonTicket += 5; S.data.skillBook += 15; } },
         { id: 't4', title: 'Đạt 25.000 Lực Chiến Đội Hình', done: S.computeSquadPower() >= 25000, reward: '+2.000 KNB & +3 Rương Thần Binh', fn: () => { S.data.knb += 2000; S.data.chests += 3; } },
       ];
-      const html = tasks.map(t => {
+      const next=S.campaignNativeMode()?global.MHGH_WorldUI.nextNativeMission():null;
+      const earned=S.campaignNativeMode()?S.nativeLevelRewardRows().filter(([id,lv])=>S.data.playerLv>=lv&&!S.nativeLevelClaimed(id,lv)):[];
+      const guide=S.campaignNativeMode()?`<div class="info-panel r17-guide"><strong>Hành trình Giang Hồ</strong><div>${next?UI.esc(next.m.name)+' · '+UI.esc(S.nativeMissionAccess(next.mid)||next.m.energy+' Lương'):'Đã vượt toàn bộ nhiệm vụ'}</div><button id="r17-task-next" class="btn-jade btn-sm" ${next?'':'disabled'}>Xem nhiệm vụ tiếp theo</button><div>Quà đạt cấp chưa nhận: ${earned.length}</div><button id="r17-task-level" class="btn-gold btn-sm" ${S.data.playerLv<S.gate('kyngo')?'disabled':''}>Quà đạt cấp${S.data.playerLv<S.gate('kyngo')?' · mở cấp '+S.gate('kyngo'):''}</button></div>`:'';
+      const html = guide+tasks.map(t => {
         const claimed = !!S.data.tasksClaimed[t.id];
         return `
           <div class="info-panel" style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
@@ -184,6 +187,8 @@
         `;
       }).join('');
       const bd = UI.openModal('Nhiệm Vụ Giang Hồ', html);
+      const go=bd.querySelector('#r17-task-next');if(go)go.onclick=()=>{UI.closeModal();global.MHGH_WorldUI.openNextNativeMission();};
+      const lv=bd.querySelector('#r17-task-level');if(lv)lv.onclick=()=>{UI.closeModal();global.MHGH_WorldUI.kyngoTab='lvup';this.app.navigate('kyngo');};
       bd.querySelectorAll('[data-claim-task]').forEach(btn => {
         btn.onclick = () => {
           const t = tasks.find(x => x.id === btn.dataset.claimTask);
