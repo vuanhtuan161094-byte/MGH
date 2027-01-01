@@ -294,6 +294,7 @@
     activityDay(now=Date.now()){return new Date(now).toISOString().slice(0,10);},
     activityName(id){
       const k=String(id),n=this.gameData.nativeItemsR81,h=this.gameData.nativeHeroesR82;
+      if(k==='31')return 'EXP tài khoản';
       if(this.r121MaterialNames()[k])return this.r121MaterialNames()[k];
       const item=this.nativeLevelRewardItem(k)||n?.equipment.find(x=>String(x.rawId)===k)||n?.trumps.find(x=>String(x.rawId)===k)||n?.lingshou.find(x=>String(x.rawId)===k)||n?.magic.find(x=>String(x.rawId)===k);
       if(item?.name)return item.name;
@@ -375,6 +376,15 @@
       if(!slot||a.drink[key]||this.data.food>=1000)return false;
       a.drink[key]=true;this.grantMissionItem(41,50);this.save();return true;
     },
+    // R18 final: an offline post-campaign XP contract, not a native drop rate.
+    r18PostCampaignXP(){
+      if(!this.campaignNativeMode())return 0;
+      const d=this.data,c=this.gameData.nativeCampaignR10;
+      if(d.playerLv<90||d.playerLv>=120||!Object.keys(c.missions).every(id=>d.nativeCampaign.stars[id]>0))return 0;
+      const cap=this.xpThreshold(120),base=this.xpThreshold(90);
+      if(!Number.isFinite(cap)||!Number.isFinite(base))return 0;
+      return Math.max(0,Math.min(Math.ceil((cap-base)/50),cap-d.playerExp));
+    },
     activitySupplyOffers(){
       if(!this.campaignNativeMode())return [];
       const h=this.gameData.nativeHeroesR82,n=this.gameData.nativeItemsR81;
@@ -384,7 +394,8 @@
       for(const [id,row] of Object.entries(n.equipment2_piece))if(!n.equipment2_shop[id]&&!n.equipment2_shop[row.equipment2Id]&&row.requireNum>0&&n.trumps.some(x=>x.rawId===row.equipment2Id))result.push({id,lv:18,count:1,source:'Bảo vật — bổ sung offline'});
       for(const [id,row] of Object.entries(n.lingshou_piece))if(!n.lingshou_shop[id]&&!n.lingshou_shop[row.lingshouId]&&row.requireNum>0&&n.lingshou.some(x=>x.rawId===row.lingshouId))result.push({id,lv:30,count:1,source:'Linh thú — bổ sung offline'});
       for(const id of Object.keys(this.r121MaterialNames()))if(!result.some(x=>x.id===id))result.push({id,lv:id.startsWith('68')?30:21,count:id==='99013'?1:id==='3301'?10:5,source:id.startsWith('68')?'Sự kiện — tiếp tế offline':'Cấm Địa Bang Hội — tiếp tế offline'});
-      return result.filter(r=>['11','5004'].includes(r.id)||this.r121MaterialNames()[r.id]||h.materials[r.id]||n.equipment2_piece[r.id]||n.lingshou_piece[r.id]||n.pets.some(p=>String(p.pieceId)===r.id));
+      if(this.r18PostCampaignXP()>0)result.unshift({id:'31',lv:90,count:1,source:'Hậu Giang Hồ — EXP tài khoản offline (đã vượt 619 ải, đến cấp 120)'});
+      return result.filter(r=>['11','5004','31'].includes(r.id)||this.r121MaterialNames()[r.id]||h.materials[r.id]||n.equipment2_piece[r.id]||n.lingshou_piece[r.id]||n.pets.some(p=>String(p.pieceId)===r.id));
     },
     r18TrainingYield(item,mid){
       const c=this.gameData.nativeCampaignR10,h=this.gameData.nativeHeroesR82,m=c.missions[mid];
@@ -401,6 +412,7 @@
     },
     r13SupplyCount(offer,mid){
       const m=this.gameData.nativeCampaignR10.missions[mid];if(!m)return offer.count;
+      if(String(offer.id)==='31')return this.r18PostCampaignXP();
       const trainingYield=this.r18TrainingYield(offer.id,mid);if(trainingYield!==null)return trainingYield;
       const training=['3301','3302','3303','3304','3305','4305','4306','4307','4308','4309','99011','99012','99013','68001','68002','68003','68004','68005','3020','50264','50265','50266','50267','5006'];
       return offer.count*(training.includes(String(offer.id))?Math.pow(2,Math.max(0,Math.min(6,m.chapter-1))):1);
