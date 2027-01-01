@@ -417,3 +417,6 @@
  #scr-battle #btn-battle-speed{width:40px}
  #scr-battle #btn-battle-auto{width:46px}
 }
+
+/* R19 tactical controls, no viewport geometry or native art change. */
+.r19-target-row{display:flex;align-items:center;gap:5px;flex-wrap:wrap}.r19-target-row button{font-size:11px;padding:4px 7px;background:#28483a;border:1px solid #879c74;color:#f4e9d1;border-radius:3px;min-height:28px}.r19-target-row button:disabled{opacity:.55}.r19-target-row span{font-size:10px;color:#e6d5b5;line-height:1.2}.b-card.r19-queued .r16-card-status{color:#f9d083}.b-card.r19-casting .r16-card-status{color:#a8e6b4}

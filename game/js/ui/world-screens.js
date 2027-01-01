@@ -59,6 +59,7 @@
         this.app.battle.setAutoBattle(S.data.settings.autoBattle);
         global.MHGH_Audio.playSfx('button_pressed');
       };
+      const nextTarget=document.getElementById('btn-r19-target');if(nextTarget)nextTarget.onclick=()=>this.app.battle.nextEnemy();
       const pauseBtn = document.getElementById('btn-battle-pause');
       if (pauseBtn) pauseBtn.onclick = () => this.openBattlePauseModal();
     },
@@ -822,7 +823,7 @@
       if(!u||u.hp<=0&&slot!==null)UI.toast('Võ hiệp không thể xuất chiêu');
       else if((slot===null?B.petRage:u.rage)<100)UI.toast('Chưa đủ 100% nộ khí');
       else if(B.ultQueue.includes(u)||B.activeAction?.actor===u&&B.activeAction.isUlt)UI.toast('Tuyệt kỹ đang chờ hoặc đang thi triển');
-      else if(slot===null)UI.toast('Thần thú chưa có mục tiêu hợp lệ hoặc đã hết lượt kỹ năng');
+      else if(slot===null)UI.toast(B.petSkillBlock()||'Thần thú chưa thể thi triển');
       else UI.toast('Võ hiệp đang bị khống chế, chưa thể thi triển');
       return false;
     },
@@ -853,6 +854,8 @@
       const spdBtn = document.getElementById('btn-battle-speed');
       if (spdBtn) spdBtn.textContent = `x${snap.speed}`;
       const focus=document.getElementById('bt-focus');if(focus){focus.textContent=snap.focusName?'Mục tiêu: '+snap.focusName+' · '+Math.max(0,snap.focusHp).toLocaleString('vi-VN')+'/'+snap.focusMaxHp.toLocaleString('vi-VN')+' HP':'Chạm vào đối thủ để chọn mục tiêu';}
+      const nextTarget=document.getElementById('btn-r19-target');if(nextTarget){nextTarget.disabled=snap.liveEnemies<2;nextTarget.title='Chuyển sang đối thủ còn sống tiếp theo';}
+      const mode=document.getElementById('r19-mode');if(mode)mode.textContent=snap.autoBattle?'Tự động · kỹ năng tự thi triển':'Thủ công · chọn mục tiêu, giữ nộ đến khi cần';
       const autoControl=document.getElementById('btn-battle-auto');if(autoControl){autoControl.setAttribute('aria-pressed',String(snap.autoBattle));autoControl.setAttribute('aria-label',snap.autoBattle?'Tự động đang bật':'Tự động đang tắt');}
       const autoImg = document.getElementById('img-battle-auto');
       const autoSrc=snap.autoBattle?'./assets/ui/btn_pve_at.webp':'./assets/ui/btn_pve_mt.webp';
@@ -861,6 +864,8 @@
       const focused=document.activeElement;const focusKey=focused&&['ultSlot','ultPet','orbSlot','orbPet'].find(k=>focused.dataset?.[k]!=null);const focusValue=focusKey?focused.dataset[focusKey]:null;
       // 5 Hero Cards + Slot 6 White Bạch Kỳ Lân (with status buff icons row above each hero!)
       const hudIdentity=JSON.stringify([snap.ourUnits.map(u=>[u.slot,u.id,u.name,u.elem,u.p3]),snap.petName,snap.petP3]);
+      const heroStatus=u=>u.casting?'Thi triển':u.queued?'Đang chờ':u.ready?'Tuyệt kỹ':u.block&&u.block!=='Thiếu nộ'?u.block:Math.max(0,Math.min(100,Math.round(u.hp/Math.max(1,u.maxHp)*100)))+'% HP';
+      const petStatus=snap.petCasting?'Thi triển':snap.petQueued?'Đang chờ':snap.petReady?'Sẵn sàng':snap.petBlock&&snap.petBlock!=='Thiếu nộ'?snap.petBlock:snap.petRage+'% nộ';
       const cardsRow = document.getElementById('battle-cards-row');
       if (cardsRow) {
         const heroCards = snap.ourUnits.map(u => {
@@ -912,17 +917,18 @@
           const button=cardsRow.querySelector('[data-ult-slot="'+u.slot+'"]');if(!button)continue;
           const pct=Math.max(0,Math.min(100,Math.round(u.hp/Math.max(1,u.maxHp)*100))),dead=u.hp<=0;
           button.classList.toggle('ready',u.ready);button.classList.toggle('dead',dead);
-          button.title=u.name+' · HP '+u.hp.toLocaleString('vi-VN')+'/'+u.maxHp.toLocaleString('vi-VN')+' · Nộ '+u.rage+'% · '+u.skillName;
-          button.setAttribute('aria-label',u.name+': '+(u.ready?'Có thể dùng tuyệt kỹ':dead?'Đã gục':'Nộ '+u.rage+'%'));
-          button.querySelector('.r16-card-status').textContent=dead?'Gục':u.ready?'Tuyệt kỹ':pct+'% HP';
+          button.title=u.name+' · HP '+u.hp.toLocaleString('vi-VN')+'/'+u.maxHp.toLocaleString('vi-VN')+' · Nộ '+u.rage+'% · '+u.skillName+' · '+u.targetLabel+' · '+heroStatus(u);
+          button.setAttribute('aria-label',button.title);
+          button.classList.toggle('r19-queued',!!u.queued);button.classList.toggle('r19-casting',!!u.casting);
+          button.querySelector('.r16-card-status').textContent=heroStatus(u);
           const hp=button.querySelector('.bc-hp-fill');hp.classList.toggle('low',pct<=30);hp.classList.toggle('mid',pct>30&&pct<=60);hp.style.width=pct+'%';
           button.querySelector('.bc-rage-fill').style.width=Math.min(100,u.rage)+'%';updateArrow(button,u.ready,'Sẵn sàng');
           const buffs=button.parentElement.querySelector('.b-buff-row'),key=JSON.stringify(u.buffs||[]);
           if(buffs.dataset.r16Buffs!==key){buffs.replaceChildren(...(u.buffs||[]).map(src=>{const img=document.createElement('img');img.src='./'+src;img.alt='';return img;}));buffs.dataset.r16Buffs=key;}
         }
         const pet=cardsRow.querySelector('[data-ult-pet]');if(pet){
-          pet.classList.toggle('ready',petReady);pet.title=snap.petName+' · Nộ '+snap.petRage+'%';pet.setAttribute('aria-label',snap.petName+': '+(petReady?'Có thể thi triển':'Nộ '+snap.petRage+'%'));
-          pet.querySelector('.r16-card-status').textContent=petReady?'Sẵn sàng':snap.petRage+'% nộ';pet.querySelector('.bc-rage-fill').style.width=Math.min(100,snap.petRage)+'%';updateArrow(pet,petReady,'Thần Thú');
+          pet.classList.toggle('ready',petReady);pet.classList.toggle('r19-queued',snap.petQueued);pet.classList.toggle('r19-casting',snap.petCasting);pet.title=snap.petName+' · '+snap.petSkill+' · Nộ '+snap.petRage+'% · '+petStatus+(snap.petRemaining==null?'':' · Còn '+snap.petRemaining+' lượt');pet.setAttribute('aria-label',pet.title);
+          pet.querySelector('.r16-card-status').textContent=petStatus;pet.querySelector('.bc-rage-fill').style.width=Math.min(100,snap.petRage)+'%';updateArrow(pet,petReady,'Thần Thú');
         }
         cardsRow.querySelectorAll('[data-ult-slot]').forEach(b => {
           b.onclick = () => this.requestBattleSkill(Number(b.dataset.ultSlot));

@@ -516,12 +516,14 @@
       const activeBonds = S.getActiveBondsForSquad();
       const squadSet = new Set(S.data.squad);
       const leaderDef = S.getHeroDef(S.data.squad[0]);
+      const nativeLeader=S.nativeLeader(),leaderDesc=S.combatNativeMode()?nativeLeader&&[16,17,18,7,8].includes(nativeLeader.effectType)?nativeLeader.desc:'Chưa có hiệu ứng đội trưởng native được áp dụng':leaderDef?.leaderSkill||'+15% Công toàn đội';
+      const skillLabel=id=>{const row=S.nativeSkill(id,true);if(!row)return 'Kỹ năng hiện hữu / HOLD native';if(row.effectType===2)return row.name+' · Hồi phục';if(row.effectType!==1)return row.name+' · Hỗ trợ / trạng thái';return row.name+' · '+({1:'Mục tiêu chọn',6:'Toàn địch',73:'Công cao nhất',83:'Bạo kích cao nhất'}[row.targetNum]||(row.targetNum>=41&&row.targetNum<=45?row.targetNum-40+' địch':'Theo kỹ năng'));};
 
       body.innerHTML = `
         <div class="info-panel" style="display:flex;justify-content:space-between;align-items:center;">
           <div>
             <div style="font-weight:900;color:#ffe891;font-size:12.5px;">👑 Đội Trưởng: ${UI.esc(leaderDef ? leaderDef.name : '')}</div>
-            <div style="font-size:11px;color:#69f0ae;">${UI.esc(leaderDef ? leaderDef.leaderSkill : '+15% Công toàn đội')}</div>
+            <div style="font-size:11px;color:#69f0ae;">${UI.esc(leaderDesc)}</div>
           </div>
           <div style="text-align:right;">
             <div style="font-size:10px;color:#e3c89a;">Tổng Lực Chiến</div>
@@ -542,7 +544,7 @@
                 <img class="fc-art" src="./${role && role.p1 ? role.p1 : ''}" alt="${UI.esc(def.name)}">
                 <div class="fc-name">${UI.esc(def.name)}</div>
                 <div class="fc-stat">⚔ ${UI.fmtNum(st.atk)}</div>
-                <div class="fc-stat">❤ ${UI.fmtNum(st.hp)}</div>
+                <div class="fc-stat">❤ ${UI.fmtNum(st.hp)}</div><div class="fc-stat" style="white-space:normal" title="${UI.esc(skillLabel(id))}">${UI.esc(skillLabel(id))}</div>
               </button>
             `;
           }).join('')}
@@ -551,7 +553,7 @@
         <div class="info-panel">
           <div style="font-weight:900;color:#ffe891;font-size:12px;">✨ Duyên Phận Đang Kích Hoạt (${activeBonds.length})</div>
           <div class="bond-chips">
-            ${activeBonds.length ? activeBonds.map(b => `<span class="bond-chip on">${UI.esc(b.name)} (+${b.atkPct || 0}% Công / +${b.hpPct || 0}% HP)</span>`).join('') : '<span class="bond-chip">Chọn các tướng cùng môn phái để kích hoạt Duyên Phận!</span>'}
+            ${activeBonds.length ? activeBonds.map(b => `<span class="bond-chip on">${UI.esc(b.name)} (+${b.atkPct || 0}% Công / +${b.hpPct || 0}% HP)</span>`).join('') : '<span class="bond-chip">Chọn đúng tổ hợp võ hiệp có duyên phận để kích hoạt.</span>'}
           </div>
         </div>
 

@@ -88,13 +88,52 @@
           const d = Math.hypot(lx - e.homeX, ly - (e.homeY - 52));
           if (d < bestD) { bestD = d; best = i; }
         }
-        if (best !== -1) {
-          this.focusedEnemyIdx = best;
-          global.MHGH_Audio.playSfx('button_pressed');
-          this.onHudUpdate(this.getHudSnapshot());
-        }
+        if(best!==-1)this.selectEnemy(best);
       };
       this.canvas2d.addEventListener('pointerdown', handler);
+    }
+
+    selectEnemy(index){
+      if(!this.running||this.paused||this.finished||!Number.isInteger(index)||!(this.enemyUnits[index]?.hp>0))return false;
+      this.focusedEnemyIdx=index;
+      global.MHGH_Audio.playSfx('button_pressed');
+      this.onHudUpdate(this.getHudSnapshot());
+      return true;
+    }
+    nextEnemy(){
+      const n=this.enemyUnits.length;
+      for(let k=1;k<=n;k++){const idx=(this.focusedEnemyIdx+k)%n;if(this.enemyUnits[idx]?.hp>0)return this.selectEnemy(idx);}
+      return false;
+    }
+    // Shared eligibility for the HUD, player queue and actual execution.
+    heroSkillBlock(u){
+      if(!u||u.hp<=0)return 'Đã gục';
+      if(u.stun>0)return 'Choáng';
+      if(u.sleep>0)return 'Ngủ';
+      if(u.silence>0)return 'Phong kỹ';
+      if(u.rage<100)return 'Thiếu nộ';
+      return '';
+    }
+    petSkillBlock(){
+      if(!this.petUnit)return 'Chưa có thần thú';
+      if(this.petRage<100)return 'Thiếu nộ';
+      if(this.nativePetHeal){
+        const r=this.gameData.nativeCombatR9.petSkills[this.nativePetConfig?.id||40001];
+        if(!r)return 'Kỹ năng HOLD';
+        if(this.nativePetUses>=r.shifangnumber)return 'Hết lượt';
+      }
+      return this._canNativePetHeal()?'':'Chưa có mục tiêu';
+    }
+    skillTargetLabel(row){
+      if(!row)return 'Theo kỹ năng hiện hữu';
+      if(row.effectType===2)return row.targetNum===1?'Hồi bản thân':row.targetNum===6?'Hồi toàn đội':'Hồi đồng đội';
+      if(row.effectType!==1)return 'Hiệu ứng hỗ trợ / trạng thái';
+      if(row.targetNum===1)return 'Mục tiêu đang chọn';
+      if(row.targetNum===6)return 'Toàn bộ địch';
+      if(row.targetNum===73)return 'Địch Công cao nhất';
+      if(row.targetNum===83)return 'Địch Bạo kích cao nhất';
+      if(row.targetNum>=41&&row.targetNum<=45)return (row.targetNum-40)+' địch · thủ công ưu tiên mục tiêu chọn';
+      return 'Theo kỹ năng';
     }
 
     resize() {
@@ -345,7 +384,7 @@
     triggerUltimate(slotIndex) {
       if (!this.running || this.paused || this.finished) return false;
       const u = this.ourUnits[slotIndex];
-      if (!u || u.hp <= 0 || u.rage < 100 || u.stun > 0 || u.sleep > 0 || u.silence > 0) return false;
+      if (this.heroSkillBlock(u)) return false;
       if (this.ultQueue.includes(u) || (this.activeAction && this.activeAction.actor === u && this.activeAction.isUlt)) return false;
       this.ultQueue.push(u);
       global.MHGH_Audio.playSfx('button_pressed');
@@ -355,8 +394,7 @@
 
     triggerPetUltimate() {
       if (!this.running || this.paused || this.finished) return false;
-      if (!this.petUnit || this.petRage < 100 || !this._canNativePetHeal()) return false;
-      if (this.ultQueue.includes(this.petUnit)) return false;
+      if(this.petSkillBlock()||this.ultQueue.includes(this.petUnit)||(this.activeAction?.actor===this.petUnit&&this.activeAction.isUlt))return false;
       this.ultQueue.push(this.petUnit);
       global.MHGH_Audio.playSfx('cf_star');
       return true;
@@ -385,7 +423,14 @@
         speed: this.speed,
         autoBattle: this.autoBattle,
         petRage: Math.round(this.petRage),
-        petReady: !!this.petUnit&&this.petRage>=100&&this._canNativePetHeal()&&!this.ultQueue.includes(this.petUnit),
+        petReady: !this.petSkillBlock()&&!this.ultQueue.includes(this.petUnit)&&!(this.activeAction?.actor===this.petUnit&&this.activeAction.isUlt),
+        petQueued: !!this.petUnit&&this.ultQueue.includes(this.petUnit),
+        petCasting: !!this.petUnit&&this.activeAction?.actor===this.petUnit&&this.activeAction.isUlt,
+        petBlock: this.petSkillBlock(),
+        petSkill: this.petUnit?.hero?.nativeUltimate?.name||'Kỹ năng thần thú',
+        petRemaining: this.nativePetHeal?Math.max(0,(this.gameData.nativeCombatR9.petSkills[this.nativePetConfig?.id||40001]?.shifangnumber||0)-this.nativePetUses):null,
+        focusIndex: this.focusedEnemyIdx,
+        liveEnemies: this.enemyUnits.filter(u=>u.hp>0).length,
         focusName: this.enemyUnits[this.focusedEnemyIdx]?.hp>0?this.enemyUnits[this.focusedEnemyIdx].name:'',
         focusHp: this.enemyUnits[this.focusedEnemyIdx]?.hp||0,
         focusMaxHp: this.enemyUnits[this.focusedEnemyIdx]?.maxHp||0,
@@ -404,8 +449,12 @@
           maxHp: u.maxHp,
           rage: Math.round(u.rage),
           p3: u.role ? u.role.p3 : '',
-          skillName: u.hero ? u.hero.skillName : '',
-          ready: u.hp > 0 && u.rage >= 100 && u.stun <= 0 && u.sleep <= 0 && u.silence <= 0 && !this.ultQueue.includes(u),
+          skillName: u.hero?.nativeUltimate?.name||u.hero?.skillName||'',
+          targetLabel: this.skillTargetLabel(u.hero?.nativeUltimate),
+          queued: this.ultQueue.includes(u),
+          casting: this.activeAction?.actor===u&&this.activeAction.isUlt,
+          block: this.heroSkillBlock(u),
+          ready: !this.heroSkillBlock(u)&&!this.ultQueue.includes(u)&&!(this.activeAction?.actor===u&&this.activeAction.isUlt),
           buffs: this._getUnitBuffIcons(u),
           stun: u.stun,
           sleep: u.sleep,
@@ -508,14 +557,14 @@
 
       while (this.ultQueue.length > 0) {
         const u = this.ultQueue.shift();
-        if (u && u.hp > 0 && (u.isPet || (u.rage >= 100 && u.stun <= 0 && u.sleep <= 0 && u.silence <= 0))) {
+        if (u && u.hp > 0 && (u.isPet ? !this.petSkillBlock() : !this.heroSkillBlock(u))) {
           this._beginAction(u, true);
           return;
         }
       }
 
       if (this.autoBattle) {
-        if (this.petRage >= 100 && this.petUnit && this._canNativePetHeal()) {
+        if (!this.petSkillBlock()) {
           this._beginAction(this.petUnit, true);
           return;
         }
