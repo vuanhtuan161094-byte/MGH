@@ -2,7 +2,7 @@ name: Screen-by-screen visual correction review
 on:
   push:
     branches: [development]
-    paths: ['tools/r14_visual_review.py','.github/workflows/r14-visual-review.yml']
+    paths: ['tools/r14_visual_review.py','.github/workflows/r14-visual-review.yml','game/css/**']
   workflow_dispatch:
 permissions:
   contents: read
