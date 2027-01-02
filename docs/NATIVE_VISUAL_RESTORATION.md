@@ -4,3 +4,5 @@ First review CI53238965647 recorded R20 reference fights and stopped at restored
 
 ## Native visual closure — review candidate
 Inspected CI53239290460 and artifact18442695457 metadata, failure log confirms the stage itself intercepts preview input despite earlier z-index fix. Move actual preview button outside art, use normal flow with existing V4 button style; preserve source assets, atlas scale, profile_info, original V4 theme and native cut-in from prior restoration. Keep five equipment controls and expansion of exact stats. No force clicks. Update existing visual and Windows harness expectations from rejected R14/R16 visual geometry to native layout; retain R20 earned, combat, GM isolation, restart and backup checks. No new factories or core changes. Review candidate, not native APK parity or owner ART LOCK.
+
+Preview canvas remains interactive for actual attack/standby toggle (existing behavior). Real click assertion observes attack rendering; original element label restored. Login version clearly marks review, not Gold Master approval.

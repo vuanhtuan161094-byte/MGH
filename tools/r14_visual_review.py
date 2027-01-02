@@ -81,9 +81,13 @@ with sync_playwright() as p:
             page.wait_for_timeout(500)
             page.screenshot(path=str(OUT/(label+"_preview.png")))
             if version=="restored":
+                page.evaluate("""()=>{const S=MHGH_Sprites,orig=S.drawRoleFrame;window.nrPreviewAttack=false;S.drawRoleFrame=function(ctx,role,action,...args){if(ctx.canvas.id==="hero-det-canvas"&&action==="attack")window.nrPreviewAttack=true;return orig.call(this,ctx,role,action,...args)}}""")
+                page.locator("#hero-det-canvas").click(timeout=10000)
+                page.wait_for_function("()=>window.nrPreviewAttack")
+                page.screenshot(path=str(OUT/(label+"_preview_attack.png")))
                 page.locator("#btn-toggle-live").click(timeout=10000)
                 page.locator(".hero-det-portrait").wait_for(state="visible")
-                assert page.locator(".hero-det-portrait").evaluate("e=>e.complete&&e.naturalWidth>0")
+                page.wait_for_function("()=>{const e=document.querySelector('.hero-det-portrait');return e?.complete&&e.naturalWidth>0}")
             page.evaluate("()=>MHGH_App.navigate('campaign')")
             launch=time.monotonic()-opened
             page.evaluate("id=>MHGH_WorldUI.launchNativeMission(id)",mid)

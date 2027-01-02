@@ -389,7 +389,7 @@
       const gearInfo=document.createElement('details');gearInfo.className='info-panel native-inspect';
       gearInfo.innerHTML='<summary>Trang bị và ngọc</summary>'+S.equipmentSlots().map(slot=>{const e=S.findEquipment(prog.equip?.[slot]),gem=gd.gems.find(x=>x.id===prog.eqGems?.[slot]);return '<div><span>'+UI.esc(({helm:'Mũ',weapon:'Kiếm',armor:'Áo',belt:'Đai',shoe:'Giày'})[slot]||slot)+'</span><strong>'+UI.esc(e?e.name+' +'+S.nativeLevel(e.id)+' · '+exact(S.nativeValue(e)):'Chưa trang bị')+(gem?' · '+UI.esc(gem.name):'')+'</strong></div>';}).join('');
       details.after(gearInfo);
-      const heroTitle=body.querySelector('.det-talent-badge');heroTitle.textContent=def.talent+' · '+def.rarity+' · Cấp '+prog.lv+' · '+prog.stars+' sao';
+      const heroTitle=body.querySelector('.det-talent-badge');heroTitle.textContent=def.talent+' · '+def.rarity+' · '+(UI.ELEM_LABEL[def.elem]||def.elem)+' · Cấp '+prog.lv+' · '+prog.stars+' sao';
       const skillPanel=[...body.children].find(e=>e.classList.contains('info-panel')&&!e.classList.contains('native-inspect'));
       if(skillPanel){skillPanel.classList.add('native-skill-panel');skillPanel.innerHTML=`<strong>${UI.esc(nativeSkill?.name||def.skillName)} · Cấp ${prog.skillLv}/${S.heroNativeMode()?6:5}</strong><p>${UI.esc(nativeSkill?.desc||def.skillDesc)}</p>`;}
       if(S.heroNativeMode()){
