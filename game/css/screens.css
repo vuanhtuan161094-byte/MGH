@@ -871,3 +871,8 @@
 .r151-pve-art{width:42%;object-fit:contain}
 .r151-pve-info{flex:1;min-width:0;overflow-wrap:anywhere}
 :where(button,input,summary):focus-visible{outline:2px solid var(--gold-bright);outline-offset:-2px}
+
+/* Native restoration: artwork never intercepts overlay controls. Live canvas remains interactive. */
+#hero-detail-body .hero-det-portrait{pointer-events:none}
+#hero-detail-body .det-toggle-btn{z-index:8;pointer-events:auto}
+#hero-detail-body .hero-det-col{z-index:7}

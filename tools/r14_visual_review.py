@@ -72,6 +72,7 @@ with sync_playwright() as p:
                 assert page.locator('[data-jump-equip]').count()==5
             page.screenshot(path=str(OUT/(label+"_hero.png")))
             page.locator('#btn-toggle-live').click()
+            page.locator("#hero-det-canvas").wait_for(state="visible")
             page.wait_for_timeout(500)
             page.screenshot(path=str(OUT/(label+"_preview.png")))
             page.evaluate("()=>MHGH_App.navigate('campaign')")
