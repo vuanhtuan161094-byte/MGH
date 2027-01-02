@@ -363,7 +363,7 @@
           </div>
         </div>
 
-        <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:6px;">
+        <div class="native-growth-actions" style="display:grid;grid-template-columns:repeat(2,1fr);gap:6px;">
           ${owned && S.heroNativeMode()?`<div class="info-panel" style="grid-column:1/-1">Gạo: ${UI.fmtNum(S.data.heroRice)} · Card ID: ${S.heroCard(def.id)?.id||"HOLD"}${ns?`<div>Nguyên liệu tăng sao: ${UI.esc(S.heroMaterialsText(ns.materials))}</div>`:""}<button id="btn-native-awake" class="btn-blue btn-sm" type="button">Thức tỉnh</button></div>`:""}
           ${owned ? `
             <button id="btn-hero-lvup" class="btn-imperial" type="button">⬆ Tăng Cấp (${S.heroNativeMode()?(nq?UI.fmtNum(nq.cost)+' Gạo':'MAX/HOLD'):UI.fmtNum(prog.lv * 1200)+' Bạc'})</button>
@@ -396,6 +396,8 @@
       const skillPic=global.MHGH_Sprites.nativeSkillNamePic(nativeSkill?.namePic);
       const skillBody=`<div class="native-skill-title">${skillPic?`<img src="./${skillPic}" alt="">`:''}<strong>${skillName} · Cấp ${prog.skillLv}/${S.heroNativeMode()?6:5}</strong></div><p>${skillDesc}</p>`;
       if(skillPanel){skillPanel.classList.add('native-skill-panel');skillPanel.innerHTML=skillBody;details.before(skillPanel);}
+      const growth=body.querySelector('.native-growth-actions');
+      if(growth){const wallet=growth.querySelector('.info-panel'),awake=wallet?.querySelector('#btn-native-awake');if(wallet){wallet.classList.add('native-growth-wallet');if(awake)growth.append(awake);growth.append(wallet);}body.querySelector('.stat-grid-4').after(growth);}
       body.querySelector('#btn-native-skill-inspect').onclick=()=>UI.openModal('Tuyệt kỹ · '+def.name,`<div class="info-panel native-skill-panel">${skillBody}</div>`);
       if(S.heroNativeMode()){
         const lv=body.querySelector('#btn-hero-lvup'),star=body.querySelector('#btn-hero-starup');
@@ -730,6 +732,7 @@
       const prog = S.getHeroProg(def.id);
       const curSt = S.computeHeroStats(def.id, true);
       const maxBreak=S.heroNativeMode()?gd.nativeHeroesR82.settings.maxAdvanceLevel:15;
+      const atCap=prog.breakLv>=maxBreak,nextLevel=Math.min(maxBreak,prog.breakLv+1);
       const row=S.heroAdvanceRow(prog.breakLv+1), current=S.heroAdvanceFactor(prog.breakLv),nextFactor=S.heroAdvanceFactor(Math.min(maxBreak,prog.breakLv+1));
       const needStone = S.isNormal() ? (row?.requireItems?.[5004]?.value ?? gd.nativeProgressionR8.breakStone5004[prog.breakLv] ?? 0) : (prog.breakLv + 1) * 8;
       const needGold = S.isNormal() ? 0 : (prog.breakLv + 1) * 15000;
@@ -752,12 +755,12 @@
           </div>
           <div class="break-arrow-col">
             <img src="./assets/orig_ui/eq_arrow.webp" style="width:28px;" alt="→">
-            <span>+${Math.round((nextFactor-current)*10000)/100}% thuộc tính gốc · tối đa +${maxBreak}</span>
+            <span>${atCap?'Đã đạt giới hạn +'+maxBreak:'+'+Math.round((nextFactor-current)*10000)/100+'% thuộc tính gốc · tối đa +'+maxBreak}</span>
           </div>
           <div class="break-card" style="border-color:#69f0ae;">
             <img src="./${role && role.p1 ? role.p1 : ''}" alt="">
             <div style="font-size:12px;font-weight:900;color:#69f0ae;">${UI.esc(def.name)}</div>
-            <div style="font-size:11px;color:#69f0ae;">Đột Phá +${prog.breakLv + 1}</div>
+            <div style="font-size:11px;color:#69f0ae;">Đột Phá +${nextLevel}</div>
           </div>
         </div>
 
@@ -766,11 +769,11 @@
           <div class="eq-compare-row"><span>Công Kích: ${UI.fmtNum(curSt.atk)}</span><img class="arr" src="./assets/orig_ui/eq_arrow.webp" alt=""><span class="next">${UI.fmtNum(Math.round(curSt.atk * nextFactor/current))}</span></div>
           <div class="eq-compare-row"><span>Phòng Thủ: ${UI.fmtNum(curSt.def)}</span><img class="arr" src="./assets/orig_ui/eq_arrow.webp" alt=""><span class="next">${UI.fmtNum(Math.round(curSt.def * nextFactor/current))}</span></div>
           <div style="font-size:11.5px;color:#ffe891;margin-top:6px;">
-            Nguyên liệu: 🔥 Đột Phá Đan <strong>${S.data.breakStone}/${needStone}</strong> · 💰 Bạc <strong>${UI.fmtNum(needGold)}</strong>
+            ${atCap?'Đã đạt giới hạn đột phá.':'Nguyên liệu: Đột Phá Đan <strong>'+S.data.breakStone.toLocaleString('vi-VN')+'/'+needStone.toLocaleString('vi-VN')+'</strong> · Bạc <strong>'+UI.fmtNum(needGold)+'</strong>'}
           </div>
         </div>
 
-        <button id="btn-do-break" class="btn-gold" style="width:100%;" type="button">🔥 ĐỘT PHÁ LÊN +${prog.breakLv + 1}</button>
+        <button id="btn-do-break" class="btn-gold" style="width:100%;" type="button" ${atCap||(S.heroNativeMode()&&!row)?'disabled':''}>${atCap?'Đã đạt giới hạn +'+maxBreak:S.heroNativeMode()&&!row?'Chưa có dữ liệu bậc tiếp theo':'Đột phá lên +'+nextLevel}</button>
       `;
 
       body.querySelectorAll('[data-br-hero]').forEach(b => {

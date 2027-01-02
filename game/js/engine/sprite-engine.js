@@ -399,7 +399,7 @@
     if(banner?.loaded){ctx.save();if(enemy){ctx.translate(bx+663,by);ctx.scale(-1,1);ctx.drawImage(banner.img,0,0,663,247);}else ctx.drawImage(banner.img,bx,by,663,247);ctx.restore();}
     const name=cutIn.namePic?getImage(cutIn.namePic):null;
     ctx.globalAlpha=alpha*nameT;
-    if(name?.loaded){const [x,y,w,h]=nameBounds(name.img),f=Math.min(100/w,80/h),nw=w*f,nh=h*f;ctx.drawImage(name.img,x,y,w,h,enemy?nx+100-nw:nx,ny+(80-nh)/2,nw,nh);}
+    if(name?.loaded){const [x,y,w,h]=nameBounds(name.img),f=Math.min((W-140)/w,60/h),nw=w*f,nh=h*f;ctx.drawImage(name.img,x,y,w,h,enemy?nx+100-nw:nx,ny+(80-nh)/2,nw,nh);}
     // Vietnamese localization, distinct from the original graphic.
     ctx.font='bold 26px sans-serif';ctx.textAlign=enemy?'right':'left';ctx.textBaseline='alphabetic';
     ctx.lineWidth=3;ctx.strokeStyle='#160908';ctx.fillStyle='#fff6e0';

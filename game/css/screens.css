@@ -899,3 +899,100 @@
 #hero-detail-body .det-slot .ds-lv{font-size:10px}
 #hero-detail-body .stat-box strong{font-size:13px}
 #hero-detail-body .native-inspect summary{min-height:24px;line-height:24px}
+
+/* SCREEN-BY-SCREEN corrective pass. Retain original V4 palette, native artwork,
+   existing layout routes and all interaction IDs. No global desktop rescale. */
+/* Hero list / illustrated portrait: names are no longer ellipsized into ambiguity. */
+.roster-cell .rc-name{white-space:normal;overflow-wrap:anywhere;min-height:26px;font-size:11px;line-height:1.2}
+.roster-cell .rc-sub{white-space:normal;text-align:center;font-size:10px;line-height:1.2}
+.mgmt-btn img{width:100%;max-width:78px;height:40px;object-fit:contain}
+.mgmt-btn span{font-size:11px;line-height:1.25}
+#hero-detail-body .stat-box small{font-size:11px}
+#hero-detail-body .stat-box strong{font-size:14px}
+#hero-detail-body .native-growth-actions{margin:7px 0 9px;grid-template-columns:repeat(2,minmax(0,1fr))}
+#hero-detail-body .native-growth-actions>button{font-size:12px;line-height:1.3;min-height:36px;padding:5px;overflow-wrap:anywhere}
+#hero-detail-body .native-growth-wallet{margin:0;line-height:1.4;overflow-wrap:anywhere}
+.native-skill-title{align-items:center;gap:7px}
+.native-skill-title img{width:min(116px,31%);height:36px}
+.native-skill-title strong{min-width:0;font-size:15px;line-height:1.35}
+#hero-detail-body .native-inspect summary{font-size:13px;color:var(--gold-bright)}
+/* Campaign: current node uses an existing ring/contrast, not an oversized glow. */
+.map-node.current .map-node-ring{animation:none;box-shadow:none;outline:2px solid var(--gold-bright)}
+.map-node-label{font-size:11px;line-height:1.3}
+.map-node-stars{font-size:10px}
+/* Formation stage artwork stays behind the character, never behind text. */
+.form-col,.form-col.leader{background-image:none;isolation:isolate;padding-bottom:8px;gap:3px}
+.form-col::before{content:"";position:absolute;left:2px;right:2px;top:28px;height:70px;background:url('../assets/orig_ui/team_stage.webp') center bottom/100% auto no-repeat;z-index:-1;pointer-events:none}
+.form-col.leader::before{background-image:url('../assets/orig_ui/team_leader_stage.webp')}
+.form-col .fc-name{white-space:normal;min-height:25px;font-size:10.5px;line-height:1.2;overflow-wrap:anywhere}
+.form-col .fc-stat{font-size:10px;line-height:1.25;text-align:center;overflow-wrap:anywhere}
+.form-col .fc-stat:last-child{width:100%;border-top:1px solid var(--panel-border-soft);padding-top:4px;color:var(--text-light)}
+/* Equipment: eliminate huge space-between gaps and the unrelated pale empty backing. */
+.equip-layout{background:var(--panel-bg);grid-template-columns:64px 72px minmax(0,1fr)}
+.equip-hero-col h3,.equip-slot-col h3{margin:1px 0 3px;font-size:11px;text-align:center;color:var(--gold-bright);line-height:1.3}
+.equip-detail-pane{justify-content:flex-start;gap:9px;min-width:0;line-height:1.4;overflow-wrap:anywhere}
+.equip-detail-pane p{margin:0}
+.r151-eq-value{display:flex;align-items:baseline;gap:5px;flex-wrap:wrap;color:var(--gold-bright)}
+.r151-eq-operations button{min-width:0;line-height:1.3;white-space:normal}
+.equip-hero-btn span{white-space:normal;max-width:100%;min-height:23px;line-height:1.2;font-size:10px;text-align:center;overflow-wrap:anywhere}
+.r151-source-note{font-size:12px;line-height:1.4}
+/* The source train_bar_bg texture was a fully green bar. Only actual fill may be green. */
+.train-wrap{background:var(--panel-bg)}
+.train-bar-track{background:#1b0c09}
+.train-bar-fill{max-width:100%}
+.train-bar-val{font-size:11px;font-variant-numeric:tabular-nums}
+.r151-train-actions button{min-width:0;flex-direction:column;gap:1px;padding:6px 3px;font-size:12px;line-height:1.2}
+.break-stage{background:var(--panel-bg);grid-template-columns:minmax(0,1fr) minmax(0,.85fr) minmax(0,1fr)}
+.break-arrow-col{text-align:center;line-height:1.35;overflow-wrap:anywhere}
+.break-card img{max-width:100%}
+/* Source jade card is light: dark ink, not gold text on pale jade. */
+.h-card{line-height:1.4}
+.h-card .hc-body{color:var(--text-ink);font-size:12px;overflow-wrap:anywhere}
+.h-card .hc-title,.h-card .hc-body>strong{color:var(--text-ink);font-size:13px;line-height:1.35}
+.h-card .hc-desc,.h-card .hc-body>small{color:var(--text-ink);font-size:12px;line-height:1.4}
+.h-card .hc-title>span{color:var(--gold-dark)!important}
+.h-card .hc-body small{display:block;margin-top:3px}
+.h-card>button{flex-shrink:0;max-width:42%;white-space:normal;line-height:1.25}
+.r151-collection-tools input{box-sizing:border-box;border:1px solid var(--panel-border-soft);border-radius:7px;background:var(--card-bg);color:var(--text-light);font:inherit;font-size:13px;min-height:34px}
+.r151-collection-tools input::placeholder{color:var(--text-muted)}
+.r151-collection-tools label{font-size:13px;line-height:1.4}
+#r151-trump-count{font-size:12px;color:var(--text-muted);margin:5px 0}
+.r151-treasure .hc-desc button{margin:4px 0 0}
+#trumps-body .r151-treasure{align-items:center}
+/* Pet source pose: maintain canvas aspect, show identity-matched art while loading. */
+#pet-live-canvas{width:auto!important;max-width:100%;height:100%!important;aspect-ratio:320/196;object-fit:contain;cursor:pointer}
+#pet-preview-fallback{position:absolute;inset:0;margin:auto;width:58%;height:85%;object-fit:contain;pointer-events:none}
+.r151-skin-grid button{min-width:0;overflow-wrap:anywhere}
+.r151-pet-page .info-panel{line-height:1.45}
+.r151-pet-page [data-r121-petskill],.r151-pet-page [data-r121-petfeed]{margin:2px}
+.r151-pet-page [data-r121-petskill]:disabled,.r151-pet-page [data-r121-petfeed]:disabled{opacity:.46}
+/* Recruitment: draw each existing door exactly once; remove duplicated full-screen layer. */
+#scr-gacha,.r151-recruit-hall{background:var(--panel-bg)}
+.r151-recruit-hall .gacha-door-card{border:1px solid var(--panel-border);background:var(--card-bg);min-width:0;gap:8px}
+.r151-recruit-hall .gd-door{visibility:visible;width:100%;height:auto;max-height:200px;aspect-ratio:2/3;object-fit:contain}
+.r151-recruit-hall .gacha-door-card>div{background:none;padding:0;text-align:center;line-height:1.35}
+.r151-recruit-hall .gd-cost{font-size:12px;color:var(--text-light)}
+.r151-recruit-hall .gd-btn{margin-top:auto}
+.r151-recruit-wallet{flex-wrap:wrap;gap:5px;line-height:1.4}
+.r151-recruit-wallet>span{min-width:0;overflow-wrap:anywhere}
+.kyngo-tab span{font-size:10px;line-height:1.25}
+#kyngo-body .info-panel{line-height:1.45}
+.shop-card{min-width:0}
+.shop-card .sc-name{height:auto;min-height:30px;font-size:11.5px;line-height:1.3;overflow-wrap:anywhere}
+.shop-card .sc-price{font-size:12px}
+.shop-shelf-wrap .info-panel .btn-sm{margin:2px}
+.bag-grid-5{grid-template-columns:repeat(5,minmax(0,1fr))}
+.bag-cell{aspect-ratio:auto;min-height:84px;display:flex;flex-direction:column;justify-content:flex-start;gap:3px;padding:5px 3px;overflow:hidden}
+.bag-cell img{width:38px;height:38px;object-fit:contain;flex-shrink:0}
+.bag-cell .bc-item-name{font-size:10.5px;line-height:1.2;text-align:center;overflow-wrap:anywhere;color:var(--text-light);width:100%}
+.bag-cell.no-icon{justify-content:center;background:var(--card-bg)}
+.bag-cell .bc-cnt{position:static;font-size:10px;line-height:1.1;align-self:center;margin-top:auto;overflow-wrap:anywhere;font-variant-numeric:tabular-nums;max-width:100%}
+/* Arena source logo is a graphic, not a background behind live text. */
+#arena-body>.info-panel:first-child{background-image:none!important}
+#arena-body>.info-panel:first-child::before{content:"";display:block;height:48px;background:url('../assets/orig_ui/lunjian_panel.webp') center/contain no-repeat;margin-bottom:7px}
+#pve-body .r151-pve-info{font-size:12px;line-height:1.35}
+#pve-body .r151-pve-entry{min-height:80px;gap:8px}
+#guild-body>#btn-r111-guild-market,#guild-body>button.btn-blue{display:flex;width:100%;margin:6px 0;min-height:32px}
+#guild-body>small{display:block;color:var(--text-muted);line-height:1.4;margin-top:6px}
+#scr-settings input[type="range"]{accent-color:var(--gold-main)}
+#scr-settings .info-panel{line-height:1.45}

@@ -390,3 +390,18 @@
 #scr-battle .r16-focus,#scr-battle .r19-target-row span{color:var(--text-light);text-shadow:0 1px 3px #000,0 1px 2px #000}
 #scr-battle .bt-stage-name{font-size:13px}
 #scr-battle .r19-target-row span{font-size:11px}
+
+/* Battle BEFORE: the fully saturated blue deck was visually disconnected
+   from every theme. Use the existing native theme's panel material. */
+#scr-battle .battle-deck{background:var(--panel-bg);border-top:1.5px solid var(--panel-border)}
+#scr-battle .b-card .bc-p3{inset:0 0 auto;height:43px;object-fit:contain;object-position:center}
+#scr-battle .b-card .bc-bars{background:var(--card-bg)}
+#scr-battle .r16-card-name{font-size:10.5px;line-height:12px}
+#scr-battle .r16-card-status{font-size:10px}
+#scr-battle .b-card.ready{box-shadow:inset 0 0 0 1px var(--gold-bright)}
+#btn-battle-auto{position:relative;flex-direction:column;gap:1px;height:40px}
+#btn-battle-auto img{width:24px;height:24px}
+#btn-battle-auto::after{content:"Thủ công";font-size:9px;line-height:10px;font-weight:700;color:var(--text-light)}
+#btn-battle-auto[aria-pressed="true"]::after{content:"Tự động"}
+.end-modal-card{max-height:90%;overflow-y:auto}
+.end-dmg-row{grid-template-columns:minmax(82px,1fr) minmax(34px,1fr) minmax(50px,auto);font-variant-numeric:tabular-nums}

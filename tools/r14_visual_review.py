@@ -98,7 +98,23 @@ def screen_inventory():
                             if page.locator("#hero-det-canvas").is_visible():open_if(page,"#hero-det-canvas",label,"hero-preview-attack")
                             open_if(page,"#btn-native-awake",label,"hero-awaken")
                             open_if(page,"#btn-hero-lvup",label,"hero-level")
-                        if screen=="equip":open_if(page,"#btn-eq-swap",label,"equipment-select")
+                        if screen=="home":
+                            open_if(page,'[data-action="mail"]',label,"home-mail")
+                            open_if(page,'[data-action="tasks"]',label,"home-tasks")
+                        if screen=="campaign":
+                            open_if(page,"#map-star-sum",label,"campaign-missions")
+                        if screen=="heroes":
+                            open_if(page,'[data-rf="all"]',label,"heroes-all")
+                        if screen=="equip":
+                            open_if(page,"#btn-eq-swap",label,"equipment-select")
+                            for k in ["soul","gem","str"]:open_if(page,'[data-eqtab="'+k+'"]',label,"equip-"+k)
+                        if screen=="pets":
+                            for k in ["passive","ling","growth"]:open_if(page,'[data-r151-pet-tab="'+k+'"]',label,"pets-"+k)
+                        if screen=="bag":
+                            for k in ["chests","gems","items"]:open_if(page,'[data-bagtab="'+k+'"]',label,"bag-"+k)
+                        if screen=="book":
+                            for k in ["equip","trumps","heroes"]:open_if(page,'[data-booktab="'+k+'"]',label,"book-"+k)
+                        if screen=="shop":open_if(page,'[data-r111-market="materials"]',label,"shop-market")
                         if screen=="formation":open_if(page,'[data-fslot="0"]',label,"formation-selection")
                         if screen=="kyngo":
                             tabs=page.locator("[data-kn-tab]")
@@ -125,13 +141,41 @@ def screen_inventory():
                             page.wait_for_function("()=>!!MHGH_App.battle.cutIn||MHGH_App.battle.finished",timeout=15000)
                             snap(page,label,"battle-ultimate","subview")
                         page.locator("#btn-battle-auto").click()
-                        page.locator("#btn-end-done").wait_for(state="visible",timeout=60000)
+                        page.locator("#btn-end-done").wait_for(state="visible",timeout=18000 if advanced else 60000)
                         snap(page,label,"battle-result","subview")
                     except Exception as ex:issues.append({"label":label,"name":"battle-extra","error":str(ex)[:400]})
                     ctx.close()
             browser.close()
     finally:server.shutdown();server.server_close()
     (review/"inventory.json").write_text(json.dumps({"rows":rows,"issues":issues,"page_errors":errors,"blocked":blocked},ensure_ascii=False,indent=2))
+    # Pair every matching view against the immutable BEFORE run. The original
+    # full-resolution screenshots are retained; pairs crop only the empty outer margin.
+    before=Path("/tmp/mgh-before-evidence/screen-inventory")
+    if before.exists():
+        old=json.loads((before/"inventory.json").read_text())
+        index={(x["label"],x["name"]):x for x in old["rows"] if "path" in x}
+        pairs=review/"pairs";pairs.mkdir(exist_ok=True)
+        matched=[]
+        for x in rows:
+            if "path" not in x:continue
+            z=index.get((x["label"],x["name"]))
+            if not z:continue
+            ims=[]
+            for rec,root in [(z,before),(x,review)]:
+                im=Image.open(root/rec["path"]).convert("RGB");sx,sy,sw,sh=rec["shell"]
+                ims.append(im.crop((round(sx),0,round(sx+sw),im.height)))
+            sheet=Image.new("RGB",(sum(im.width for im in ims),max(im.height for im in ims)+24),(25,20,16));dr=ImageDraw.Draw(sheet)
+            offset=0
+            for name,im in zip(["BEFORE","AFTER"],ims):
+                dr.text((offset+8,5),name,fill="white");sheet.paste(im,(offset,24));offset+=im.width
+            out=pairs/(x["label"]+"__"+x["name"]+".jpg");sheet.save(out,quality=92)
+            matched.append({"label":x["label"],"name":x["name"],"pair":out.name})
+        (review/"comparison.json").write_text(json.dumps(matched,ensure_ascii=False,indent=2))
+        print("SCREEN_COMPARISON "+json.dumps({"matched":len(matched),"primary":sum(x["name"] in screens+["login","battle"] for x in matched),"after_only":[x["name"] for x in rows if "path" in x and (x["label"],x["name"]) not in index]},ensure_ascii=False),flush=True)
+        for name in ["hero-skill","hero-preview","equipment-select","formation-selection","battle-pause","battle-ultimate","battle-result"]:
+            for label in ["desktop_advanced","desktop_fresh"]:
+                file=pairs/(label+"__"+name+".jpg")
+                if file.exists():emit(file)
     # Emit primary advanced views in reviewable groups; retain original full screenshots for both profiles.
     for label in ["desktop_advanced","mobile_advanced","desktop_fresh","mobile_fresh"]:
         rr=[x for x in rows if x["label"]==label and x["group"]=="primary"]

@@ -1,4 +1,4 @@
-name: Screen-by-screen visual baseline
+name: Screen-by-screen visual correction review
 on:
   push:
     branches: [development]
@@ -6,6 +6,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  actions: read
 jobs:
   capture:
     runs-on: ubuntu-latest
@@ -16,15 +17,24 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - run: |
-          git diff --exit-code 9c9f6ff2092d68b3ee4553089b4dd6120ed2fb38 HEAD -- game/js/core game/js/main.js game/js/ui/world-screens.js game/js/ui/gear-inventory.js game/js/ui/header-home.js
-          git diff --exit-code ca63bb4dee49f47f193bf6c97e642c7c556fb192 HEAD -- game/assets game/css game/js/engine/battle-engine.js
+          git diff --exit-code 3b27b9806769d4ced565147bd3131c783ef4ba4c HEAD -- game/assets game/js/core game/js/main.js game/js/ui/header-home.js game/js/engine/battle-engine.js game/js/engine/eazy-particles.js game/icons game/manifest.webmanifest
           find game/js -name '*.js' -print0 | xargs -0 -r -n1 node --check
           python -m pip install playwright pillow imageio-ffmpeg
           python -m playwright install --with-deps chromium
+      - uses: actions/download-artifact@v4
+        with:
+          name: MGH_SCREEN_BY_SCREEN_BEFORE
+          run-id: 53267276225
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: /tmp/mgh-before-evidence
       - run: MGH_SCREEN_REVIEW=inventory python tools/r14_visual_review.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: MGH_SCREEN_BY_SCREEN_BEFORE
+          name: MGH_SCREEN_BY_SCREEN_AFTER
           path: native-restoration-evidence/
           if-no-files-found: error
+  portable:
+    uses: ./.github/workflows/portable-windows.yml
+    with:
+      source_ref: ${{ github.sha }}

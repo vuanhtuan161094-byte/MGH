@@ -609,3 +609,25 @@ body.theme-jade #scr-home {
   opacity: 1;
   transform: translateX(-50%) translateY(0);
 }
+
+/* Screen review 2027-01-02: BEFORE sheets 0–5, both viewports.
+   A coherent native-material header; no empty baked placeholders behind live counters. */
+.hdr-inner,body.theme-jade .hdr-inner{background:var(--subheader-bg);grid-template-columns:minmax(0,1fr) auto;gap:3px 7px;padding:6px 8px 5px;position:relative}
+.hdr-inner::before{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:url('../assets/orig_ui/header_ui.webp') center 22%/100% auto no-repeat;pointer-events:none}
+.hdr-identity{gap:4px}
+.hdr-name{font-size:12px;font-weight:700}
+.hdr-cur-chip,.hdr-energy-wrap{font-size:11px;font-variant-numeric:tabular-nums;padding:2px 5px;white-space:nowrap}
+.hdr-currencies{gap:4px}
+.hdr-power-row{min-width:0}
+#hdr-power-fnum{display:block;font-size:12px;font-weight:800;color:var(--gold-bright);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden}
+#hdr-power-fnum img{display:none}
+#hdr-power-fnum::after{content:attr(aria-label)}
+.sub-hdr-title{min-width:0;line-height:1.2;overflow-wrap:anywhere}
+.sub-hdr-right{flex-shrink:0}
+.home-hero-card .hh-art{transform:none;object-fit:contain;object-position:center;height:calc(100% - 29px)}
+.home-hero-card .hh-name{font-size:10.5px;white-space:normal;line-height:1.15;min-height:23px;overflow-wrap:anywhere}
+.home-hero-card .hh-foot{padding-top:7px}
+.home-hero-card .hh-stars{font-size:9px}
+.modal-hdr h3{min-width:0;line-height:1.35;overflow-wrap:anywhere}
+.modal-close{flex-shrink:0;min-width:30px;min-height:30px}
+.modal-body{line-height:1.45;overflow-wrap:anywhere}

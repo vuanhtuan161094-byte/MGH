@@ -407,6 +407,7 @@
 
       body.innerHTML = `
         <div class="pet-stage-box">
+          ${petRole?.p1||petRole?.p3?`<img id="pet-preview-fallback" src="./${petRole.p1||petRole.p3}" alt="${UI.esc(curSkin.name)}">`:''}
           <canvas id="pet-live-canvas" width="320" height="196" style="width:100%;height:100%;"></canvas>
           <div style="position:absolute;top:8px;left:10px;background:rgba(16,5,4,0.84);border:1px solid #ffd875;border-radius:8px;padding:3px 9px;font-size:11.5px;font-weight:900;color:#ffe891;">
             🐉 ${UI.esc(curSkin.name)} · Cấp ${S.nativePetHealMode()?S.r121PetLevel():S.data.petLv}
@@ -520,6 +521,10 @@
       if (cvs && petRole) {
         const ctx = cvs.getContext('2d');
         if (petRole.actions.standby) global.MHGH_Sprites.preloadImages([petRole.actions.standby.sheet, petRole.actions.attack && petRole.actions.attack.sheet]);
+        const fallback=document.getElementById('pet-preview-fallback');
+        const frames=Object.values(petRole.actions).flatMap(a=>a.frames||[]);
+        const left=Math.min(0,...frames.map(f=>f[4])),right=Math.max(1,...frames.map(f=>f[4]+f[2])),top=Math.min(0,...frames.map(f=>f[5])),bottom=Math.max(1,...frames.map(f=>f[5]+f[3]));
+        const scale=Math.min(1,cvs.width/(right-left),cvs.height/(bottom-top));
         let tick = 0, last = performance.now(), mode = 'standby';
         cvs.onclick = () => { mode = 'attack'; tick = 0; global.MHGH_Audio.playSfx('cf_star'); };
         const loop = (ts) => {
@@ -531,7 +536,8 @@
             mode = 'standby'; tick = 0;
           }
           ctx.clearRect(0, 0, cvs.width, cvs.height);
-          global.MHGH_Sprites.drawRoleFrame(ctx, petRole, mode, tick, cvs.width * 0.52, cvs.height * 0.88, { scale: 1.05 });
+          const drawn=global.MHGH_Sprites.drawRoleFrame(ctx,petRole,mode,tick,(cvs.width-(left+right)*scale)/2,(cvs.height-(top+bottom)*scale)/2,{scale});
+          if(fallback)fallback.hidden=drawn;
         };
         this.petRaf = requestAnimationFrame(loop);
       }
@@ -694,8 +700,9 @@
       body.innerHTML = `
         <div class="bag-grid-5" style="margin-bottom:10px;">
           ${cells.map(c => `
-            <button class="bag-cell ${cur && cur.key === c.key ? 'selected' : ''}" data-bag-pick="${c.key}" type="button" title="${UI.esc(c.name)} ×${c.cnt.toLocaleString('vi-VN')}">
-              ${c.icon?`<img src="./${c.icon}" alt="${UI.esc(c.name)}">`:`<span style="font-size:10px">${UI.esc(c.name)}</span>`}
+            <button class="bag-cell ${cur && cur.key === c.key ? 'selected' : ''} ${c.icon?'':'no-icon'}" data-bag-pick="${c.key}" type="button" title="${UI.esc(c.name)} ×${c.cnt.toLocaleString('vi-VN')}">
+              ${c.icon?`<img src="./${c.icon}" alt="">`:''}
+              <span class="bc-item-name">${UI.esc(c.name)}</span>
               <span class="bc-cnt">${c.cnt.toLocaleString('vi-VN')}</span>
             </button>
           `).join('')}
@@ -744,6 +751,8 @@
       const UI = global.MHGH_UI;
       const body = document.getElementById('book-body');
       if (!body) return;
+      const bookCounts={heroes:['Võ hiệp',gd.heroes.length],equip:['Trang bị',S.nativeMode()?S.equipmentCatalog().length:gd.equipment.length],trumps:['Bảo vật',gd.trumps.length]};
+      document.querySelectorAll('[data-booktab]').forEach(b=>{const t=bookCounts[b.dataset.booktab];if(t)b.textContent=t[0]+' ('+t[1]+')';});
 
       if (this.bookTab === 'heroes') {
         const ownedSet = new Set(S.data.ownedHeroes);

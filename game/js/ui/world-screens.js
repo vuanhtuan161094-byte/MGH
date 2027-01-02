@@ -200,6 +200,7 @@
       }).join('');
       layer.querySelectorAll('[data-native-hub]').forEach(b=>b.onclick=()=>this.openNativeHub(Number(b.dataset.nativeHub)));
       const next=this.nextNativeMission(),guide=document.getElementById('map-star-sum');
+      if(next&&next.chapter===this.chapterIdx){const node=layer.querySelector('[data-native-hub="'+next.hid+'"]');if(node){node.classList.add('current');requestAnimationFrame(()=>{if(this.app.currentScreen==='campaign'&&node.isConnected)node.scrollIntoView({block:'nearest',inline:'nearest'});});}}
       guide.textContent=next?'Tiếp tục · '+stars+'/'+total+' sao':'Hoàn thành · '+stars+'/'+total+' sao';
       guide.title=next?next.m.name+' · '+(S.nativeMissionAccess(next.mid)||next.m.energy+' Lương'):'Đã vượt toàn bộ nhiệm vụ';
       guide.disabled=!next;guide.onclick=()=>this.openNextNativeMission();
