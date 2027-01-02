@@ -1,4 +1,4 @@
-"""R16 direct runtime comparison, existing visual workflow. No saved fixture exported."""
+"""VR1 representative runtime comparison, existing visual workflow. No saved fixture exported."""
 import json, threading, base64, time, subprocess, os
 from pathlib import Path
 from functools import partial
@@ -7,19 +7,19 @@ from playwright.sync_api import sync_playwright
 from PIL import Image, ImageDraw
 import imageio_ffmpeg
 FFMPEG=imageio_ffmpeg.get_ffmpeg_exe()
-OUT=Path("r16-evidence");OUT.mkdir(exist_ok=True)
+OUT=Path("vr1-evidence");OUT.mkdir(exist_ok=True)
 ROOT=Path(__file__).resolve().parents[1]/"game"
-BASE=Path("/tmp/mgh-r151/game")
+BASE=Path("/tmp/mgh-r20/game")
 URL="http://127.0.0.1:8765/"
 errors=[];blocked=[];results=[]
 class Handler(SimpleHTTPRequestHandler):
     def log_message(self,*a):pass
 def emit(path):
     b64=base64.b64encode(path.read_bytes()).decode()
-    for i in range(0,len(b64),3000):print("R16_IMAGE "+path.name+" "+str(i//3000)+" "+b64[i:i+3000],flush=True)
+    for i in range(0,len(b64),3000):print("VR1_IMAGE "+path.name+" "+str(i//3000)+" "+b64[i:i+3000],flush=True)
 with sync_playwright() as p:
     browser=p.chromium.launch(args=["--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader","--disable-background-networking"])
-    for version,root in [("r151",BASE),("r16",ROOT)]:
+    for version,root in [("r20",BASE),("vr1",ROOT)]:
         server=ThreadingHTTPServer(("127.0.0.1",8765),partial(Handler,directory=str(root)))
         threading.Thread(target=server.serve_forever,daemon=True).start()
         for advanced in [False,True]:
@@ -60,17 +60,24 @@ with sync_playwright() as p:
             else:
                 page.evaluate("()=>{MHGH_State.data.settings.speed=1;MHGH_State.data.settings.autoBattle=false;}")
                 mid=1001
+            page.evaluate("()=>MHGH_App.openHeroDetail(MHGH_State.data.squad[0])")
+            page.locator(".r143-master").wait_for()
+            page.locator('[data-tab="skill"]').click()
+            page.screenshot(path=str(OUT/(label+"_skill.png")))
+            page.locator('#btn-toggle-live').click()
+            page.wait_for_timeout(650)
+            page.screenshot(path=str(OUT/(label+"_preview.png")))
             page.evaluate("()=>MHGH_App.navigate('campaign')")
             launch=time.monotonic()-opened
             page.evaluate("id=>MHGH_WorldUI.launchNativeMission(id)",mid)
             page.wait_for_function("()=>MHGH_App.battle.running",timeout=30000)
             started=time.monotonic()
             initial=page.evaluate("""()=>{const B=MHGH_App.battle,c=B.canvas2d,r=c.getBoundingClientRect();return {canvas:[c.width,c.height],css:[r.width,r.height],logicalH:B.curLogicalH,yOffset:B.yOffset,units:B.ourUnits.map(u=>({id:u.id,hp:u.hp,atk:u.atk,def:u.def,home:[u.homeX,u.homeY],scale:B._presentationScale?.(u)||1})),enemies:B.enemyUnits.map(u=>({id:u.id,hp:u.hp,home:[u.homeX,u.homeY]})),wave:B.waveIdx}}""")
-            if version=="r16":
+            if version=="vr1":
                 assert initial["canvas"][1]/initial["canvas"][0]>=600/640-.003,initial
                 assert abs(initial["canvas"][0]-initial["css"][0])<=1 and abs(initial["canvas"][1]-initial["css"][1])<=1,initial
-            page.wait_for_timeout(2200);page.screenshot(path=str(OUT/(label+"_opening.png")))
-            if version=="r16":assert page.evaluate("()=>{const B=MHGH_App.battle,c=B.canvas2d,r=c.getBoundingClientRect();return Math.abs(c.width-r.width)<=1&&Math.abs(c.height-r.height)<=1&&c.width===B.vfxCanvas.width&&c.height===B.vfxCanvas.height}"),"canvas layers must match CSS after HUD settles"
+            page.wait_for_timeout(650);page.screenshot(path=str(OUT/(label+"_opening.png")))
+            if version=="vr1":assert page.evaluate("()=>{const B=MHGH_App.battle,c=B.canvas2d,r=c.getBoundingClientRect();return Math.abs(c.width-r.width)<=1&&Math.abs(c.height-r.height)<=1&&c.width===B.vfxCanvas.width&&c.height===B.vfxCanvas.height}"),"canvas layers must match CSS after HUD settles"
             # Same actual input path as player; target first living enemy using current inverse projection.
             target=page.evaluate("""()=>{const B=MHGH_App.battle,r=B.canvas2d.getBoundingClientRect(),i=B.enemyUnits.findIndex(u=>u.hp>0);if(i<0)return null;const u=B.enemyUnits[i];return {i,x:r.left+u.homeX/640*r.width,y:r.top+(u.homeY-52+B.yOffset)/B.curLogicalH*r.height}}""")
             if target:page.mouse.click(target["x"],target["y"])
@@ -99,29 +106,35 @@ with sync_playwright() as p:
             video=page.video;ctx.close()
             src=video.path()
             # Retain native Playwright video; trim approximate start based on actual launch wall-clock.
-            crop=430 if version=="r151" else round(initial["css"][0])
+            crop=round(initial["css"][0])
             crop=min(1280,max(2,crop//2*2))
             out=OUT/(label+".mp4")
             subprocess.run([FFMPEG,"-loglevel","error","-y","-ss",str(max(0,launch-.25)),"-i",str(src),"-t",str(max(1,end-launch)), "-vf",f"crop={crop}:720:(iw-{crop})/2:0,scale=-2:720,pad=640:720:(ow-iw)/2:0:color=0x171411","-an","-c:v","libx264","-preset","fast","-crf","20","-pix_fmt","yuv420p",str(out)],check=True)
             results.append({"name":label,"mission":mid,"initial":initial,"manualAccepted":manual,"targetInput":target is not None,"pauseResume":paused,"frames":frames})
-            print("R16_CASE "+json.dumps({k:v for k,v in results[-1].items() if k!="frames"},ensure_ascii=False),flush=True)
+            print("VR1_CASE "+json.dumps({k:v for k,v in results[-1].items() if k!="frames"},ensure_ascii=False),flush=True)
         server.shutdown();server.server_close()
     browser.close()
 for state in ["fresh","advanced"]:
-    a,b=[OUT/(m+"_"+state+".mp4") for m in ["r151","r16"]]
+    a,b=[OUT/(m+"_"+state+".mp4") for m in ["r20","vr1"]]
     dest=OUT/("compare_"+state+".mp4")
     subprocess.run([FFMPEG,"-loglevel","error","-y","-i",str(a),"-i",str(b),"-filter_complex","[0:v]fps=25[a];[1:v]fps=25[b];[a][b]hstack=inputs=2:shortest=1","-c:v","libx264","-preset","fast","-crf","20","-pix_fmt","yuv420p",str(dest)],check=True)
-    pics=[Image.open(OUT/(m+"_"+state+"_opening.png")).convert("RGB") for m in ["r151","r16"]]
+    pics=[Image.open(OUT/(m+"_"+state+"_opening.png")).convert("RGB") for m in ["r20","vr1"]]
     sheet=Image.new("RGB",(1280,744),(23,20,17));d=ImageDraw.Draw(sheet)
-    for j,(m,img) in enumerate(zip(["R15.1","R16"],pics)):
-        crop=430 if j==0 else 640
+    for j,(m,img) in enumerate(zip(["R20","VR1"],pics)):
+        crop=640
         img=img.crop(((1280-crop)//2,0,(1280+crop)//2,720));sheet.paste(img,(j*640+(640-img.width)//2,24));d.text((j*640+8,5),m,fill="white")
     path=OUT/("compare_"+state+".jpg");sheet.save(path,quality=85);emit(path)
-receipt={"baseline":"719421241f4a61c6632601ab09efeaa60a602d6f","cases":results,"page_errors":errors,"blocked":blocked,"scope":"actual browser video, fresh mission 1001 and isolated advanced native mission 2669. Same source stats/coordinates; no claim deterministic real-time outcome."}
+    for screen in ["skill","preview"]:
+        pics=[Image.open(OUT/(m+"_"+state+"_"+screen+".png")).convert("RGB").resize((960,540)) for m in ["r20","vr1"]]
+        sheet=Image.new("RGB",(960,1128),(23,32,29));d=ImageDraw.Draw(sheet)
+        for j,(m,img) in enumerate(zip(["R20","VR1"],pics)):
+            sheet.paste(img,(0,j*564+24));d.text((8,j*564+5),m,fill="white")
+        path=OUT/("compare_"+state+"_"+screen+".jpg");sheet.save(path,quality=85);emit(path)
+receipt={"baseline":"9c9f6ff2092d68b3ee4553089b4dd6120ed2fb38","cases":results,"page_errors":errors,"blocked":blocked,"scope":"actual browser video, fresh mission 1001 and isolated advanced native mission 2669. Same source stats/coordinates; no claim deterministic real-time outcome."}
 (OUT/"receipt.json").write_text(json.dumps(receipt,ensure_ascii=False,indent=2),encoding="utf8")
 assert len(results)==4 and not errors and not blocked,(errors,blocked)
 for state in ["fresh","advanced"]:
-    old,new=[next(x for x in results if x["name"]==m+"_"+state) for m in ["r151","r16"]]
+    old,new=[next(x for x in results if x["name"]==m+"_"+state) for m in ["r20","vr1"]]
     assert [{k:v for k,v in u.items() if k!="scale"} for u in old["initial"]["units"]]==[{k:v for k,v in u.items() if k!="scale"} for u in new["initial"]["units"]]
     assert old["initial"]["enemies"]==new["initial"]["enemies"]
-print("R16_RECEIPT "+json.dumps({"cases":len(results),"errors":errors,"blocked":blocked}),flush=True)
+print("VR1_RECEIPT "+json.dumps({"cases":len(results),"errors":errors,"blocked":blocked}),flush=True)

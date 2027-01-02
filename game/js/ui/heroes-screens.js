@@ -175,7 +175,8 @@
       attrs.append(el('p','r141-note','Giá trị engine trước hiệu ứng trong trận; xác suất thực tế còn phụ thuộc đối thủ.'));
       skill.className='r141-panel r141-skill';
       const nativeSkill=S.nativeSkill(def.id,true);
-      skill.innerHTML=`<h3>Tuyệt kỹ <span>Cấp ${prog.skillLv}/${S.heroNativeMode()?6:5}</span></h3><div class="r141-skill-name">${UI.esc(nativeSkill?.name||def.skillName)}</div><p>${UI.esc(nativeSkill?.desc||def.skillDesc)}</p><p class="r141-note">Đội trưởng · ${UI.esc(def.leaderSkill||'+15% Công toàn đội')}</p>`;
+      const target=nativeSkill?({1:nativeSkill.effectType===2?'Bản thân':'Một mục tiêu',6:nativeSkill.effectType===2?'Toàn đội':'Toàn bộ địch',73:'Địch có Công cao nhất',83:'Địch có Bạo kích cao nhất'}[nativeSkill.targetNum]||(nativeSkill.targetNum>=41&&nativeSkill.targetNum<=45?(nativeSkill.targetNum-40)+' mục tiêu':'Theo quy tắc kỹ năng')):'Theo kỹ năng hiện hữu';
+      skill.innerHTML=`<h3>Tuyệt kỹ <span>Cấp ${prog.skillLv}/${S.heroNativeMode()?6:5}</span></h3><div class="vr1-skill-lead"><img src="./${role?.p3||role?.p1||''}" alt=""><div><div class="r141-skill-name">${UI.esc(nativeSkill?.name||def.skillName)}</div><div class="vr1-target">${UI.esc(target)}</div></div></div><p class="vr1-skill-desc">${UI.esc(nativeSkill?.desc||def.skillDesc)}</p>`;
       bond.className='r141-panel r141-bonds';
       const bc=bond.querySelector('.bond-chips');const bh=bond.firstElementChild;bh.textContent=bh.textContent.replace('🔗 ','');bh.className='r141-bond-title';bh.removeAttribute('style');
       if(bc)bc.querySelectorAll('[title]').forEach(x=>{x.tabIndex=0;const tip=el('span','r141-bond-tip',UI.esc(x.title));x.append(tip);});
@@ -498,7 +499,7 @@
               tick = 0;
             }
             ctx.clearRect(0, 0, cvs.width, cvs.height);
-            global.MHGH_Sprites.drawRoleFrame(ctx, role, mode, tick, cvs.width * 0.52, cvs.height * 0.86, { scale: 1.35 });
+            global.MHGH_Sprites.drawRoleFrame(ctx, role, mode, tick, cvs.width * 0.52, cvs.height * 0.86, { scale: global.MHGH_Sprites.previewScale(role,cvs.width,cvs.height) });
           };
           this.detailRaf = requestAnimationFrame(loop);
         }

@@ -1,4 +1,4 @@
-name: R16 combat presentation comparison
+name: VR1 native visual recovery review
 on:
   push:
     branches: [development]
@@ -9,21 +9,21 @@ permissions:
 jobs:
   capture:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
           persist-credentials: false
       - run: |
-          git diff --exit-code 719421241f4a61c6632601ab09efeaa60a602d6f HEAD -- game/assets game/js/core game/js/main.js game/js/ui/heroes-screens.js game/js/ui/gear-inventory.js
-          git worktree add --detach /tmp/mgh-r151 719421241f4a61c6632601ab09efeaa60a602d6f
+          git diff --exit-code 9c9f6ff2092d68b3ee4553089b4dd6120ed2fb38 HEAD -- game/assets game/js/core game/js/main.js game/js/ui/world-screens.js game/js/ui/gear-inventory.js
+          git worktree add --detach /tmp/mgh-r20 9c9f6ff2092d68b3ee4553089b4dd6120ed2fb38
           python -m pip install playwright pillow imageio-ffmpeg
           python -m playwright install --with-deps chromium
       - run: python tools/r14_visual_review.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: MGH_R16_Comparative_Combat_Video
-          path: r16-evidence/
+          name: MGH_VR1_Comparative_Runtime_Review
+          path: vr1-evidence/
           if-no-files-found: error

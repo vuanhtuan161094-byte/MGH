@@ -29,6 +29,27 @@
     }));
   }
 
+  // VR1 pilot: manually inspected first standby frame, approximate visual head-to-foot
+  // landmarks excluding floating weapon, aura and shadow. Units are SOURCE pixels.
+  // Do NOT infer anatomy from atlas frame size. Unreviewed roles retain source ratios.
+  const reviewedBody=Object.freeze({
+    fengzushi5:108,taijizongshi5:100,heibaiqizhu5:117,duanyu5:94,
+    yeerniang5:101,xiaolongnv5:97,tianboguang2:96,gaibangdizier2:85,gaibangdizisan2:86
+  });
+  function bodyScale(role,isPet=false,isBoss=false){
+    const key=role?.actions?.standby?.sheet?.split('/').pop()?.replace('_standby.webp','');
+    if(isPet)return .86*.84;
+    return reviewedBody[key]?84/reviewedBody[key]:.84*(isBoss?1.12:1);
+  }
+  function previewScale(role,w,h){
+    // Preview uses same reviewed proportions in a common 640-unit visual reference.
+    // Uniform atlas fit prevents cropping during attack; no per-frame zoom.
+    const frames=Object.values(role?.actions||{}).flatMap(a=>a.frames||[]);
+    const extentX=Math.max(1,...frames.map(f=>Math.max(Math.abs(f[4]),Math.abs(f[4]+f[2]))));
+    const above=Math.max(1,...frames.map(f=>-f[5]));
+    const below=Math.max(1,...frames.map(f=>f[5]+f[3]));
+    return Math.min(bodyScale(role)*1.65,(w*.44)/extentX,(h*.72)/above,(h*.14)/below);
+  }
   function drawRoleFrame(ctx, roleMeta, actionName, wetTick, x, y, opts) {
     if (!roleMeta || !roleMeta.actions) return false;
     opts = opts || {};
@@ -72,31 +93,7 @@
     ctx.ellipse(unit.x, unit.y + 2, rX, rY, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Soft pearl-gold spirit barrier dome (matching real gameplay screenshots!)
-    if (unit.side === 0 && !unit.isPet && unit.hp > 0) {
-      const cy = unit.y - 54;
-      const rad = 52;
-      const pulse = 0.88 + 0.12 * Math.sin(time * 3.2 + unit.slot * 1.1);
-      const dg = ctx.createRadialGradient(unit.x - 10, cy - 16, 8, unit.x, cy, rad);
-      dg.addColorStop(0, `rgba(255, 250, 220, ${0.06 * pulse})`);
-      dg.addColorStop(0.68, `rgba(255, 224, 130, ${0.07 * pulse})`);
-      dg.addColorStop(0.92, `rgba(255, 240, 175, ${0.14 * pulse})`);
-      dg.addColorStop(1, 'rgba(255, 220, 120, 0)');
-      ctx.fillStyle = dg;
-      ctx.beginPath();
-      ctx.arc(unit.x, cy, rad, 0, Math.PI * 2);
-      ctx.fill();
-    }
-
-    if (unit.side === 0 && !unit.isPet && unit.rage >= 100 && unit.hp > 0) {
-      const pulse = 0.65 + 0.35 * Math.sin(time * 6.5);
-      ctx.strokeStyle = `rgba(255, 224, 96, ${0.65 * pulse})`;
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.ellipse(unit.x, unit.y + 1, 44 + pulse * 4, 15 + pulse * 1.5, 0, 0, Math.PI * 2);
-      ctx.stroke();
-    }
-
+    // Readiness remains in HUD; do not overlay every native sprite with synthetic domes.
     if (unit.hp > 0 && (unit.buffAtk > 0 || unit.buffSpd > 0 || unit.buffDef > 0)) {
       const col = unit.buffSpd > 0 ? 'rgba(64, 210, 255, 0.45)' : (unit.buffAtk > 0 ? 'rgba(255, 110, 64, 0.45)' : 'rgba(110, 255, 160, 0.45)');
       ctx.strokeStyle = col;
@@ -112,11 +109,11 @@
     if (unit.hp <= 0) return;
     ctx.save();
     if (unit.side === 1) {
-      const bw = 76, bh = 10;
+      const bw = 62, bh = 7;
       const bx = unit.x - bw / 2;
       const frames=unit.role?.actions?.standby?.frames||[];
       const tops=frames.map(f=>Math.max(1,-f[5])).sort((a,b)=>a-b);
-      const by=unit.y-Math.max(78,Math.min(190,(tops[Math.floor(tops.length/2)]||116)*presentationScale+12));
+      const by=unit.y-Math.max(68,Math.min(160,(tops[Math.floor(tops.length/2)]||116)*presentationScale+8));
       const pct = Math.max(0, Math.min(1, unit.hp / unit.maxHp));
       const frameRec = getImage('assets/ui/ehp_frame.webp');
       const fillRec = getImage('assets/ui/ehp_red.webp');
@@ -166,7 +163,7 @@
     if (statuses.length > 0) {
       const sz = 18;
       const startX = unit.x - (statuses.length * (sz + 2)) / 2;
-      const sy = unit.y - (unit.side === 1 ? 150 : 122);
+      const sy = unit.y - (unit.side === 1 ? 150 : 122)*presentationScale - 16;
       statuses.slice(0, 4).forEach((k, idx) => {
         const rec = getImage(`assets/orig_ui/${k}.webp`);
         if (rec && rec.loaded) {
@@ -348,111 +345,26 @@
 
   function drawCutIn(ctx, cutIn, W, H) {
     if (!cutIn || cutIn.age >= cutIn.dur) return;
-    const t = cutIn.age / cutIn.dur;
-    const enter = Math.min(1, t / 0.16);
-    const exit = t > 0.80 ? Math.max(0, 1 - (t - 0.80) / 0.20) : 1;
-    const alpha = enter * exit;
-    const easeOut = 1 - Math.pow(1 - enter, 3);
-
-    ctx.save();
-    ctx.fillStyle = `rgba(6, 8, 18, ${0.68 * alpha})`;
-    ctx.fillRect(0, 0, W, H);
-
-    const bandY = 175;
-    const bandH = 260;
-
-    ctx.save();
-    ctx.beginPath();
-    ctx.moveTo(0, bandY + 18);
-    ctx.lineTo(W, bandY - 14);
-    ctx.lineTo(W, bandY + bandH - 18);
-    ctx.lineTo(0, bandY + bandH + 14);
-    ctx.closePath();
-    ctx.clip();
-
-    const elemColors = {
-      fire: ['#4a0808', '#d50000', '#ffab00'],
-      water: ['#04213e', '#0091ea', '#84ffff'],
-      thunder: ['#063628', '#00c853', '#b9f6ca'],
-      light: ['#3e2800', '#ffab00', '#ffff8d'],
-      dark: ['#1f0638', '#aa00ff', '#ea80fc'],
-    };
-    const pal = elemColors[cutIn.elem] || elemColors.water;
-    const bgG = ctx.createLinearGradient(0, bandY, W, bandY + bandH);
-    bgG.addColorStop(0, pal[0]);
-    bgG.addColorStop(0.55, pal[1]);
-    bgG.addColorStop(1, pal[0]);
-    ctx.globalAlpha = 0.92 * alpha;
-    ctx.fillStyle = bgG;
-    ctx.fillRect(0, bandY - 20, W, bandH + 40);
-
-    ctx.strokeStyle = pal[2];
-    for (let i = 0; i < 24; i++) {
-      const ly = bandY + ((i * 17.3) % bandH);
-      const lx = ((i * 91 + cutIn.age * 1600) % (W + 260)) - 260;
-      const lw = 85 + (i % 5) * 42;
-      ctx.globalAlpha = (0.18 + (i % 3) * 0.14) * alpha;
-      ctx.lineWidth = 1.5 + (i % 3) * 1.1;
-      ctx.beginPath();
-      ctx.moveTo(lx, ly);
-      ctx.lineTo(lx + lw, ly - 5);
-      ctx.stroke();
-    }
-
-    const pRec = getImage(cutIn.portraitUrl);
-    if (pRec && pRec.loaded) {
-      const zoom = 1.0 + t * 0.08;
-      const drawH = 320 * zoom;
-      const drawW = (pRec.img.width / pRec.img.height) * drawH;
-      const slideX = cutIn.side === 0
-        ? (W * 0.62 - drawW * 0.5) + (1 - easeOut) * 180
-        : (W * 0.38 - drawW * 0.5) - (1 - easeOut) * 180;
-      ctx.globalAlpha = alpha;
-      ctx.drawImage(pRec.img, slideX, bandY - 38, drawW, drawH);
-    }
-    ctx.restore();
-
-    ctx.globalAlpha = alpha;
-    ctx.strokeStyle = '#ffd740';
-    ctx.lineWidth = 3.5;
-    ctx.beginPath();
-    ctx.moveTo(0, bandY + 18); ctx.lineTo(W, bandY - 14);
-    ctx.moveTo(0, bandY + bandH + 14); ctx.lineTo(W, bandY + bandH - 18);
-    ctx.stroke();
-
-    const nameY = bandY + bandH - 42;
-    const bgBanner = getImage('assets/ui/skill_name_bg.webp');
-    if (bgBanner && bgBanner.loaded) {
-      ctx.drawImage(bgBanner.img, 18, nameY - 14, W - 36, 94);
-    } else {
-      ctx.fillStyle = 'rgba(0,0,0,0.82)';
-      ctx.fillRect(0, nameY - 6, W, 72);
-    }
-
-    const nRec = cutIn.namePic ? getImage(cutIn.namePic) : null;
-    const nameSlide = (1 - easeOut) * -140;
-    if (nRec && nRec.loaded) {
-      const targetW = Math.min(520, W - 64);
-      const targetH = (nRec.img.height / nRec.img.width) * targetW;
-      ctx.drawImage(nRec.img, (W - targetW) * 0.5 + nameSlide, nameY + (66 - targetH) * 0.5, targetW, targetH);
-    } else {
-      ctx.font = 'italic 900 38px Georgia, "Times New Roman", serif';
-      ctx.textAlign = 'center';
-      ctx.strokeStyle = '#250000';
-      ctx.lineWidth = 7;
-      ctx.strokeText(cutIn.skillName, W * 0.5 + nameSlide, nameY + 42);
-      ctx.fillStyle = '#fff3c4';
-      ctx.fillText(cutIn.skillName, W * 0.5 + nameSlide, nameY + 42);
-    }
-
-    ctx.font = '700 20px -apple-system, "PingFang SC", sans-serif';
-    ctx.textAlign = 'left';
-    ctx.strokeStyle = 'rgba(0,0,0,0.9)';
-    ctx.lineWidth = 4;
-    ctx.strokeText(cutIn.heroName, 26, bandY + 44);
-    ctx.fillStyle = '#ffe57f';
-    ctx.fillText(cutIn.heroName, 26, bandY + 44);
-
+    const t=cutIn.age/cutIn.dur,alpha=Math.min(1,t/.12)*Math.min(1,(1-t)/.19);
+    // Compact native portrait and verified skill name in the upper background.
+    // Never dim the entire arena or replace the native particle effect.
+    const width=Math.min(W-32,420),height=86,x=(W-width)/2,y=108;
+    const accents={fire:'#b47b68',water:'#8eafbc',thunder:'#91b59b',light:'#c5af7e',dark:'#a89aaf'};
+    const accent=accents[cutIn.elem]||'#b3b9a0';
+    ctx.save();ctx.globalAlpha=alpha;
+    const grad=ctx.createLinearGradient(x,y,x+width,y);
+    grad.addColorStop(0,'rgba(18,31,32,.94)');grad.addColorStop(1,'rgba(23,34,35,.82)');
+    ctx.fillStyle=grad;ctx.fillRect(x,y,width,height);
+    ctx.fillStyle=accent;ctx.fillRect(x,y,3,height);ctx.fillRect(x,y+height-1,width,1);
+    const portrait=getImage(cutIn.portraitUrl);
+    if(portrait?.loaded){const ph=height-8,pw=portrait.img.width/portrait.img.height*ph;
+      const k=Math.min(1,100/pw);ctx.drawImage(portrait.img,x+8+(100-pw*k)/2,y+height-ph*k-3,pw*k,ph*k);}
+    ctx.fillStyle='#d1d9d0';ctx.font='600 14px system-ui,sans-serif';
+    ctx.fillText(cutIn.heroName||'',x+116,y+25,width-128);
+    ctx.fillStyle='#f6eedc';ctx.font='600 24px Georgia,serif';
+    ctx.fillText(cutIn.skillName||'',x+116,y+57,width-128);
+    ctx.fillStyle=accent;ctx.font='600 10px system-ui,sans-serif';
+    ctx.fillText('TUYỆT KỸ',x+116,y+76);
     ctx.restore();
   }
 
@@ -460,6 +372,8 @@
     getImage,
     preloadImages,
     drawRoleFrame,
+    bodyScale,
+    previewScale,
     drawUnitShadowAndAura,
     drawUnitOverlay,
     drawLootDrops,

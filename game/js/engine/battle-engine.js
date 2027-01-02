@@ -1149,13 +1149,9 @@
       });
     }
 
-    // Stable standby silhouette reference. Not a body-height measurement: weapon/aura pixels may remain.
+    // VR1: presentation only, same source atlas calibration for either faction.
     _presentationScale(u) {
-      const original=u.isBoss?1.12:u.isPet?0.86:1;
-      if(u.isPet||u.isBoss||!u.hero||u.hero.nativeEnemy)return original;
-      const frames=u.role?.actions?.standby?.frames;if(!frames?.length)return original;
-      const heights=frames.map(f=>Math.max(1,-f[5])).sort((a,b)=>a-b),med=heights[Math.floor(heights.length/2)];
-      return Math.max(.82,Math.min(1.12,150/med));
+      return global.MHGH_Sprites.bodyScale(u.role,u.isPet,u.isBoss);
     }
 
     _render() {
@@ -1236,8 +1232,8 @@
       global.MHGH_Sprites.drawLootDrops(ctx, this.drops);
       global.MHGH_Sprites.drawFloatingTexts(ctx, this.floats);
       if (this.waveBanner) global.MHGH_Sprites.drawWaveBanner(ctx, this.waveBanner, LOGICAL_W, LOGICAL_H);
-      if (this.cutIn) global.MHGH_Sprites.drawCutIn(ctx, this.cutIn, LOGICAL_W, LOGICAL_H);
       ctx.restore();
+      if (this.cutIn) global.MHGH_Sprites.drawCutIn(ctx, this.cutIn, LOGICAL_W, curH);
 
       this.vfx.render();
     }
