@@ -1,4 +1,4 @@
-name: Native visual restoration review
+name: Native visual closure review
 on:
   push:
     branches: [development]
@@ -24,6 +24,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: MGH_NATIVE_RESTORATION_REVIEW
+          name: MGH_NATIVE_VISUAL_CLOSURE_REVIEW
           path: native-restoration-evidence/
           if-no-files-found: error

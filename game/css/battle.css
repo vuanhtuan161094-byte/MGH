@@ -372,3 +372,12 @@
 #btn-battle-speed{width:40px}
 #btn-battle-auto{width:46px}
 .r19-target-row button{background:var(--subheader-bg);border-color:var(--panel-border);color:var(--text-light)}
+
+/* Fit current tactical labels within restored V4 width without hiding the controls. */
+#scr-battle .bt-left{min-width:0}
+#scr-battle .bt-loots,#scr-battle .bt-pause-btn{flex-shrink:0}
+#scr-battle .bt-stage-name,#scr-battle .r16-focus{overflow-wrap:anywhere}
+#scr-battle .b-buff-row{max-width:100%;overflow:hidden}
+#scr-battle .b-card .bc-bars{z-index:2}
+#scr-battle .bc-frame{pointer-events:none}
+#scr-battle .r19-target-row button{min-height:28px}

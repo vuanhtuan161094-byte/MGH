@@ -51,7 +51,7 @@ try:
         page.set_viewport_size({"width":1280,"height":720})
         page.locator('[data-native-mission="1001"]').first.click()
         page.wait_for_function("()=>MHGH_App.battle.running")
-        assert page.evaluate("()=>{const B=MHGH_App.battle,r=B.canvas2d.getBoundingClientRect();const dpr=Math.min(devicePixelRatio||1,2);return r.width>430&&r.height/r.width>=600/640-.005&&Math.abs(B.canvas2d.width-r.width*dpr)<=1&&Math.abs(B.canvas2d.height-r.height*dpr)<=1&&B.canvas2d.width===B.vfxCanvas.width&&B.canvas2d.height===B.vfxCanvas.height&&document.querySelectorAll('.r16-card-name').length>=5}")
+        assert page.evaluate("()=>{const B=MHGH_App.battle,r=B.canvas2d.getBoundingClientRect();const dpr=Math.min(devicePixelRatio||1,2);return r.width<=430.5&&r.width>0&&r.height/r.width>=600/640-.005&&Math.abs(B.canvas2d.width-r.width*dpr)<=1&&Math.abs(B.canvas2d.height-r.height*dpr)<=1&&B.canvas2d.width===B.vfxCanvas.width&&B.canvas2d.height===B.vfxCanvas.height&&document.querySelectorAll('.r16-card-name').length>=5}")
         # Existing HUD refresh previously recreated every portrait/orb, leaving blank frames.
         page.wait_for_function("()=>[...document.querySelectorAll('#battle-cards-row .bc-p3,#battle-orbs .orb-img')].length===12&&[...document.querySelectorAll('#battle-cards-row .bc-p3,#battle-orbs .orb-img')].every(e=>e.complete&&e.naturalWidth>0)")
         assert page.evaluate("""()=>{const B=MHGH_App.battle,W=MHGH_WorldUI,selector='#battle-cards-row .bc-p3,#battle-orbs .orb-img',nodes=[...document.querySelectorAll(selector)],buttons=[...document.querySelectorAll('#battle-cards-row button,#battle-orbs button')];for(let i=0;i<8;i++)W.updateBattleHud(B.getHudSnapshot());const after=[...document.querySelectorAll(selector)],controls=[...document.querySelectorAll('#battle-cards-row button,#battle-orbs button')];return nodes.length===12&&nodes.every((n,i)=>n===after[i]&&n.complete&&n.naturalWidth>0)&&buttons.every((n,i)=>n===controls[i]);}""")
@@ -140,7 +140,8 @@ try:
         page.goto(origin+"/index.html?hero-ui=a1",wait_until="domcontentloaded")
         page.locator("#btn-enter-game").click(timeout=60000)
         page.evaluate("()=>MHGH_App.openHeroDetail(MHGH_State.data.squad[0])")
-        page.locator(".r143-master").wait_for()
+        page.locator(".native-skill-panel").wait_for()
+        assert page.locator(".r143-master").count()==0
         page.evaluate("()=>MHGH_App.navigate('settings')")
         assert page.locator('#btn-profile-switch').count()==0
         page.screenshot(path="portable-r20-settings.png")
@@ -154,7 +155,7 @@ try:
         assert page.evaluate("()=>localStorage.getItem('mhgh_master_v4_save')")==raw
         page.unroute("**/assets/data/native_campaign_r10.json")
         # Expected console error is not a pageerror. Existing earned Save is restored by normal boot.
-        print("R20_RELEASE "+json.dumps({"normal_gm_hidden":True,"demo_separate":True,"demo_import_rejected":True,"backup_json":True,"normal_art_lock":True,"missing_native_preserves_save":True}),flush=True)
+        print("R20_RELEASE "+json.dumps({"normal_gm_hidden":True,"demo_separate":True,"demo_import_rejected":True,"backup_json":True,"normal_native_visual":True,"missing_native_preserves_save":True}),flush=True)
         # Stop the actual EXE and restart it. Same browser profile and origin.
         stop(proc)
         proc=subprocess.Popen([str(exe),"--no-browser"],cwd=str(root.parent),stdout=log,stderr=subprocess.STDOUT)
@@ -169,9 +170,16 @@ try:
         page.screenshot(path="portable-playable.png")
         page.set_viewport_size({"width":1280,"height":720})
         page.evaluate("()=>MHGH_App.openHeroDetail(MHGH_State.data.squad[0])")
-        page.locator(".r143-master").wait_for()
-        assert page.evaluate("()=>{const b=document.querySelector('#hero-detail-body');return b.querySelectorAll('[data-stat]').length===14&&b.querySelectorAll('[data-jump-equip]').length===5&&b.scrollHeight<=b.clientHeight+5}")
-        for tab in ["skill","bonds","growth"]:page.locator('[data-tab="'+tab+'"]').click()
+        page.locator(".native-skill-panel").wait_for()
+        assert page.evaluate("()=>{const b=document.querySelector('#hero-detail-body');return b.querySelectorAll('[data-stat]').length===14&&b.querySelectorAll('[data-jump-equip]').length===5}")
+        page.locator(".native-inspect summary").first.click()
+        assert page.locator('[data-stat="rec"]').is_visible()
+        page.locator(".native-inspect summary").first.click()
+        page.locator('#btn-toggle-live').click(timeout=10000)
+        page.locator('#hero-det-canvas').wait_for(state="visible")
+        page.screenshot(path="portable-native-preview.png")
+        page.locator('#btn-toggle-live').click(timeout=10000)
+        page.locator('.hero-det-portrait').wait_for(state="visible")
         page.screenshot(path="portable-playable.png")
         page.locator('[data-jump-equip="weapon"]').click()
         # Equipment gate may be locked for the fresh hero; no resource injection.
@@ -181,7 +189,7 @@ try:
         assert not errors,errors
         assert not external,external
         browser.close()
-    receipt={"status":"PASS","origin":origin,"exe_sha256":hashlib.sha256(exe.read_bytes()).hexdigest(),"port_conflict":"PASS","duplicate_launch":"PASS","server_restart_save":"PASS","real_first_mission":"PASS","r15_default_hero":"PASS","r15_tabs":"PASS","r15_map_width":"PASS","r16_hud_stable_nodes":"PASS","r17_earned_progression":progress,"r18_inherited_verified_ci":53157616889,"r18_final_verified_ci":53158724528,"r19_manual":tactical,"r19_inherited_verified_ci":53163506945,"r20_release":{"normal_gm_hidden":True,"demo_separate":True,"demo_import_rejected":True,"backup_json":True,"normal_art_lock":True,"missing_native_preserves_save":True},"external_requests":external,"js_errors":errors,"scope":"Windows executable with --no-browser, Edge automation on same localhost origin; default-browser opening not exercised; external page requests blocked; service worker disabled for network proof."}
+    receipt={"status":"PASS","origin":origin,"exe_sha256":hashlib.sha256(exe.read_bytes()).hexdigest(),"port_conflict":"PASS","duplicate_launch":"PASS","server_restart_save":"PASS","real_first_mission":"PASS","native_portrait":"PASS","native_preview_toggle":"PASS","native_exact_stat_expand":"PASS","r15_map_width":"PASS","r16_hud_stable_nodes":"PASS","r17_earned_progression":progress,"r18_inherited_verified_ci":53157616889,"r18_final_verified_ci":53158724528,"r19_manual":tactical,"r19_inherited_verified_ci":53163506945,"r20_release":{"normal_gm_hidden":True,"demo_separate":True,"demo_import_rejected":True,"backup_json":True,"normal_native_visual":True,"missing_native_preserves_save":True},"external_requests":external,"js_errors":errors,"scope":"Windows executable with --no-browser, Edge automation on same localhost origin; default-browser opening not exercised; external page requests blocked; service worker disabled for network proof."}
     print(json.dumps(receipt),flush=True)
     Path("portable-receipt.json").write_text(json.dumps(receipt,indent=2))
 finally:

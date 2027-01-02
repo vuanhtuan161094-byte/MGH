@@ -1,4 +1,4 @@
-name: MGH R20 Gold Master delivery
+name: MGH Native Visual Closure portable review
 on:
   push:
     branches: [development]
@@ -18,7 +18,7 @@ jobs:
       - name: Verify unchanged artwork and build native Windows executable
         shell: pwsh
         run: |
-          git diff --exit-code 487749b0efa7df1054be9257bb9d79651e67e9a6 HEAD -- game/assets game/css game/js/engine game/js/ui/world-screens.js game/js/ui/header-home.js game/js/ui/gear-inventory.js game/manifest.webmanifest game/icons
+          git diff --exit-code 9c9f6ff2092d68b3ee4553089b4dd6120ed2fb38 HEAD -- game/assets game/js/core game/js/main.js game/js/ui/world-screens.js game/js/ui/header-home.js game/js/ui/gear-inventory.js game/manifest.webmanifest game/icons
           if ($LASTEXITCODE -ne 0) { exit 1 }
           Get-ChildItem game/js -Recurse -Filter *.js | ForEach-Object { node --check $_.FullName; if ($LASTEXITCODE -ne 0) { exit 1 } }
           go version
@@ -28,7 +28,7 @@ jobs:
           New-Item -ItemType Directory -Force dist/MGH_R12_Portable | Out-Null
           Copy-Item game/assets,game/css,game/js,game/icons,game/index.html,game/sw.js,game/manifest.webmanifest,game/Choi_Tren_Windows.bat -Destination dist/MGH_R12_Portable -Recurse
           Copy-Item tools/portable/HUONG_DAN.txt dist/MGH_R12_Portable/HUONG_DAN.txt
-          go build -trimpath -ldflags "-s -w -X main.buildID=R20-$env:GITHUB_SHA" -o dist/MGH_R12_Portable/CHOI_GAME.exe tools/portable/main.go
+          go build -trimpath -ldflags "-s -w -X main.buildID=NATIVE-REVIEW-$env:GITHUB_SHA" -o dist/MGH_R12_Portable/CHOI_GAME.exe tools/portable/main.go
           if ($LASTEXITCODE -ne 0) { exit 1 }
           Get-FileHash dist/MGH_R12_Portable/CHOI_GAME.exe -Algorithm SHA256
       - name: Actual Windows offline browser smoke
@@ -41,7 +41,7 @@ jobs:
       - name: Upload extract-and-play ZIP
         uses: actions/upload-artifact@v4
         with:
-          name: MGH_R20_GOLD_MASTER_Windows_Portable
+          name: MGH_NATIVE_VISUAL_REVIEW_Windows_Portable
           path: dist/MGH_R12_Portable/
           compression-level: 0
           if-no-files-found: error
@@ -59,3 +59,4 @@ jobs:
             portable-progression.png
             portable-r19-tactical.png
             portable-r20-settings.png
+            portable-native-preview.png

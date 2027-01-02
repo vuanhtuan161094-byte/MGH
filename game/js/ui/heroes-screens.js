@@ -330,9 +330,9 @@
               <span class="ds-lv">+${prog.breakLv}</span>
             </button>
           </div>
-          <button id="btn-toggle-live" class="det-toggle-btn" type="button">
-            ${this.detailLiveAnim ? '🖼 Xem Tranh Lớn' : '🎬 Xem Chuyển Động 30fps'}
-          </button>
+        </div>
+        <div class="native-preview-controls">
+          <button id="btn-toggle-live" class="btn-blue btn-sm" type="button" aria-pressed="${this.detailLiveAnim?'true':'false'}">${this.detailLiveAnim?'Xem tranh lớn':'Xem chuyển động'}</button>
         </div>
 
         <div class="stat-grid-4">

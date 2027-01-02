@@ -71,10 +71,19 @@ with sync_playwright() as p:
                 assert page.locator('[data-stat]').count()==14
                 assert page.locator('[data-jump-equip]').count()==5
             page.screenshot(path=str(OUT/(label+"_hero.png")))
-            page.locator('#btn-toggle-live').click()
+            if version=="restored":
+                assert page.locator('.native-preview-controls #btn-toggle-live').count()==1
+                page.locator('.native-inspect summary').first.click()
+                assert page.locator('[data-stat="rec"]').is_visible()
+                page.locator('.native-inspect summary').first.click()
+            page.locator('#btn-toggle-live').click(timeout=10000)
             page.locator("#hero-det-canvas").wait_for(state="visible")
             page.wait_for_timeout(500)
             page.screenshot(path=str(OUT/(label+"_preview.png")))
+            if version=="restored":
+                page.locator("#btn-toggle-live").click(timeout=10000)
+                page.locator(".hero-det-portrait").wait_for(state="visible")
+                assert page.locator(".hero-det-portrait").evaluate("e=>e.complete&&e.naturalWidth>0")
             page.evaluate("()=>MHGH_App.navigate('campaign')")
             launch=time.monotonic()-opened
             page.evaluate("id=>MHGH_WorldUI.launchNativeMission(id)",mid)
@@ -82,6 +91,8 @@ with sync_playwright() as p:
             started=time.monotonic()
             initial=page.evaluate("""()=>{const B=MHGH_App.battle,c=B.canvas2d,r=c.getBoundingClientRect();return {canvas:[c.width,c.height],css:[r.width,r.height],logicalH:B.curLogicalH,yOffset:B.yOffset,units:B.ourUnits.map(u=>({id:u.id,hp:u.hp,atk:u.atk,def:u.def,home:[u.homeX,u.homeY],scale:B._presentationScale?.(u)||1})),enemies:B.enemyUnits.map(u=>({id:u.id,hp:u.hp,home:[u.homeX,u.homeY]})),wave:B.waveIdx}}""")
             if version=="restored":
+                assert initial["css"][0]<=430.5,initial
+                assert all(u["scale"]==1 for u in initial["units"]),initial
                 assert initial["canvas"][1]/initial["canvas"][0]>=600/640-.003,initial
                 assert abs(initial["canvas"][0]-initial["css"][0])<=1 and abs(initial["canvas"][1]-initial["css"][1])<=1,initial
             page.wait_for_timeout(2200);page.screenshot(path=str(OUT/(label+"_opening.png")))
@@ -141,6 +152,7 @@ for state in ["fresh","advanced"]:
 receipt={"baseline":"9c9f6ff2092d68b3ee4553089b4dd6120ed2fb38","cases":results,"page_errors":errors,"blocked":blocked,"scope":"actual browser video, fresh mission 1001 and isolated advanced native mission 2669. Same source stats/coordinates; no claim deterministic real-time outcome."}
 (OUT/"receipt.json").write_text(json.dumps(receipt,ensure_ascii=False,indent=2),encoding="utf8")
 assert len(results)==4 and not errors and not blocked,(errors,blocked)
+assert all(x["manualAccepted"] and x["targetInput"] for x in results),[(x["name"],x["manualAccepted"],x["targetInput"]) for x in results]
 for state in ["fresh","advanced"]:
     old,new=[next(x for x in results if x["name"]==m+"_"+state) for m in ["r20","restored"]]
     assert [{k:v for k,v in u.items() if k!="scale"} for u in old["initial"]["units"]]==[{k:v for k,v in u.items() if k!="scale"} for u in new["initial"]["units"]]
