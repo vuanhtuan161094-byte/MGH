@@ -29,27 +29,6 @@
     }));
   }
 
-  // VR1 pilot: manually inspected first standby frame, approximate visual head-to-foot
-  // landmarks excluding floating weapon, aura and shadow. Units are SOURCE pixels.
-  // Do NOT infer anatomy from atlas frame size. Unreviewed roles retain source ratios.
-  const reviewedBody=Object.freeze({
-    fengzushi5:108,taijizongshi5:100,heibaiqizhu5:117,duanyu5:94,
-    yeerniang5:101,xiaolongnv5:97,tianboguang2:96,gaibangdizier2:85,gaibangdizisan2:86
-  });
-  function bodyScale(role,isPet=false,isBoss=false){
-    const key=role?.actions?.standby?.sheet?.split('/').pop()?.replace('_standby.webp','');
-    if(isPet)return .86*.84;
-    return reviewedBody[key]?84/reviewedBody[key]:.84*(isBoss?1.12:1);
-  }
-  function previewScale(role,w,h){
-    // Preview uses same reviewed proportions in a common 640-unit visual reference.
-    // Uniform atlas fit prevents cropping during attack; no per-frame zoom.
-    const frames=Object.values(role?.actions||{}).flatMap(a=>a.frames||[]);
-    const extentX=Math.max(1,...frames.map(f=>Math.max(Math.abs(f[4]),Math.abs(f[4]+f[2]))));
-    const above=Math.max(1,...frames.map(f=>-f[5]));
-    const below=Math.max(1,...frames.map(f=>f[5]+f[3]));
-    return Math.min(bodyScale(role)*1.65,(w*.44)/extentX,(h*.72)/above,(h*.14)/below);
-  }
   function drawRoleFrame(ctx, roleMeta, actionName, wetTick, x, y, opts) {
     if (!roleMeta || !roleMeta.actions) return false;
     opts = opts || {};
@@ -93,7 +72,7 @@
     ctx.ellipse(unit.x, unit.y + 2, rX, rY, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Readiness remains in HUD; do not overlay every native sprite with synthetic domes.
+    // No synthetic permanent aura or readiness ring over native role art.
     if (unit.hp > 0 && (unit.buffAtk > 0 || unit.buffSpd > 0 || unit.buffDef > 0)) {
       const col = unit.buffSpd > 0 ? 'rgba(64, 210, 255, 0.45)' : (unit.buffAtk > 0 ? 'rgba(255, 110, 64, 0.45)' : 'rgba(110, 255, 160, 0.45)');
       ctx.strokeStyle = col;
@@ -109,11 +88,11 @@
     if (unit.hp <= 0) return;
     ctx.save();
     if (unit.side === 1) {
-      const bw = 62, bh = 7;
+      const bw = 76, bh = 10;
       const bx = unit.x - bw / 2;
       const frames=unit.role?.actions?.standby?.frames||[];
       const tops=frames.map(f=>Math.max(1,-f[5])).sort((a,b)=>a-b);
-      const by=unit.y-Math.max(68,Math.min(160,(tops[Math.floor(tops.length/2)]||116)*presentationScale+8));
+      const by=unit.y-Math.max(78,Math.min(190,(tops[Math.floor(tops.length/2)]||116)*presentationScale+12));
       const pct = Math.max(0, Math.min(1, unit.hp / unit.maxHp));
       const frameRec = getImage('assets/ui/ehp_frame.webp');
       const fillRec = getImage('assets/ui/ehp_red.webp');
@@ -163,7 +142,7 @@
     if (statuses.length > 0) {
       const sz = 18;
       const startX = unit.x - (statuses.length * (sz + 2)) / 2;
-      const sy = unit.y - (unit.side === 1 ? 150 : 122)*presentationScale - 16;
+      const sy = unit.y - (unit.side === 1 ? 150 : 122);
       statuses.slice(0, 4).forEach((k, idx) => {
         const rec = getImage(`assets/orig_ui/${k}.webp`);
         if (rec && rec.loaded) {
@@ -343,28 +322,40 @@
     ctx.restore();
   }
 
-  function drawCutIn(ctx, cutIn, W, H) {
-    if (!cutIn || cutIn.age >= cutIn.dur) return;
-    const t=cutIn.age/cutIn.dur,alpha=Math.min(1,t/.12)*Math.min(1,(1-t)/.19);
-    // Compact native portrait and verified skill name in the upper background.
-    // Never dim the entire arena or replace the native particle effect.
-    const width=Math.min(W-32,420),height=86,x=(W-width)/2,y=108;
-    const accents={fire:'#b47b68',water:'#8eafbc',thunder:'#91b59b',light:'#c5af7e',dark:'#a89aaf'};
-    const accent=accents[cutIn.elem]||'#b3b9a0';
-    ctx.save();ctx.globalAlpha=alpha;
-    const grad=ctx.createLinearGradient(x,y,x+width,y);
-    grad.addColorStop(0,'rgba(18,31,32,.94)');grad.addColorStop(1,'rgba(23,34,35,.82)');
-    ctx.fillStyle=grad;ctx.fillRect(x,y,width,height);
-    ctx.fillStyle=accent;ctx.fillRect(x,y,3,height);ctx.fillRect(x,y+height-1,width,1);
-    const portrait=getImage(cutIn.portraitUrl);
-    if(portrait?.loaded){const ph=height-8,pw=portrait.img.width/portrait.img.height*ph;
-      const k=Math.min(1,100/pw);ctx.drawImage(portrait.img,x+8+(100-pw*k)/2,y+height-ph*k-3,pw*k,ph*k);}
-    ctx.fillStyle='#d1d9d0';ctx.font='600 14px system-ui,sans-serif';
-    ctx.fillText(cutIn.heroName||'',x+116,y+25,width-128);
-    ctx.fillStyle='#f6eedc';ctx.font='600 24px Georgia,serif';
-    ctx.fillText(cutIn.skillName||'',x+116,y+57,width-128);
-    ctx.fillStyle=accent;ctx.font='600 10px system-ui,sans-serif';
-    ctx.fillText('TUYỆT KỸ',x+116,y+76);
+  // Native profile_info from R7's decoded 2.5.5 source, matched by actual portrait resource id.
+  const nativeProfiles={"ake5":[790,607,3,196],"aobai5":[614,770,66,2],"azhuhuodong5":[692,639,-78,116],"bailongs1":[750,584,-14,216],"baixiaosheng5":[835,849,0,-98],"baozheng5":[868,868,-78,26],"cengrou5":[801,586,-84,198],"chengkun5":[824,682,-9,108],"chuliuxiang5":[770,625,20,134],"daerbahuodong5":[897,721,-118,68],"daobaifeng5":[718,848,23,-19],"daoshier2":[673,599,-150,189],"daoshiyi2":[536,606,56,206],"dingchunqiu5":[740,932,6,-65],"dongfangbubai5":[838,769,-52,69],"dongfangguniang5":[1006,733,-145,115],"duanyanqing5":[1077,860,-116,48],"duanyu5":[734,725,-146,86],"dugujianshen5":[1019,838,-119,76],"fangyi5":[957,692,-167,109],"feiyunchedian1":[750,584,-14,216],"fengzushi5":[1071,874,-225,174],"fudongtianwan5":[868,1335,0,-539],"fuhongxue5":[963,834,-425,-77],"gaibangdizisan2":[442,612,79,171],"gaochong5":[773,708,0,61],"gongsunce5":[621,552,21,240],"guangkaitudawang5":[940,1055,-104,-249],"guojing5":[836,905,-71,-120],"guoxiang5":[747,800,-82,17],"heibaiqizhu5":[909,929,-86,38],"heiyirener2":[384,572,197,202],"heiyirensan2":[487,496,135,287],"heiyirenyi2":[357,571,125,217],"heshanger3":[660,598,13,191],"hongbangzhu5":[716,606,21,184],"hongjitong5":[800,941,5,4],"huamanlou5":[656,783,87,0],"huangyaoshi5":[637,879,-23,-89],"huawuque5":[751,807,-15,102],"hufei5":[969,850,-103,-60],"jianning5":[765,622,15,180],"jinguoxiaowangye3":[430,547,97,242],"jinlunfawang5":[885,873,-75,-140],"jinmaoshiwang5":[687,644,17,140],"jiumozhi5":[673,829,4,-30],"jiuweihu1":[1047,818,-88,32],"jueyuandashi5":[797,502,-35,242],"laowantong5":[787,822,-28,22],"linchaoying5":[1234,954,-195,-151],"linghuchong5":[979,813,-375,0],"lishunchen5":[1287,922,-342,-159],"liubang5":[770,722,-38,49],"lixunhuan5":[843,585,50,175],"longguis1":[778,593,-15,195],"longshenchonglan5":[806,769,-113,0],"luolongjun5":[1023,976,-237,-133],"luxiaofeng5":[1143,899,-255,-61],"miaorenfeng5":[863,736,-94,103],"mobeigai5":[754,753,-18,111],"modongfangshengzhu5":[662,777,-11,62],"modongxie5":[721,791,-113,77],"moduangongzi5":[740,677,-76,154],"moduguchong5":[1189,761,-338,88],"moguojing5":[836,905,-86,-77],"mohufei5":[783,786,26,82],"molonglinglong5":[978,1041,-212,-136],"monandi5":[412,800,155,0],"moqiaofeng5":[1135,1048,-270,-180],"mowangchongyang5":[763,954,9,-19],"mowuji5":[738,708,-11,122],"moxidu5":[837,684,-28,98],"moyangdiao5":[898,960,-26,-12],"moyegucheng5":[607,581,-10,210],"moyushugongzhu5":[1021,832,-175,62],"muguiying5":[853,613,-171,197],"mujianping5":[769,582,39,196],"murongfu5":[806,861,-49,-79],"nanhaieshen5":[916,812,-150,-15],"ouyangfeng5":[837,684,-28,98],"qiaofeng5":[840,978,-63,-160],"qiuqianren5":[844,630,-88,132],"saodishenseng5":[919,1191,-38,-250],"shandenvwang5":[1309,979,-325,-103],"shanjing5":[1523,1442,-441,-648],"shendiaodaxia5":[751,892,65,7],"shizongdawang5":[746,793,-79,28],"shuanger5":[929,681,-45,122],"shuijing5":[1975,1130,-501,-326],"suquan5":[786,592,4,185],"taijizongshi5":[704,912,30,-113],"wangchaomahan5":[548,631,96,196],"wangchongyang5":[802,979,-70,-106],"xiangyu5":[707,732,-77,41],"xiaobao5":[670,781,24,-14],"xiaolongnv5":[978,1041,-298,-140],"xiaoshiyilang5":[868,777,-13,5],"xiaoyuer5":[560,810,97,0],"xiaozhao5":[808,649,26,178],"xiepaiduguchong5":[1189,761,-338,88],"xiepaidugujianshen5":[1009,908,-128,-15],"xiepaifudongtianwan5":[920,723,-61,74],"xiepaiguojing5":[840,809,60,-15],"xiepaihufei5":[783,786,26,82],"xiepailonglinglong5":[978,1041,-298,-140],"xiepailuolongjun5":[804,788,-124,-11],"xiepaiqiaofeng5":[743,960,-28,-107],"xiepaisaodishenseng5":[1215,1202,-261,-242],"xiepaisuqier5":[1010,937,-66,19],"xiepaiwuji5":[738,708,-11,122],"xiepaiyangguo5":[898,960,-26,-12],"xiepaiyuefei5":[740,840,21,19],"xiepaiyuji5":[811,692,-2,142],"xiepaiyushugongzhu5":[1021,832,-175,62],"xiexiaofeng5":[696,619,81,233],"ximenchuixue5":[1025,808,-26,-13],"xinmoduguchong5":[1189,761,-338,88],"xinrenwoxing5":[652,768,18,30],"xinrenyingying5":[859,897,-152,-115],"xinzhouzhiruo5":[786,786,-74,76],"xuzhu5":[836,897,-109,22],"yangguo5":[898,676,-195,138],"yangsunbao5":[1049,781,-202,-9],"yangtielin5":[669,756,99,-8],"yangxiao5":[715,964,-12,-101],"yannantian5":[797,745,53,81],"yanshisan5":[1308,1087,-82,-184],"yaoyuegongzhu5":[917,647,-52,174],"yeerniang5":[927,842,-125,0],"yegucheng5":[769,815,-10,-23],"yideng5":[602,731,61,54],"yizhiwende5":[887,973,-43,-128],"yuanchengzhi5":[841,751,27,51],"yuebuqun3":[332,561,146,221],"yuebuqun5":[863,721,-95,83],"yuji5":[1022,1061,-131,-4],"yunzhonghe5":[911,805,-85,45],"zhangbaogao5":[833,722,-43,36],"zhanglongzhaohu5":[548,631,96,196],"zhangwuji5":[834,816,-125,-34],"zhanzhao5":[867,766,-36,69],"zhengpaiduguchong5":[1159,741,-263,67],"zhengpaidugujianshen5":[1039,943,-128,-46],"zhengpaifudongtianwan5":[848,697,-20,101],"zhengpaiguojing5":[1044,627,-125,199],"zhengpaihufei5":[777,705,-137,102],"zhengpailonglinglong5":[1730,949,-506,-21],"zhengpailuolongjun5":[804,731,-124,46],"zhengpaiqiaofeng5":[715,956,12,-88],"zhengpaisaodishenseng5":[945,1158,36,-198],"zhengpaisuqier5":[917,937,-61,-19],"zhengpaiwuji5":[671,519,-7,225],"zhengpaiyangguo5":[1054,994,-380,-97],"zhengpaiyuefei5":[740,840,21,19],"zhengpaiyuji5":[936,913,-127,-79],"zhengpaiyushugongzhu5":[549,897,72,39],"zhumengwang5":[1327,1105,-270,-96]};
+  const nativeNameFiles={"assets/skillname/anranjiujian.webp":"assets/skillname/Anranjiujian.webp","assets/skillname/anranxiaohunjian.webp":"assets/skillname/Anranxiaohunjian.webp","assets/skillname/baguazhenfeng.webp":"assets/skillname/Baguazhenfeng.webp","assets/skillname/baiyunyijian.webp":"assets/skillname/Baiyunyijian.webp","assets/skillname/bawangbieji.webp":"assets/skillname/Bawangbieji.webp","assets/skillname/beidoujianzhen.webp":"assets/skillname/Beidoujianzhen.webp","assets/skillname/bihaichaosheng.webp":"assets/skillname/Bihaichaosheng.webp","assets/skillname/bimendagou.webp":"assets/skillname/Bimendagou.webp","assets/skillname/bixiebenleijian.webp":"assets/skillname/Bixiebenleijian.webp","assets/skillname/chiyangzhi.webp":"assets/skillname/Chiyangzhi.webp","assets/skillname/chuanxuepiaoyun.webp":"assets/skillname/Chuanxuepiaoyun.webp","assets/skillname/dafengqi.webp":"assets/skillname/Dafengqi.webp","assets/skillname/danwuxufa.webp":"assets/skillname/Danwuxufa.webp","assets/skillname/daozijueyu.webp":"assets/skillname/Daozijueyu.webp","assets/skillname/dinghaishenzhen.webp":"assets/skillname/Dinghaishenzhen.webp","assets/skillname/duanshizhifa.webp":"assets/skillname/Duanshizhifa.webp","assets/skillname/duomingjian.webp":"assets/skillname/Duomingjian.webp","assets/skillname/egoulanlu.webp":"assets/skillname/Egoulanlu.webp","assets/skillname/eshenhuti.webp":"assets/skillname/Eshenhuti.webp","assets/skillname/feilongzaitian.webp":"assets/skillname/Feilongzaitian.webp","assets/skillname/fengwujiutian.webp":"assets/skillname/Fengwujiutian.webp","assets/skillname/fofawubian.webp":"assets/skillname/Fofawubian.webp","assets/skillname/fuguanglueying.webp":"assets/skillname/Fuguanglueying.webp","assets/skillname/gumumojian.webp":"assets/skillname/Gumumojian.webp","assets/skillname/hamashengong.webp":"assets/skillname/Hamashengong.webp","assets/skillname/hanfengxueying.webp":"assets/skillname/Hanfengxueying.webp","assets/skillname/hanmagong.webp":"assets/skillname/Hanmagong.webp","assets/skillname/heibaiqizhen.webp":"assets/skillname/Heibaiqizhen.webp","assets/skillname/hezhuagongji.webp":"assets/skillname/Hezhuagongji.webp","assets/skillname/hongchenyuanwang.webp":"assets/skillname/Hongchenyuanwang.webp","assets/skillname/huakaimanxia.webp":"assets/skillname/Huakaimanxia.webp","assets/skillname/huangquanpotian.webp":"assets/skillname/Huangquanpotian.webp","assets/skillname/huanhunqu.webp":"assets/skillname/Huanhunqu.webp","assets/skillname/huoshizhua.webp":"assets/skillname/Huoshizhua.webp","assets/skillname/jianyujuemin.webp":"assets/skillname/Jianyujuemin.webp","assets/skillname/jianzijuesui.webp":"assets/skillname/Jianzijuesui.webp","assets/skillname/jiayiruyi.webp":"assets/skillname/Jiayiruyi.webp","assets/skillname/jiayishengong.webp":"assets/skillname/Jiayishengong.webp","assets/skillname/jingangyiyangzhi.webp":"assets/skillname/Jingangyiyangzhi.webp","assets/skillname/jingleipotian.webp":"assets/skillname/Jingleipotian.webp","assets/skillname/jinhuhuoche.webp":"assets/skillname/Jinhuhuoche.webp","assets/skillname/jinsheyoushenjian.webp":"assets/skillname/Jinsheyoushenjian.webp","assets/skillname/jiujianguiyi.webp":"assets/skillname/Jiujianguiyi.webp","assets/skillname/jiujianjuebing.webp":"assets/skillname/Jiujianjuebing.webp","assets/skillname/jiujianzhanmie.webp":"assets/skillname/Jiujianzhanmie.webp","assets/skillname/jiuleibisha.webp":"assets/skillname/Jiuleibisha.webp","assets/skillname/jiuyangshengong.webp":"assets/skillname/Jiuyangshengong.webp","assets/skillname/jueyingshuangsha.webp":"assets/skillname/Jueyingshuangsha.webp","assets/skillname/julangtujin.webp":"assets/skillname/Julangtujin.webp","assets/skillname/jushenzhendi.webp":"assets/skillname/Jushenzhendi.webp","assets/skillname/kaifengzhan.webp":"assets/skillname/Kaifengzhan.webp","assets/skillname/kuangdaomozhan.webp":"assets/skillname/Kuangdaomozhan.webp","assets/skillname/kuihuagong.webp":"assets/skillname/Kuihuagong.webp","assets/skillname/kuihuamoxingong.webp":"assets/skillname/Kuihuamoxingong.webp","assets/skillname/kuihuawuyingzhen.webp":"assets/skillname/Kuihuawuyingzhen.webp","assets/skillname/lengyuekuiren.webp":"assets/skillname/Lengyuekuiren.webp","assets/skillname/liaojunfenghuangzhen.webp":"assets/skillname/Liaojunfenghuangzhen.webp","assets/skillname/lieyanshenghuo.webp":"assets/skillname/Lieyanshenghuo.webp","assets/skillname/liumaimojian.webp":"assets/skillname/Liumaimojian.webp","assets/skillname/longwangquan.webp":"assets/skillname/Longwangquan.webp","assets/skillname/longxiangbayagong.webp":"assets/skillname/Longxiangbayagong.webp","assets/skillname/longzhanyuye.webp":"assets/skillname/Longzhanyuye.webp","assets/skillname/longzhanyuye2.webp":"assets/skillname/Longzhanyuye2.webp","assets/skillname/luohanfumo.webp":"assets/skillname/Luohanfumo.webp","assets/skillname/mataqianjun.webp":"assets/skillname/Mataqianjun.webp","assets/skillname/mingyushengong.webp":"assets/skillname/Mingyushengong.webp","assets/skillname/mojianluanshenjue.webp":"assets/skillname/Mojianluanshenjue.webp","assets/skillname/moxiaotiansha.webp":"assets/skillname/Moxiaotiansha.webp","assets/skillname/muyitianxia.webp":"assets/skillname/Muyitianxia.webp","assets/skillname/ninghunjianying.webp":"assets/skillname/Ninghunjianying.webp","assets/skillname/pofuchenzhou.webp":"assets/skillname/Pofuchenzhou.webp","assets/skillname/poxinjian.webp":"assets/skillname/Poxinjian.webp","assets/skillname/qiankundanuoyi.webp":"assets/skillname/Qiankundanuoyi.webp","assets/skillname/qiankunhuti.webp":"assets/skillname/Qiankunhuti.webp","assets/skillname/ruimengluohan.webp":"assets/skillname/Ruimengluohan.webp","assets/skillname/rulaishenzhang.webp":"assets/skillname/Rulaishenzhang.webp","assets/skillname/shalongyouhui.webp":"assets/skillname/Shalongyouhui.webp","assets/skillname/shanbingfenghai.webp":"assets/skillname/Shanbingfenghai.webp","assets/skillname/shashenshi.webp":"assets/skillname/Shashenshi.webp","assets/skillname/shejianxiaohun.webp":"assets/skillname/Shejianxiaohun.webp","assets/skillname/shengdanjiekuaile.webp":"assets/skillname/Shengdanjiekuaile.webp","assets/skillname/shenghuojiaren.webp":"assets/skillname/Shenghuojiaren.webp","assets/skillname/shengjiansijue.webp":"assets/skillname/Shengjiansijue.webp","assets/skillname/shengsixuefu.webp":"assets/skillname/Shengsixuefu.webp","assets/skillname/shenlongbaiwei.webp":"assets/skillname/Shenlongbaiwei.webp","assets/skillname/shenlongbaiwei2.webp":"assets/skillname/Shenlongbaiwei2.webp","assets/skillname/shenlongnu.webp":"assets/skillname/Shenlongnu.webp","assets/skillname/shenlongtuji.webp":"assets/skillname/Shenlongtuji.webp","assets/skillname/shichengliulong.webp":"assets/skillname/Shichengliulong.webp","assets/skillname/shifangjumie.webp":"assets/skillname/Shifangjumie.webp","assets/skillname/shiqiangwuqi.webp":"assets/skillname/Shiqiangwuqi.webp","assets/skillname/shuanglongshoushui.webp":"assets/skillname/Shuanglongshoushui.webp","assets/skillname/shuilongchuhai.webp":"assets/skillname/Shuilongchuhai.webp","assets/skillname/suxinjianjue.webp":"assets/skillname/Suxinjianjue.webp","assets/skillname/taiyishu.webp":"assets/skillname/Taiyishu.webp","assets/skillname/taohuaxiaoshengqu.webp":"assets/skillname/Taohuaxiaoshengqu.webp","assets/skillname/tianhuazhufu.webp":"assets/skillname/Tianhuazhufu.webp","assets/skillname/tianhuojianglin.webp":"assets/skillname/Tianhuojianglin.webp","assets/skillname/tianmidegongji.webp":"assets/skillname/Tianmidegongji.webp","assets/skillname/tianmogong.webp":"assets/skillname/Tianmogong.webp","assets/skillname/tianshenduoluo.webp":"assets/skillname/Tianshenduoluo.webp","assets/skillname/tianwaifeixian.webp":"assets/skillname/Tianwaifeixian.webp","assets/skillname/tiaowuhongyan.webp":"assets/skillname/Tiaowuhongyan.webp","assets/skillname/tiejianchunfeng.webp":"assets/skillname/Tiejianchunfeng.webp","assets/skillname/tieshazhang.webp":"assets/skillname/Tieshazhang.webp","assets/skillname/tiexuezhanshen.webp":"assets/skillname/Tiexuezhanshen.webp","assets/skillname/tulongdaofa.webp":"assets/skillname/Tulongdaofa.webp","assets/skillname/tunshidafa.webp":"assets/skillname/Tunshidafa.webp","assets/skillname/wangunyading.webp":"assets/skillname/Wangunyading.webp","assets/skillname/wangzhepanjue.webp":"assets/skillname/Wangzhepanjue.webp","assets/skillname/wanjianqifa.webp":"assets/skillname/Wanjianqifa.webp","assets/skillname/wanmacangqiong.webp":"assets/skillname/Wanmacangqiong.webp","assets/skillname/weiwudao.webp":"assets/skillname/Weiwudao.webp","assets/skillname/wumufengwu.webp":"assets/skillname/Wumufengwu.webp","assets/skillname/wumushenglong.webp":"assets/skillname/Wumushenglong.webp","assets/skillname/wuwowuxiang.webp":"assets/skillname/Wuwowuxiang.webp","assets/skillname/wuyingmengyan.webp":"assets/skillname/Wuyingmengyan.webp","assets/skillname/wuzhuanxingyi.webp":"assets/skillname/Wuzhuanxingyi.webp","assets/skillname/xianmuhonghuang.webp":"assets/skillname/Xianmuhonghuang.webp","assets/skillname/xianyinshenqu.webp":"assets/skillname/Xianyinshenqu.webp","assets/skillname/xiaohunmozhang.webp":"assets/skillname/Xiaohunmozhang.webp","assets/skillname/xiaolifeidao.webp":"assets/skillname/Xiaolifeidao.webp","assets/skillname/xinxiugudu.webp":"assets/skillname/Xinxiugudu.webp","assets/skillname/xuanwujinzhong2.webp":"assets/skillname/Xuanwujinzhong2.webp","assets/skillname/xuejianfusheng.webp":"assets/skillname/Xuejianfusheng.webp","assets/skillname/xuejianshashen.webp":"assets/skillname/Xuejianshashen.webp","assets/skillname/xueyandaofeng.webp":"assets/skillname/Xueyandaofeng.webp","assets/skillname/xueyupiaoxiang.webp":"assets/skillname/Xueyupiaoxiang.webp","assets/skillname/xunminzhengyin.webp":"assets/skillname/Xunminzhengyin.webp","assets/skillname/yangyuntianjiang.webp":"assets/skillname/Yangyuntianjiang.webp","assets/skillname/yihuajiemu.webp":"assets/skillname/Yihuajiemu.webp","assets/skillname/yijianxilai.webp":"assets/skillname/Yijianxilai.webp","assets/skillname/yiyangzhuanyin.webp":"assets/skillname/Yiyangzhuanyin.webp","assets/skillname/yujianshenlong.webp":"assets/skillname/Yujianshenlong.webp","assets/skillname/yumaojianfa.webp":"assets/skillname/Yumaojianfa.webp","assets/skillname/yunvhuxinfa.webp":"assets/skillname/Yunvhuxinfa.webp","assets/skillname/yunvjianfa.webp":"assets/skillname/Yunvjianfa.webp","assets/skillname/zhengqidao.webp":"assets/skillname/Zhengqidao.webp","assets/skillname/zhimangyiji.webp":"assets/skillname/Zhimangyiji.webp","assets/skillname/zhongjianjuemie.webp":"assets/skillname/Zhongjianjuemie.webp","assets/skillname/taijishenquan.webp":"assets/skillname/taijishenquan.webp"};
+  function nativeSkillNamePic(name){return name?nativeNameFiles[('assets/skillname/'+name.replace(/\.png$/i,'.webp')).toLowerCase()]||null:null;}
+  function drawCutIn(ctx,cutIn,W,H){
+    if(!cutIn||cutIn.age>=cutIn.dur)return;
+    const t=cutIn.age/cutIn.dur,enter=Math.min(1,t/.3),alpha=Math.min(1,t/.3)*Math.min(1,(1-t)/.2);
+    // BattleMainFrame.xml: 640x600 clipped native cut-in. Original tween ordering
+    // is normalized into R20's unchanged 0.78s display window; gameplay timing is untouched.
+    ctx.save();ctx.beginPath();ctx.rect(0,0,640,600);ctx.clip();ctx.globalAlpha=alpha;
+    ctx.fillStyle='rgba(0,0,0,0.533333)';ctx.fillRect(0,0,640,600);
+    const enemy=cutIn.side===1,portrait=getImage(cutIn.portraitUrl);
+    const k=cutIn.portraitUrl?.split('/').pop()?.replace('_p1.webp',''),p=nativeProfiles[k];
+    const slide=(1-Math.pow(1-enter,4)-1)*(enemy?-740:740);
+    if(portrait?.loaded){
+      if(p){const [pw,ph,px,py]=p;ctx.save();
+        if(enemy){ctx.translate(640,0);ctx.scale(-1,1);}
+        ctx.drawImage(portrait.img,80+px+60-Math.abs(slide)*-1,-(enemy?260:180)+py,pw,ph);
+        ctx.restore();
+      }else{
+        // Missing profile identity: preserve existing portrait aspect, fit source XML 480x465 view.
+        const f=Math.min(480/portrait.img.width,465/portrait.img.height),pw=portrait.img.width*f,ph=portrait.img.height*f;
+        ctx.save();if(enemy){ctx.translate(640,0);ctx.scale(-1,1);}
+        ctx.drawImage(portrait.img,640-pw+Math.abs(slide),0,pw,ph);ctx.restore();
+      }
+    }
+    const banner=getImage('assets/ui/skill_name_bg.webp'),bx=enemy?87:-110,by=313;
+    if(banner?.loaded){ctx.save();if(enemy){ctx.translate(bx+663,by);ctx.scale(-1,1);ctx.drawImage(banner.img,0,0,663,247);}else ctx.drawImage(banner.img,bx,by,663,247);ctx.restore();}
+    const name=cutIn.namePic?getImage(cutIn.namePic):null;
+    // Source XML uses 100x80 name image, mode 4/5 (aspect preserved).
+    const nx=enemy?470:70,ny=416;
+    if(name?.loaded){const f=Math.min(100/name.img.width,80/name.img.height);ctx.drawImage(name.img,nx,ny,name.img.width*f,name.img.height*f);}
+    ctx.font='bold 24px sans-serif';ctx.textAlign=enemy?'right':'left';ctx.fillStyle='#ffffff';
+    ctx.fillText(cutIn.skillName||'',enemy?570:70,510,500);
     ctx.restore();
   }
 
@@ -372,8 +363,7 @@
     getImage,
     preloadImages,
     drawRoleFrame,
-    bodyScale,
-    previewScale,
+    nativeSkillNamePic,
     drawUnitShadowAndAura,
     drawUnitOverlay,
     drawLootDrops,

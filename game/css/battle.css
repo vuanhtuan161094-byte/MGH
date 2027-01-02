@@ -355,89 +355,20 @@
   background: url('../assets/orig_ui/end_dmg_bar.webp') left / cover no-repeat, linear-gradient(90deg, #ff9100, #ffea00);
 }
 
-/* R15: HUD material pass only; original arena/deck geometry and input hit targets unchanged. */
-#scr-battle .battle-top-hud{background:linear-gradient(180deg,#241d17eb,transparent)}
-#scr-battle .bt-pill,#scr-battle .bt-loots{background:#241e17e8;border-color:#9e8559;border-radius:3px}
-#scr-battle .bt-pill.wave{background:#623c2a;border-color:#b4935e;color:#f2d39d}
-#scr-battle .bt-stage-name{color:#f2d49e}
-#scr-battle .bt-pause-btn{background:#2e251c;border-color:#ad905c;border-radius:3px;color:#f1d2a0}
-#scr-battle .battle-deck{background:linear-gradient(180deg,#382b20,#211b15);border-color:#b3915c}
-#scr-battle .b-card{border-color:#b09261;border-radius:3px}
-#scr-battle .b-card.ready{border-color:#d6cd91;box-shadow:0 0 7px #97b87899}
-#scr-battle .orb-btn{border-color:#a78a58}
-#scr-battle .end-modal-card{border-color:#b09261;background:#282017}
-
-
-/* R16 fixed-aspect battle viewport: no simulation coordinate or timeline changes. */
-#scr-battle .battle-arena{container-type:size;background:#171411}
-#scr-battle #battle-canvas,#scr-battle #vfx-canvas{left:50%;right:auto;width:min(100%,106.6667cqh);height:100%;transform:translateX(-50%)}
-#scr-battle .battle-top-hud{padding:7px 10px;background:linear-gradient(180deg,#1d1814ee,#1d181477,transparent);align-items:flex-start}
-#scr-battle .bt-left{min-width:0}
-#scr-battle .bt-stage-name{font-size:15px;line-height:1.25}
-#scr-battle .bt-pill{font-size:12px;padding:3px 7px}
-#scr-battle .bt-loot{font-size:12px}
-#scr-battle .bt-loots{flex-shrink:0;padding:4px 6px}
-#scr-battle .bt-pause-btn{width:40px;height:40px;flex-shrink:0}
-.r16-focus{font-size:11px;color:#f0e4c8;text-shadow:0 1px 3px #000;overflow-wrap:anywhere;max-width:340px}
-#scr-battle .battle-deck{padding:5px 8px calc(var(--safe-bottom) + 5px)}
-#scr-battle .battle-cards-row{gap:5px;margin-bottom:4px}
-#scr-battle .b-card-wrap{min-width:0}
-#scr-battle .b-card{height:84px;aspect-ratio:auto;min-height:0;max-width:100%}
-#scr-battle .bc-p3{object-fit:contain;object-position:center top}
-#scr-battle .bc-bars{background:linear-gradient(transparent,#10100ef2 20%);padding:3px 4px}
-.r16-card-name,.r16-card-status{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:10px;line-height:1.25;text-align:center;color:#f6e4c0}
-.r16-card-status{color:#d5e5be;font-size:10px}
-#scr-battle .b-card.ready .r16-card-status{color:#fff19e;font-weight:800}
-#scr-battle .bc-hp-track{height:5px;margin-bottom:3px}
-#scr-battle .bc-rage-track{height:5px}
-#scr-battle .b-buff-row{height:17px;max-width:100%;overflow:hidden}
-#scr-battle .b-buff-row img{width:16px;height:16px}
-#scr-battle .orb-btn{width:40px;height:40px}
-#scr-battle .orb-pct{font-size:11px;bottom:-1px}
-#scr-battle button:focus-visible{outline:2px solid #f4d590;outline-offset:1px}
-#scr-battle .battle-right-ctrls{gap:5px}
-#scr-battle #btn-battle-auto[aria-pressed="true"]{background:#31503c;border:1px solid #91a77e}
-@media(min-width:900px) and (min-height:600px){
- #app-shell:has(#scr-battle.active){max-width:min(760px,calc((100dvh - 150px)*1.066667))}
- #scr-battle .b-card{height:84px}
- #scr-battle .r16-card-name,#scr-battle .r16-card-status{font-size:12px}
- #scr-battle .battle-deck{padding-left:12px;padding-right:12px}
- #scr-battle .battle-cards-row{gap:8px}
-}
-@media(max-width:450px){
- #scr-battle .bt-stage-name{font-size:13px}
- #scr-battle .bt-loots{gap:3px;padding:3px}
- #scr-battle .bt-loot{font-size:10px}
- #scr-battle .bt-pill{font-size:11px}
- #scr-battle .battle-deck{padding-left:4px;padding-right:4px}
- #scr-battle .battle-cards-row{gap:3px}
- #scr-battle .battle-orbs{gap:2px}
- #scr-battle .orb-btn{width:34px;height:34px}
- #scr-battle .orb-img{width:27px;height:27px}
- #scr-battle #btn-battle-speed{width:40px}
- #scr-battle #btn-battle-auto{width:46px}
-}
-
 /* R19 tactical controls, no viewport geometry or native art change. */
 .r19-target-row{display:flex;align-items:center;gap:5px;flex-wrap:wrap}.r19-target-row button{font-size:11px;padding:4px 7px;background:#28483a;border:1px solid #879c74;color:#f4e9d1;border-radius:3px;min-height:28px}.r19-target-row button:disabled{opacity:.55}.r19-target-row span{font-size:10px;color:#e6d5b5;line-height:1.2}.b-card.r19-queued .r16-card-status{color:#f9d083}.b-card.r19-casting .r16-card-status{color:#a8e6b4}
 
-/* VR1: native portrait controls, ink/jade neutral materials and readable hierarchy. */
-#scr-battle .battle-top-hud{background:linear-gradient(180deg,#142521ed,#14252185,transparent)}
-#scr-battle .bt-stage-name{color:#f2eee1;font-size:15px}
-#scr-battle .bt-pill,#scr-battle .bt-loots,#scr-battle .bt-pause-btn{background:#20332dee;border-color:#71887a;color:#e7e9dc}
-#scr-battle .bt-pill.wave{background:#57403a;border-color:#a07d71}
-#scr-battle .battle-deck{background:#1a2c28;border-color:#71887a}
-#scr-battle .b-card{background:#14231f;border-color:#617d6c;box-shadow:none}
-#scr-battle .b-card.ready{border-color:#bdd7b2;box-shadow:none;transform:none}
-#scr-battle .b-card .bc-bars{background:#142520f5}
-#scr-battle .r16-card-name{color:#eeeade}
-#scr-battle .r16-card-status{color:#c6d8c8}
-#scr-battle .bc-hp-track{background:#13221c}
-#scr-battle .bc-hp-fill{background:#80b48a}
-#scr-battle .bc-rage-track{background:#213028}
-#scr-battle .bc-rage-fill{background:#d0b77f}
-#scr-battle .orb-btn{border-color:#71877a;box-shadow:none}
-#scr-battle .orb-btn.ready{border-color:#bfd2a9;box-shadow:none}
-#scr-battle .r19-target-row button{background:#32594a;border-color:#8aa694;color:#e8eee0}
-#scr-battle .r19-target-row span,#scr-battle .r16-focus{color:#e3e9db}
-#scr-battle .end-modal-card{background:#20332c;border-color:#71887a}
+/* Keep synchronized R20 canvas and all tactical controls, restore V4 native-art deck. */
+.battle-arena{container-type:size}
+#battle-canvas,#vfx-canvas{left:50%;right:auto;width:min(100%,106.6667cqh);height:100%;transform:translateX(-50%)}
+.r16-focus{font-size:11px;line-height:1.3;max-width:260px;text-shadow:0 1px 3px #000}
+.r16-card-name,.r16-card-status{display:block;font-size:10px;line-height:1.25;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.b-card-wrap{min-width:0}
+.b-card .bc-p3{object-fit:contain;object-position:center top}
+.b-card.ready{transform:none}
+.battle-orbs{gap:2px}
+.orb-btn{width:32px;height:32px}
+.orb-btn .orb-img{width:26px;height:26px}
+#btn-battle-speed{width:40px}
+#btn-battle-auto{width:46px}
+.r19-target-row button{background:var(--subheader-bg);border-color:var(--panel-border);color:var(--text-light)}

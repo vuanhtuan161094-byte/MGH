@@ -175,8 +175,7 @@
       attrs.append(el('p','r141-note','Giá trị engine trước hiệu ứng trong trận; xác suất thực tế còn phụ thuộc đối thủ.'));
       skill.className='r141-panel r141-skill';
       const nativeSkill=S.nativeSkill(def.id,true);
-      const target=nativeSkill?({1:nativeSkill.effectType===2?'Bản thân':'Một mục tiêu',6:nativeSkill.effectType===2?'Toàn đội':'Toàn bộ địch',73:'Địch có Công cao nhất',83:'Địch có Bạo kích cao nhất'}[nativeSkill.targetNum]||(nativeSkill.targetNum>=41&&nativeSkill.targetNum<=45?(nativeSkill.targetNum-40)+' mục tiêu':'Theo quy tắc kỹ năng')):'Theo kỹ năng hiện hữu';
-      skill.innerHTML=`<h3>Tuyệt kỹ <span>Cấp ${prog.skillLv}/${S.heroNativeMode()?6:5}</span></h3><div class="vr1-skill-lead"><img src="./${role?.p3||role?.p1||''}" alt=""><div><div class="r141-skill-name">${UI.esc(nativeSkill?.name||def.skillName)}</div><div class="vr1-target">${UI.esc(target)}</div></div></div><p class="vr1-skill-desc">${UI.esc(nativeSkill?.desc||def.skillDesc)}</p>`;
+      skill.innerHTML=`<h3>Tuyệt kỹ <span>Cấp ${prog.skillLv}/${S.heroNativeMode()?6:5}</span></h3><div class="r141-skill-name">${UI.esc(nativeSkill?.name||def.skillName)}</div><p>${UI.esc(nativeSkill?.desc||def.skillDesc)}</p><p class="r141-note">Đội trưởng · ${UI.esc(def.leaderSkill||'+15% Công toàn đội')}</p>`;
       bond.className='r141-panel r141-bonds';
       const bc=bond.querySelector('.bond-chips');const bh=bond.firstElementChild;bh.textContent=bh.textContent.replace('🔗 ','');bh.className='r141-bond-title';bh.removeAttribute('style');
       if(bc)bc.querySelectorAll('[title]').forEach(x=>{x.tabIndex=0;const tip=el('span','r141-bond-tip',UI.esc(x.title));x.append(tip);});
@@ -378,7 +377,27 @@
         </div>
       `;
 
-      this.applyR141HeroPilot(body,def,prog,st,owned,role,tr,ls,nq,ns);
+      // Native/V4 portrait-first layout, R20 controls and exact data preserved.
+      const exact=n=>Number.isFinite(n)?n.toLocaleString('vi-VN',{maximumFractionDigits:8}):'—';
+      const percent=(n,m=100)=>exact(n*m)+'%';
+      const primary=[['Sinh lực',st.hp,'hp'],['Công kích',st.atk,'atk'],['Phòng thủ',st.def,'def'],['Lực chiến',st.power,'power']];
+      body.querySelector('.stat-grid-4').innerHTML=primary.map(([label,value,id])=>`<div class="stat-box" data-stat="${id}"><small>${label}</small><strong>${exact(value)}</strong></div>`).join('');
+      const rows=[['Hồi phục',exact(st.rec),'rec'],['Tốc độ',exact(st.spd),'spd'],['Bạo kích',percent(st.crit,1),'crit'],['Bạo thương bổ sung',percent(st.critDmg),'critDmg'],['Chuẩn',percent(st.hit),'hit'],['Né',percent(st.dodge),'dodge'],['Bền',percent(st.anti),'anti'],['Sát thương tuyệt đối',exact(st.abs),'abs'],['Giảm sát thương',percent(st.reduce),'reduce'],['Tăng sát thương',percent(st.damageAdd),'damageAdd']];
+      const details=document.createElement('details');details.className='info-panel native-inspect';
+      details.innerHTML='<summary>Thuộc tính chi tiết</summary>'+rows.map(([label,value,id])=>`<div data-stat="${id}"><span>${label}</span><strong>${value}</strong></div>`).join('');
+      body.querySelector('.stat-grid-4').after(details);
+      const gearInfo=document.createElement('details');gearInfo.className='info-panel native-inspect';
+      gearInfo.innerHTML='<summary>Trang bị và ngọc</summary>'+S.equipmentSlots().map(slot=>{const e=S.findEquipment(prog.equip?.[slot]),gem=gd.gems.find(x=>x.id===prog.eqGems?.[slot]);return '<div><span>'+UI.esc(({helm:'Mũ',weapon:'Kiếm',armor:'Áo',belt:'Đai',shoe:'Giày'})[slot]||slot)+'</span><strong>'+UI.esc(e?e.name+' +'+S.nativeLevel(e.id)+' · '+exact(S.nativeValue(e)):'Chưa trang bị')+(gem?' · '+UI.esc(gem.name):'')+'</strong></div>';}).join('');
+      details.after(gearInfo);
+      const heroTitle=body.querySelector('.det-talent-badge');heroTitle.textContent=def.talent+' · '+def.rarity+' · Cấp '+prog.lv+' · '+prog.stars+' sao';
+      const skillPanel=[...body.children].find(e=>e.classList.contains('info-panel')&&!e.classList.contains('native-inspect'));
+      if(skillPanel){skillPanel.classList.add('native-skill-panel');skillPanel.innerHTML=`<strong>${UI.esc(nativeSkill?.name||def.skillName)} · Cấp ${prog.skillLv}/${S.heroNativeMode()?6:5}</strong><p>${UI.esc(nativeSkill?.desc||def.skillDesc)}</p>`;}
+      if(S.heroNativeMode()){
+        const lv=body.querySelector('#btn-hero-lvup'),star=body.querySelector('#btn-hero-starup');
+        if(lv){lv.textContent='Tăng cấp · '+(nq?exact(nq.cost)+' Gạo':'MAX/HOLD');lv.disabled=!nq||S.data.heroRice<nq.cost;}
+        if(star){star.textContent='Tăng sao · '+(ns?'Cấp '+ns.minLevel+' · '+exact(ns.rice)+' Gạo':'MAX/HOLD');star.disabled=!ns||prog.lv<ns.minLevel||S.data.heroRice<ns.rice||!S.heroCanPay(ns.materials);}
+        const awake=body.querySelector('#btn-native-awake');if(awake)awake.textContent='Thức tỉnh · '+S.awakeningState(def.id).completed+'/9';
+      }
       const tog = body.querySelector('#btn-toggle-live');
       if (tog) tog.onclick = () => {
         this.detailLiveAnim = !this.detailLiveAnim;
@@ -499,7 +518,12 @@
               tick = 0;
             }
             ctx.clearRect(0, 0, cvs.width, cvs.height);
-            global.MHGH_Sprites.drawRoleFrame(ctx, role, mode, tick, cvs.width * 0.52, cvs.height * 0.86, { scale: global.MHGH_Sprites.previewScale(role,cvs.width,cvs.height) });
+            // Fit actual native action extents into the preview; no forced enlargement.
+            const frames=Object.values(role.actions).flatMap(a=>a.frames||[]);
+            const left=Math.min(0,...frames.map(f=>f[4])),right=Math.max(1,...frames.map(f=>f[4]+f[2]));
+            const top=Math.min(0,...frames.map(f=>f[5])),bottom=Math.max(1,...frames.map(f=>f[5]+f[3]));
+            const scale=Math.min(1,cvs.width/(right-left),cvs.height/(bottom-top));
+            global.MHGH_Sprites.drawRoleFrame(ctx,role,mode,tick,(cvs.width-(right+left)*scale)/2,(cvs.height-(bottom+top)*scale)/2,{scale});
           };
           this.detailRaf = requestAnimationFrame(loop);
         }

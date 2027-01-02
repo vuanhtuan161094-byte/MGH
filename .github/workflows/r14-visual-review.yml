@@ -1,4 +1,4 @@
-name: VR1 native visual recovery review
+name: Native visual restoration review
 on:
   push:
     branches: [development]
@@ -16,7 +16,7 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - run: |
-          git diff --exit-code 9c9f6ff2092d68b3ee4553089b4dd6120ed2fb38 HEAD -- game/assets game/js/core game/js/main.js game/js/ui/world-screens.js game/js/ui/gear-inventory.js
+          git diff --exit-code 9c9f6ff2092d68b3ee4553089b4dd6120ed2fb38 HEAD -- game/assets game/js/core game/js/main.js game/js/ui/world-screens.js game/js/ui/gear-inventory.js game/js/ui/header-home.js
           git worktree add --detach /tmp/mgh-r20 9c9f6ff2092d68b3ee4553089b4dd6120ed2fb38
           python -m pip install playwright pillow imageio-ffmpeg
           python -m playwright install --with-deps chromium
@@ -24,6 +24,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: MGH_VR1_Comparative_Runtime_Review
-          path: vr1-evidence/
+          name: MGH_NATIVE_RESTORATION_REVIEW
+          path: native-restoration-evidence/
           if-no-files-found: error

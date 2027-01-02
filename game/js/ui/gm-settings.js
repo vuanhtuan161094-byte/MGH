@@ -263,7 +263,7 @@
         <div class="info-panel">
           <div style="font-weight:900;color:#ffe891;font-size:13.5px;margin-bottom:6px;">Giao diện</div>
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
-            <button class="btn-sm ${st.theme !== 'jade' ? 'btn-gold' : 'btn-imperial'}" data-theme-set="vc9" type="button">Imperial Jade (mặc định)</button>
+            <button class="btn-sm ${st.theme !== 'jade' ? 'btn-gold' : 'btn-imperial'}" data-theme-set="vc9" type="button">Giao diện gốc (mặc định)</button>
             <button class="btn-sm ${st.theme === 'jade' ? 'btn-jade' : 'btn-blue'}" data-theme-set="jade" type="button">🐉 Cổ Điển Ngọc Bích</button>
           </div>
         </div>
@@ -314,7 +314,7 @@
           S.save();
           global.MHGH_Audio.playSfx('button_pressed');
           this.renderSettings();
-          UI.toast(st.theme === 'jade' ? 'Đã chuyển sang giao diện Cổ Điển Ngọc Bích!' : 'Đã chuyển sang Imperial Jade!');
+          UI.toast(st.theme === 'jade' ? 'Đã chuyển sang giao diện Cổ Điển Ngọc Bích!' : 'Đã chuyển sang giao diện gốc!');
         };
       });
 

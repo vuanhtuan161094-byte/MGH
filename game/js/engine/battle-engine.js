@@ -148,7 +148,7 @@
       }
       this.curLogicalH = Math.max(LOGICAL_H, Math.round(LOGICAL_W * (ph / pw)));
       // Render projection only: center the combat band higher in a tall portrait view.
-      const nextOffset=Math.round((this.curLogicalH - LOGICAL_H) * 0.28),delta=nextOffset-(this.yOffset||0);
+      const nextOffset=Math.round((this.curLogicalH - LOGICAL_H) * 0.52),delta=nextOffset-(this.yOffset||0);
       // Existing particles were emitted in the previous presentation viewport; retain alignment on resize.
       if(delta)for(const inst of this.vfx.instances){inst.y+=delta;for(const gen of inst.gens)for(const particle of gen.particles)particle.y+=delta;}
       this.yOffset=nextOffset;
@@ -715,7 +715,7 @@
         this.cutIn = {
           heroName: actor.name,
           skillName: nativeSkill?.name||actor.hero.skillName,
-          namePic: actor.hero.namePic,
+          namePic: nativeSkill ? global.MHGH_Sprites.nativeSkillNamePic(nativeSkill.namePic) : actor.hero.namePic,
           portraitUrl: actor.role ? actor.role.p1 : '',
           elem: actor.elem,
           side: actor.side,
@@ -1149,10 +1149,9 @@
       });
     }
 
-    // VR1: presentation only, same source atlas calibration for either faction.
-    _presentationScale(u) {
-      return global.MHGH_Sprites.bodyScale(u.role,u.isPet,u.isBoss);
-    }
+    // Restore pinned V4 source atlas proportions for every role, both factions.
+    // Boss and pet exceptions are the existing V4 Web convention, not invented anatomy.
+    _presentationScale(u) {return u.isBoss?1.12:u.isPet?0.86:1;}
 
     _render() {
       const ctx = this.ctx;
@@ -1233,7 +1232,7 @@
       global.MHGH_Sprites.drawFloatingTexts(ctx, this.floats);
       if (this.waveBanner) global.MHGH_Sprites.drawWaveBanner(ctx, this.waveBanner, LOGICAL_W, LOGICAL_H);
       ctx.restore();
-      if (this.cutIn) global.MHGH_Sprites.drawCutIn(ctx, this.cutIn, LOGICAL_W, curH);
+      if (this.cutIn) global.MHGH_Sprites.drawCutIn(ctx, this.cutIn, LOGICAL_W, LOGICAL_H);
 
       this.vfx.render();
     }
