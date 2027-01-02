@@ -333,6 +333,7 @@
         </div>
         <div class="native-preview-controls">
           <button id="btn-toggle-live" class="btn-blue btn-sm" type="button" aria-pressed="${this.detailLiveAnim?'true':'false'}">${this.detailLiveAnim?'Xem tranh lớn':'Xem chuyển động'}</button>
+          <button id="btn-native-skill-inspect" class="btn-gold btn-sm" type="button">Tuyệt kỹ · Cấp ${prog.skillLv}</button>
         </div>
 
         <div class="stat-grid-4">
@@ -391,7 +392,11 @@
       details.after(gearInfo);
       const heroTitle=body.querySelector('.det-talent-badge');heroTitle.textContent=def.talent+' · '+def.rarity+' · '+(UI.ELEM_LABEL[def.elem]||def.elem)+' · Cấp '+prog.lv+' · '+prog.stars+' sao';
       const skillPanel=[...body.children].find(e=>e.classList.contains('info-panel')&&!e.classList.contains('native-inspect'));
-      if(skillPanel){skillPanel.classList.add('native-skill-panel');skillPanel.innerHTML=`<strong>${UI.esc(nativeSkill?.name||def.skillName)} · Cấp ${prog.skillLv}/${S.heroNativeMode()?6:5}</strong><p>${UI.esc(nativeSkill?.desc||def.skillDesc)}</p>`;}
+      const skillName=UI.esc(nativeSkill?.name||def.skillName),skillDesc=UI.esc(nativeSkill?.desc||def.skillDesc);
+      const skillPic=global.MHGH_Sprites.nativeSkillNamePic(nativeSkill?.namePic);
+      const skillBody=`<div class="native-skill-title">${skillPic?`<img src="./${skillPic}" alt="">`:''}<strong>${skillName} · Cấp ${prog.skillLv}/${S.heroNativeMode()?6:5}</strong></div><p>${skillDesc}</p>`;
+      if(skillPanel){skillPanel.classList.add('native-skill-panel');skillPanel.innerHTML=skillBody;details.before(skillPanel);}
+      body.querySelector('#btn-native-skill-inspect').onclick=()=>UI.openModal('Tuyệt kỹ · '+def.name,`<div class="info-panel native-skill-panel">${skillBody}</div>`);
       if(S.heroNativeMode()){
         const lv=body.querySelector('#btn-hero-lvup'),star=body.querySelector('#btn-hero-starup');
         if(lv){lv.textContent='Tăng cấp · '+(nq?exact(nq.cost)+' Gạo':'MAX/HOLD');lv.disabled=!nq||S.data.heroRice<nq.cost;}

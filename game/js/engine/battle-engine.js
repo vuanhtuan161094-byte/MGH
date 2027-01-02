@@ -8,12 +8,13 @@
   const LOGICAL_H = 600;
   const FPS_30 = 30.0;
 
+  // BattleMainFrame.lua 139–189: native foot coordinates, shared by every visual consumer.
   const OUR_POS = [
-    [502, 412], [411, 354], [424, 470], [551, 318], [574, 514],
+    [502, 436], [411, 376], [424, 495], [551, 337], [574, 543],
   ];
-  const PET_POS = [598, 412];
+  const PET_POS = [605, 436];
   const ENEMY_POS = [
-    [131, 414], [78, 318], [64, 514], [226, 356], [215, 472],
+    [131, 438], [78, 337], [64, 543], [226, 378], [215, 496],
   ];
 
   function elemBonus(a, b) {
@@ -188,13 +189,14 @@
     }
 
     _preloadUnits(units) {
-      const urls = [];
+      const urls = ['assets/ui/skill_name_bg.webp'];
       units.forEach(u => {
         if (!u || !u.role) return;
         if (u.role.actions.standby) urls.push(u.role.actions.standby.sheet);
         if (u.role.actions.attack) urls.push(u.role.actions.attack.sheet);
         if (u.role.p1) urls.push(u.role.p1);
         if (u.hero && u.hero.namePic) urls.push(u.hero.namePic);
+        if(u.hero?.nativeUltimate?.namePic)urls.push(global.MHGH_Sprites.nativeSkillNamePic(u.hero.nativeUltimate.namePic));
         ['attack', 'burstattack'].forEach(ak => {
           const evs = u.role.ear && u.role.ear[ak] && u.role.ear[ak].ev;
           if (evs) {
@@ -1199,9 +1201,7 @@
 
       const renderList = [...this.ourUnits, this.petUnit, ...this.enemyUnits].filter(u => u && u.hp > 0);
       renderList.sort((a, b) => {
-        const ay = (this.activeAction && this.activeAction.actor === a) ? a.y + 400 : a.y;
-        const by = (this.activeAction && this.activeAction.actor === b) ? b.y + 400 : b.y;
-        return ay - by;
+        return a.y-b.y; // Native foot-depth order.
       });
 
       for (let i = 0; i < renderList.length; i++) {
@@ -1231,8 +1231,8 @@
       global.MHGH_Sprites.drawLootDrops(ctx, this.drops);
       global.MHGH_Sprites.drawFloatingTexts(ctx, this.floats);
       if (this.waveBanner) global.MHGH_Sprites.drawWaveBanner(ctx, this.waveBanner, LOGICAL_W, LOGICAL_H);
-      ctx.restore();
       if (this.cutIn) global.MHGH_Sprites.drawCutIn(ctx, this.cutIn, LOGICAL_W, LOGICAL_H);
+      ctx.restore();
 
       this.vfx.render();
     }

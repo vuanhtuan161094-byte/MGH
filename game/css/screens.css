@@ -888,3 +888,14 @@
 #hero-detail-body .stat-grid-4{grid-template-columns:repeat(4,minmax(0,1fr))}
 #hero-detail-body .native-inspect strong{min-width:0;text-align:right}
 #hero-detail-body .native-skill-panel{background-size:100% 100%;overflow-wrap:anywhere}
+
+/* Native refinement: skill details accessible without scrolling beyond artwork. */
+#hero-detail-body .native-preview-controls{gap:6px}
+#hero-detail-body .native-preview-controls button{flex:1;min-width:0;padding:4px 5px;line-height:1.2}
+.native-skill-title{display:flex;align-items:center;gap:8px;overflow-wrap:anywhere}
+.native-skill-title img{width:48px;height:38px;object-fit:contain;flex-shrink:0}
+.native-skill-panel p{line-height:1.5;font-size:13px;margin:6px 0;overflow-wrap:anywhere}
+#hero-detail-body .det-slot .ds-lbl{font-size:9px}
+#hero-detail-body .det-slot .ds-lv{font-size:10px}
+#hero-detail-body .stat-box strong{font-size:13px}
+#hero-detail-body .native-inspect summary{min-height:24px;line-height:24px}

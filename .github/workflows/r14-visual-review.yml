@@ -1,4 +1,4 @@
-name: Native visual closure review
+name: Native visual final refinement
 on:
   push:
     branches: [development]
@@ -17,13 +17,13 @@ jobs:
           persist-credentials: false
       - run: |
           git diff --exit-code 9c9f6ff2092d68b3ee4553089b4dd6120ed2fb38 HEAD -- game/assets game/js/core game/js/main.js game/js/ui/world-screens.js game/js/ui/gear-inventory.js game/js/ui/header-home.js
-          git worktree add --detach /tmp/mgh-r20 9c9f6ff2092d68b3ee4553089b4dd6120ed2fb38
+          git worktree add --detach /tmp/mgh-native-before 8be11b8ca9ded386bc8f846514ff14b36d73faec
           python -m pip install playwright pillow imageio-ffmpeg
           python -m playwright install --with-deps chromium
       - run: python tools/r14_visual_review.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: MGH_NATIVE_VISUAL_CLOSURE_REVIEW
+          name: MGH_NATIVE_FINAL_REFINEMENT_REVIEW
           path: native-restoration-evidence/
           if-no-files-found: error

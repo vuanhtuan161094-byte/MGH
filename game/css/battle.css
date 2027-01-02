@@ -381,3 +381,12 @@
 #scr-battle .b-card .bc-bars{z-index:2}
 #scr-battle .bc-frame{pointer-events:none}
 #scr-battle .r19-target-row button{min-height:28px}
+
+/* V4 colors, full names and readable tactical text. */
+#scr-battle .r16-card-name{white-space:normal;overflow-wrap:normal;height:24px;line-height:12px;font-size:10px;display:flex;align-items:center;justify-content:center}
+#scr-battle .r16-card-status{font-size:10px;line-height:13px;color:var(--text-light)}
+#scr-battle .b-card{aspect-ratio:auto;min-height:88px}
+#scr-battle .b-card .bc-bars{background:rgba(0,0,0,.88)}
+#scr-battle .r16-focus,#scr-battle .r19-target-row span{color:var(--text-light);text-shadow:0 1px 3px #000,0 1px 2px #000}
+#scr-battle .bt-stage-name{font-size:13px}
+#scr-battle .r19-target-row span{font-size:11px}

@@ -328,34 +328,43 @@
   function nativeSkillNamePic(name){return name?nativeNameFiles[('assets/skillname/'+name.replace(/\.png$/i,'.webp')).toLowerCase()]||null:null;}
   function drawCutIn(ctx,cutIn,W,H){
     if(!cutIn||cutIn.age>=cutIn.dur)return;
-    const t=cutIn.age/cutIn.dur,enter=Math.min(1,t/.3),alpha=Math.min(1,t/.3)*Math.min(1,(1-t)/.2);
-    // BattleMainFrame.xml: 640x600 clipped native cut-in. Original tween ordering
-    // is normalized into R20's unchanged 0.78s display window; gameplay timing is untouched.
+    const t=cutIn.age/cutIn.dur,clamp=x=>Math.max(0,Math.min(1,x));
+    // XML 114–149; Lua 8274–8342/8644–8709. Compress source entry stages
+    // into first half of R20 duration; no combat pause or timing change.
+    const portraitT=clamp(t/(.5*3/7)),nameT=clamp((t-.5*3/7)/(.5*4/7));
+    const alpha=(1-Math.pow(1-portraitT,3))*clamp((1-t)/.2);
+    const lerp=(a,b,k)=>a+(b-a)*k;
+    const enemy=cutIn.side===1,portrait=getImage(cutIn.portraitUrl);
+    const p=nativeProfiles[cutIn.portraitUrl?.split('/').pop()?.replace('_p1.webp','')];
+    const baseX=lerp(enemy?-820:820,enemy?-80:80,1-Math.pow(1-portraitT,4)),baseY=enemy?-260:-180;
+    const bx=lerp(enemy?-713:690,enemy?87:-110,Math.pow(portraitT,3)),by=313;
+    const nx=lerp(enemy?-100:640,enemy?470:70,1-Math.pow(1-nameT,3)),ny=416.5;
     ctx.save();ctx.beginPath();ctx.rect(0,0,640,600);ctx.clip();ctx.globalAlpha=alpha;
     ctx.fillStyle='rgba(0,0,0,0.533333)';ctx.fillRect(0,0,640,600);
-    const enemy=cutIn.side===1,portrait=getImage(cutIn.portraitUrl);
-    const k=cutIn.portraitUrl?.split('/').pop()?.replace('_p1.webp',''),p=nativeProfiles[k];
-    const slide=(1-Math.pow(1-enter,4)-1)*(enemy?-740:740);
     if(portrait?.loaded){
-      if(p){const [pw,ph,px,py]=p;ctx.save();
-        if(enemy){ctx.translate(640,0);ctx.scale(-1,1);}
-        ctx.drawImage(portrait.img,80+px+60-Math.abs(slide)*-1,-(enemy?260:180)+py,pw,ph);
-        ctx.restore();
+      ctx.save();ctx.beginPath();ctx.rect(baseX,baseY,640,620);ctx.clip();
+      if(p){const [pw,ph,px,py]=p;
+        if(enemy){ctx.translate(baseX+640,baseY);ctx.scale(-1,1);}
+        else ctx.translate(baseX,baseY);
+        ctx.drawImage(portrait.img,px+60,py,pw,ph);
       }else{
-        // Missing profile identity: preserve existing portrait aspect, fit source XML 480x465 view.
         const f=Math.min(480/portrait.img.width,465/portrait.img.height),pw=portrait.img.width*f,ph=portrait.img.height*f;
-        ctx.save();if(enemy){ctx.translate(640,0);ctx.scale(-1,1);}
-        ctx.drawImage(portrait.img,640-pw+Math.abs(slide),0,pw,ph);ctx.restore();
+        if(enemy){ctx.translate(baseX+640,baseY);ctx.scale(-1,1);}
+        else ctx.translate(baseX,baseY);
+        ctx.drawImage(portrait.img,0,(620-ph)/2,pw,ph);
       }
+      ctx.restore();
     }
-    const banner=getImage('assets/ui/skill_name_bg.webp'),bx=enemy?87:-110,by=313;
+    const banner=getImage('assets/ui/skill_name_bg.webp');
     if(banner?.loaded){ctx.save();if(enemy){ctx.translate(bx+663,by);ctx.scale(-1,1);ctx.drawImage(banner.img,0,0,663,247);}else ctx.drawImage(banner.img,bx,by,663,247);ctx.restore();}
     const name=cutIn.namePic?getImage(cutIn.namePic):null;
-    // Source XML uses 100x80 name image, mode 4/5 (aspect preserved).
-    const nx=enemy?470:70,ny=416;
-    if(name?.loaded){const f=Math.min(100/name.img.width,80/name.img.height);ctx.drawImage(name.img,nx,ny,name.img.width*f,name.img.height*f);}
-    ctx.font='bold 24px sans-serif';ctx.textAlign=enemy?'right':'left';ctx.fillStyle='#ffffff';
-    ctx.fillText(cutIn.skillName||'',enemy?570:70,510,500);
+    ctx.globalAlpha=alpha*nameT;
+    if(name?.loaded){const f=Math.min(100/name.img.width,80/name.img.height),nw=name.img.width*f,nh=name.img.height*f;ctx.drawImage(name.img,enemy?nx+100-nw:nx,ny+(80-nh)/2,nw,nh);}
+    // Vietnamese localization, distinct from the original graphic.
+    ctx.font='bold 24px sans-serif';ctx.textAlign=enemy?'right':'left';ctx.textBaseline='alphabetic';
+    ctx.lineWidth=3;ctx.strokeStyle='#160908';ctx.fillStyle='#fff6e0';
+    const label=cutIn.skillName||'',tx=enemy?570:70,ty=name?.loaded?529:470;
+    ctx.strokeText(label,tx,ty,500);ctx.fillText(label,tx,ty,500);
     ctx.restore();
   }
 
