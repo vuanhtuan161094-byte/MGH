@@ -1,0 +1,3957 @@
+{
+  "source_sha256": "8c4f7974a301fed31694fe891866686aa05dee7b9873472ac6d15961856f068d",
+  "restored": [
+    {
+      "role": "ake5",
+      "path": "game/assets/roles/ake5_p1.webp",
+      "before": [
+        380,
+        291
+      ],
+      "after": [
+        790,
+        607
+      ],
+      "match_error": 0.00904,
+      "sha256": "da8b20953a827f6bf209fd59eaa09a922f73f9b6847b9e349177c213146099c0"
+    },
+    {
+      "role": "aobai5",
+      "path": "game/assets/roles/aobai5_p1.webp",
+      "before": [
+        303,
+        380
+      ],
+      "after": [
+        614,
+        770
+      ],
+      "match_error": 0.00711,
+      "sha256": "706f13a5b8116dae2444df05f5761c985169f5679e63afb1019e229d1d057f70"
+    },
+    {
+      "role": "azhuhuodong5",
+      "path": "game/assets/roles/azhuhuodong5_p1.webp",
+      "before": [
+        380,
+        350
+      ],
+      "after": [
+        692,
+        639
+      ],
+      "match_error": 0.01003,
+      "sha256": "bb56f1925685149b4abe03bf0093f582882fa57a5eb91ff2f4b4e9fbf8c3f290"
+    },
+    {
+      "role": "bailongs1",
+      "path": "game/assets/roles/bailongs1_p1.webp",
+      "before": [
+        380,
+        295
+      ],
+      "after": [
+        750,
+        584
+      ],
+      "match_error": 0.00475,
+      "sha256": "bfcf8f2a7b8ed4b1bea69ddce16d68ff4b03e1433538bb95b944cdf5e5fc2d7c"
+    },
+    {
+      "role": "baixiaosheng5",
+      "path": "game/assets/roles/baixiaosheng5_p1.webp",
+      "before": [
+        373,
+        380
+      ],
+      "after": [
+        835,
+        849
+      ],
+      "match_error": 0.0096,
+      "sha256": "e8f84d06eed27a5354a70b8ca993549146f13b9a31a5f94b4364de8bc4c66f68"
+    },
+    {
+      "role": "baozheng5",
+      "path": "game/assets/roles/baozheng5_p1.webp",
+      "before": [
+        380,
+        380
+      ],
+      "after": [
+        868,
+        868
+      ],
+      "match_error": 0.00599,
+      "sha256": "d4787c077dc080e26ed169008ce3a531edfcec79031bb2cee60db42aeada1a4f"
+    },
+    {
+      "role": "cengrou5",
+      "path": "game/assets/roles/cengrou5_p1.webp",
+      "before": [
+        380,
+        278
+      ],
+      "after": [
+        801,
+        586
+      ],
+      "match_error": 0.00988,
+      "sha256": "11973da0bc1f30eb2d4d296897adc5f56b0910bd2e611bf71bb837023976759b"
+    },
+    {
+      "role": "chengkun5",
+      "path": "game/assets/roles/chengkun5_p1.webp",
+      "before": [
+        380,
+        314
+      ],
+      "after": [
+        824,
+        682
+      ],
+      "match_error": 0.00824,
+      "sha256": "5566b92ff75f1fb3c818060a163528b6944bb869e652e19b67157185f0ae15b6"
+    },
+    {
+      "role": "chuliuxiang5",
+      "path": "game/assets/roles/chuliuxiang5_p1.webp",
+      "before": [
+        380,
+        308
+      ],
+      "after": [
+        770,
+        625
+      ],
+      "match_error": 0.00695,
+      "sha256": "58fa64cd120f748834fb05e0ea4d5b244091bfa67a3815cd1523145b71f3b697"
+    },
+    {
+      "role": "daerbahuodong5",
+      "path": "game/assets/roles/daerbahuodong5_p1.webp",
+      "before": [
+        380,
+        305
+      ],
+      "after": [
+        897,
+        721
+      ],
+      "match_error": 0.00627,
+      "sha256": "10ad5baf1cfb7c7eb05587556499c1c11ed2b6387b14d5a53b6d7f7b0d7c4c1c"
+    },
+    {
+      "role": "daobaifeng5",
+      "path": "game/assets/roles/daobaifeng5_p1.webp",
+      "before": [
+        321,
+        380
+      ],
+      "after": [
+        718,
+        848
+      ],
+      "match_error": 0.00877,
+      "sha256": "13d0c3421cbbf1a0e4468f94b2780a88e589bce858944bb311f9d0f9a3d83f19"
+    },
+    {
+      "role": "daoshier2",
+      "path": "game/assets/roles/daoshier2_p1.webp",
+      "before": [
+        380,
+        338
+      ],
+      "after": [
+        673,
+        599
+      ],
+      "match_error": 0.00367,
+      "sha256": "48aaf3d065b3b551d43c3ed1022a9992f7f5f45f9501d07d8ee4796840d7304a"
+    },
+    {
+      "role": "daoshiyi2",
+      "path": "game/assets/roles/daoshiyi2_p1.webp",
+      "before": [
+        336,
+        380
+      ],
+      "after": [
+        536,
+        606
+      ],
+      "match_error": 0.00413,
+      "sha256": "0499706e107d0322e52bc7ac64ccb1db718f89c0e4c5a07ec2854c8d0acc0fad"
+    },
+    {
+      "role": "dingchunqiu5",
+      "path": "game/assets/roles/dingchunqiu5_p1.webp",
+      "before": [
+        301,
+        380
+      ],
+      "after": [
+        740,
+        932
+      ],
+      "match_error": 0.01,
+      "sha256": "91f17e510f227e8c94f4333e0f0ab5eda94471a30c17ab9f7e2901729aec3a74"
+    },
+    {
+      "role": "dongfangbubai5",
+      "path": "game/assets/roles/dongfangbubai5_p1.webp",
+      "before": [
+        380,
+        348
+      ],
+      "after": [
+        838,
+        769
+      ],
+      "match_error": 0.008,
+      "sha256": "fd1fe6ef2d800cf68f6714ebd9dc1e0c0a81271a6e4bae3a12fd62dad06ae31f"
+    },
+    {
+      "role": "dongfangguniang5",
+      "path": "game/assets/roles/dongfangguniang5_p1.webp",
+      "before": [
+        380,
+        276
+      ],
+      "after": [
+        1006,
+        733
+      ],
+      "match_error": 0.00784,
+      "sha256": "5d73429a479343831cd0239deb1d1992dec54263b08e04d63b74ad60e78e5948"
+    },
+    {
+      "role": "duanyanqing5",
+      "path": "game/assets/roles/duanyanqing5_p1.webp",
+      "before": [
+        380,
+        303
+      ],
+      "after": [
+        1077,
+        860
+      ],
+      "match_error": 0.00602,
+      "sha256": "5de5e80cb9f6bb3ddee8bf9a090e4c6063cea4efa9df3c53d548078b2d8dee09"
+    },
+    {
+      "role": "duanyu5",
+      "path": "game/assets/roles/duanyu5_p1.webp",
+      "before": [
+        380,
+        375
+      ],
+      "after": [
+        734,
+        725
+      ],
+      "match_error": 0.00824,
+      "sha256": "785d24043029ed8621e4b0e8dc166d7d0ab32039746e77670900fe8169f141d2"
+    },
+    {
+      "role": "dugujianshen5",
+      "path": "game/assets/roles/dugujianshen5_p1.webp",
+      "before": [
+        380,
+        312
+      ],
+      "after": [
+        1019,
+        838
+      ],
+      "match_error": 0.00614,
+      "sha256": "eeac4bbae31c8caf9dcb04c25ce145f2d80b1aa6bd06d7c22f1e8d1d871b8c57"
+    },
+    {
+      "role": "fangyi5",
+      "path": "game/assets/roles/fangyi5_p1.webp",
+      "before": [
+        380,
+        274
+      ],
+      "after": [
+        957,
+        692
+      ],
+      "match_error": 0.0104,
+      "sha256": "89dc96b9795f2b968da96bdb6965a76b5ec8126196b81aa4fb405bd2e1057553"
+    },
+    {
+      "role": "feiyunchedian1",
+      "path": "game/assets/roles/feiyunchedian1_p1.webp",
+      "before": [
+        380,
+        295
+      ],
+      "after": [
+        750,
+        584
+      ],
+      "match_error": 0.00428,
+      "sha256": "83c47d3b2e38055bd6ce7313bcbce3fd5d838152cb5c7623acf17c41a76fccf0"
+    },
+    {
+      "role": "fengzushi5",
+      "path": "game/assets/roles/fengzushi5_p1.webp",
+      "before": [
+        380,
+        310
+      ],
+      "after": [
+        1071,
+        874
+      ],
+      "match_error": 0.00795,
+      "sha256": "0baf5652dd626aa1a6c8f53eafb7c2d90bd6313f7b01f9529896ec29a3df4921"
+    },
+    {
+      "role": "fudongtianwan5",
+      "path": "game/assets/roles/fudongtianwan5_p1.webp",
+      "before": [
+        247,
+        379
+      ],
+      "after": [
+        868,
+        1335
+      ],
+      "match_error": 0.00464,
+      "sha256": "232cdb838e28beb0a91c35ce53178d3c1e8a9b54f0e5d892554b92ad860cfd8e"
+    },
+    {
+      "role": "fuhongxue5",
+      "path": "game/assets/roles/fuhongxue5_p1.webp",
+      "before": [
+        380,
+        329
+      ],
+      "after": [
+        963,
+        834
+      ],
+      "match_error": 0.00634,
+      "sha256": "3bbab06edb9d3cdf9539f0d4e823630dc72a29a75cee55beb7a6f6139f935be4"
+    },
+    {
+      "role": "gaibangdizisan2",
+      "path": "game/assets/roles/gaibangdizisan2_p1.webp",
+      "before": [
+        274,
+        380
+      ],
+      "after": [
+        442,
+        612
+      ],
+      "match_error": 0.00503,
+      "sha256": "9d0617b689fe76102d196fc933576763a5b56b675fd7a093f89cde7561ac03d0"
+    },
+    {
+      "role": "gaochong5",
+      "path": "game/assets/roles/gaochong5_p1.webp",
+      "before": [
+        380,
+        348
+      ],
+      "after": [
+        773,
+        708
+      ],
+      "match_error": 0.00601,
+      "sha256": "efd78fff8ece300d0708bf2fe2e4f0a60e1cc1d9cdc3920136cbc547db9e60f4"
+    },
+    {
+      "role": "gongsunce5",
+      "path": "game/assets/roles/gongsunce5_p1.webp",
+      "before": [
+        380,
+        337
+      ],
+      "after": [
+        621,
+        552
+      ],
+      "match_error": 0.00651,
+      "sha256": "afadc6030c9e69224746f15c765e86ada6570b12c893a2c0d30a4219bf39cd86"
+    },
+    {
+      "role": "guangkaitudawang5",
+      "path": "game/assets/roles/guangkaitudawang5_p1.webp",
+      "before": [
+        338,
+        380
+      ],
+      "after": [
+        940,
+        1055
+      ],
+      "match_error": 0.00727,
+      "sha256": "c852b4a7606d982d8f7798ec7c6248b2ab9b02c1a178909dd8c6ddce1c332945"
+    },
+    {
+      "role": "guojing5",
+      "path": "game/assets/roles/guojing5_p1.webp",
+      "before": [
+        351,
+        380
+      ],
+      "after": [
+        836,
+        905
+      ],
+      "match_error": 0.00725,
+      "sha256": "8f02920f6cc80913b4755f8566406078ebe35c2d0dd41797342a435ac2634c0b"
+    },
+    {
+      "role": "guoxiang5",
+      "path": "game/assets/roles/guoxiang5_p1.webp",
+      "before": [
+        354,
+        380
+      ],
+      "after": [
+        747,
+        800
+      ],
+      "match_error": 0.01206,
+      "sha256": "b3e19fd5cd0bc5707a7752bbb041352996a8423dcb206035f6d2a4d6c7c0030b"
+    },
+    {
+      "role": "heibaiqizhu5",
+      "path": "game/assets/roles/heibaiqizhu5_p1.webp",
+      "before": [
+        371,
+        380
+      ],
+      "after": [
+        909,
+        929
+      ],
+      "match_error": 0.00326,
+      "sha256": "d8c984ee0ebe8d4f7ff99a246e164c224e09705f0cdebe1b4b90ea66ef4746f1"
+    },
+    {
+      "role": "heiyirener2",
+      "path": "game/assets/roles/heiyirener2_p1.webp",
+      "before": [
+        256,
+        380
+      ],
+      "after": [
+        387,
+        573
+      ],
+      "match_error": 0.00404,
+      "sha256": "3d439571b36845a61e8baddb4a96ca08cea65ee976db556e0a45a453231e5d5b"
+    },
+    {
+      "role": "heiyirensan2",
+      "path": "game/assets/roles/heiyirensan2_p1.webp",
+      "before": [
+        373,
+        380
+      ],
+      "after": [
+        487,
+        496
+      ],
+      "match_error": 0.00469,
+      "sha256": "1867bb640f8d76e8a2b987a46f2153050f8c0c046da032dbac53809bb818a6e4"
+    },
+    {
+      "role": "heiyirenyi2",
+      "path": "game/assets/roles/heiyirenyi2_p1.webp",
+      "before": [
+        237,
+        380
+      ],
+      "after": [
+        357,
+        571
+      ],
+      "match_error": 0.00596,
+      "sha256": "bba7cdf2c9bc557050c386f71bb2f623d71573a7d6cfea07287b741f4996a905"
+    },
+    {
+      "role": "heshanger3",
+      "path": "game/assets/roles/heshanger3_p1.webp",
+      "before": [
+        380,
+        337
+      ],
+      "after": [
+        620,
+        550
+      ],
+      "match_error": 0.00305,
+      "sha256": "e78d56bffc621e98607006e0a6d9e6419e7d650801465e71790c6ccbfd1391d0"
+    },
+    {
+      "role": "hongbangzhu5",
+      "path": "game/assets/roles/hongbangzhu5_p1.webp",
+      "before": [
+        380,
+        321
+      ],
+      "after": [
+        716,
+        606
+      ],
+      "match_error": 0.0055,
+      "sha256": "2872ba0151fbfaef23296b5daeb58f976859e474930435411b9e6043ae0d4446"
+    },
+    {
+      "role": "hongjitong5",
+      "path": "game/assets/roles/hongjitong5_p1.webp",
+      "before": [
+        323,
+        380
+      ],
+      "after": [
+        800,
+        941
+      ],
+      "match_error": 0.00767,
+      "sha256": "b51b3a2d122d915d13542572a234f087bf07a22001b564abc46ac70ce4ce017c"
+    },
+    {
+      "role": "huamanlou5",
+      "path": "game/assets/roles/huamanlou5_p1.webp",
+      "before": [
+        318,
+        380
+      ],
+      "after": [
+        656,
+        783
+      ],
+      "match_error": 0.00746,
+      "sha256": "c8519e976486bd0bf0a0cd9f92bf3503aa638b96b5af83cae94e0aff22b20572"
+    },
+    {
+      "role": "huangyaoshi5",
+      "path": "game/assets/roles/huangyaoshi5_p1.webp",
+      "before": [
+        275,
+        380
+      ],
+      "after": [
+        637,
+        879
+      ],
+      "match_error": 0.00605,
+      "sha256": "3851aaeaa7552646eb67b9c7183839b3c0bf72a2f4cdfab845abec1e6f9e74a2"
+    },
+    {
+      "role": "huawuque5",
+      "path": "game/assets/roles/huawuque5_p1.webp",
+      "before": [
+        353,
+        380
+      ],
+      "after": [
+        751,
+        807
+      ],
+      "match_error": 0.00732,
+      "sha256": "3d97f96dc9769ccf7debea986a2d2b69a21099c4a5339abe7da1d9990b9124fb"
+    },
+    {
+      "role": "hufei5",
+      "path": "game/assets/roles/hufei5_p1.webp",
+      "before": [
+        380,
+        333
+      ],
+      "after": [
+        969,
+        850
+      ],
+      "match_error": 0.00799,
+      "sha256": "672a2f3096c0a6371b8c63cb59592ec50a0d48a05e000982b5c49973b0b7f1cb"
+    },
+    {
+      "role": "jianning5",
+      "path": "game/assets/roles/jianning5_p1.webp",
+      "before": [
+        380,
+        308
+      ],
+      "after": [
+        765,
+        622
+      ],
+      "match_error": 0.00811,
+      "sha256": "b10dbe048945ce1395fd46c5c9ff524b61ffb635b9596c002a2aecbdebd2712f"
+    },
+    {
+      "role": "jinguoxiaowangye3",
+      "path": "game/assets/roles/jinguoxiaowangye3_p1.webp",
+      "before": [
+        300,
+        380
+      ],
+      "after": [
+        433,
+        547
+      ],
+      "match_error": 0.0073,
+      "sha256": "2846a38ffad4624457d71ae8007aefb9e18dcdb16732d9ed15ccb98e6ec901d9"
+    },
+    {
+      "role": "jinlunfawang5",
+      "path": "game/assets/roles/jinlunfawang5_p1.webp",
+      "before": [
+        380,
+        374
+      ],
+      "after": [
+        885,
+        873
+      ],
+      "match_error": 0.00718,
+      "sha256": "a238cf94a9ce7a9f60eeb2065e31a979e143227926fe82840a46c315e7720a08"
+    },
+    {
+      "role": "jinmaoshiwang5",
+      "path": "game/assets/roles/jinmaoshiwang5_p1.webp",
+      "before": [
+        380,
+        356
+      ],
+      "after": [
+        687,
+        644
+      ],
+      "match_error": 0.00994,
+      "sha256": "e74b17f4ea78761718c5486bbb6ddff1ad3be1fedc1c2e6449e9f354d1ffb84c"
+    },
+    {
+      "role": "jiumozhi5",
+      "path": "game/assets/roles/jiumozhi5_p1.webp",
+      "before": [
+        308,
+        380
+      ],
+      "after": [
+        673,
+        829
+      ],
+      "match_error": 0.00935,
+      "sha256": "b59e8b1f5dfcb2dcb0e30fa982aee705764b65e5be52edecfedb3dfa85ccd944"
+    },
+    {
+      "role": "jiuweihu1",
+      "path": "game/assets/roles/jiuweihu1_p1.webp",
+      "before": [
+        380,
+        296
+      ],
+      "after": [
+        1047,
+        818
+      ],
+      "match_error": 0.00567,
+      "sha256": "0ab14ff03e7a4416e98a768b7c0125ee915bce819b9b9ff3bc1f06b02c878a46"
+    },
+    {
+      "role": "jueyuandashi5",
+      "path": "game/assets/roles/jueyuandashi5_p1.webp",
+      "before": [
+        380,
+        239
+      ],
+      "after": [
+        797,
+        502
+      ],
+      "match_error": 0.00701,
+      "sha256": "319c4de23b63c63ce88809ad7aa88915eacfc02374b3afd46483ed8c77c441de"
+    },
+    {
+      "role": "laowantong5",
+      "path": "game/assets/roles/laowantong5_p1.webp",
+      "before": [
+        363,
+        380
+      ],
+      "after": [
+        787,
+        822
+      ],
+      "match_error": 0.008,
+      "sha256": "8f0bbd97f06a2c3565347a8ddbb91b94bf279ee8be642830a1f3f05c294d64a4"
+    },
+    {
+      "role": "linchaoying5",
+      "path": "game/assets/roles/linchaoying5_p1.webp",
+      "before": [
+        380,
+        293
+      ],
+      "after": [
+        1234,
+        954
+      ],
+      "match_error": 0.0043,
+      "sha256": "d107addec8747a9df132169fc181dd538872f5dda89e067f4ad4d2a0d2799790"
+    },
+    {
+      "role": "linghuchong5",
+      "path": "game/assets/roles/linghuchong5_p1.webp",
+      "before": [
+        380,
+        315
+      ],
+      "after": [
+        979,
+        813
+      ],
+      "match_error": 0.00799,
+      "sha256": "1cf26ed5d8b86d333feb001d9ec22ff211f793b0c5879c8b9478e12ee8ccd4cd"
+    },
+    {
+      "role": "lishunchen5",
+      "path": "game/assets/roles/lishunchen5_p1.webp",
+      "before": [
+        379,
+        272
+      ],
+      "after": [
+        1287,
+        922
+      ],
+      "match_error": 0.00747,
+      "sha256": "00d9d443e810f6635f81d4f4d9344df6972d4912f4097d779eb38076a116fd14"
+    },
+    {
+      "role": "liubang5",
+      "path": "game/assets/roles/liubang5_p1.webp",
+      "before": [
+        380,
+        356
+      ],
+      "after": [
+        770,
+        722
+      ],
+      "match_error": 0.00594,
+      "sha256": "966df7df1a0f24271bb8713a508409885d3cefefc32592a7f77a5dfd9c3ab954"
+    },
+    {
+      "role": "lixunhuan5",
+      "path": "game/assets/roles/lixunhuan5_p1.webp",
+      "before": [
+        380,
+        263
+      ],
+      "after": [
+        843,
+        585
+      ],
+      "match_error": 0.00821,
+      "sha256": "c8aae79bcc1b8112b080ce7c54d80b248b3ebbd68f8c5a168e26dcc5ce3beb86"
+    },
+    {
+      "role": "longguis1",
+      "path": "game/assets/roles/longguis1_p1.webp",
+      "before": [
+        380,
+        289
+      ],
+      "after": [
+        778,
+        593
+      ],
+      "match_error": 0.00678,
+      "sha256": "44d50cda54153096f3dc5ff5e79b4a4ffdf5c2357a43acfa82d80950c490950d"
+    },
+    {
+      "role": "longshenchonglan5",
+      "path": "game/assets/roles/longshenchonglan5_p1.webp",
+      "before": [
+        380,
+        362
+      ],
+      "after": [
+        806,
+        769
+      ],
+      "match_error": 0.01169,
+      "sha256": "23194e91caf4741b454610c24b41c524f2eb44bf11b1051b2d1dd152a5f3de98"
+    },
+    {
+      "role": "luolongjun5",
+      "path": "game/assets/roles/luolongjun5_p1.webp",
+      "before": [
+        380,
+        362
+      ],
+      "after": [
+        1023,
+        976
+      ],
+      "match_error": 0.01277,
+      "sha256": "034a73c2c69298e7b7fbd00c05cbbf484abdc4e929eea774892b009fd4c70432"
+    },
+    {
+      "role": "luxiaofeng5",
+      "path": "game/assets/roles/luxiaofeng5_p1.webp",
+      "before": [
+        380,
+        298
+      ],
+      "after": [
+        1143,
+        899
+      ],
+      "match_error": 0.0093,
+      "sha256": "8bb288a4f2f1180576968332f95c1f10ad3b7032dc69c6657759a747376f79c3"
+    },
+    {
+      "role": "miaorenfeng5",
+      "path": "game/assets/roles/miaorenfeng5_p1.webp",
+      "before": [
+        380,
+        324
+      ],
+      "after": [
+        863,
+        736
+      ],
+      "match_error": 0.00539,
+      "sha256": "5f97893fec7adaea85dfd55a3206aed140d223aec8497ccec56d3fedd5531333"
+    },
+    {
+      "role": "mobeigai5",
+      "path": "game/assets/roles/mobeigai5_p1.webp",
+      "before": [
+        380,
+        379
+      ],
+      "after": [
+        754,
+        753
+      ],
+      "match_error": 0.00725,
+      "sha256": "7249a8e07a91be8ed9d7c5c708573114799f59524b2a91aef92c11d81470417d"
+    },
+    {
+      "role": "modongfangshengzhu5",
+      "path": "game/assets/roles/modongfangshengzhu5_p1.webp",
+      "before": [
+        323,
+        380
+      ],
+      "after": [
+        662,
+        777
+      ],
+      "match_error": 0.00843,
+      "sha256": "e3bb4a89da7e359b2b5bf4c886faf60a83b9f41fa32d06aa8b54cc06d5d7235c"
+    },
+    {
+      "role": "modongxie5",
+      "path": "game/assets/roles/modongxie5_p1.webp",
+      "before": [
+        346,
+        380
+      ],
+      "after": [
+        721,
+        791
+      ],
+      "match_error": 0.00466,
+      "sha256": "352c957cd3c1dd49040bfecccf0e93d8c6536e58b69d56596e1a98adae42dbd5"
+    },
+    {
+      "role": "moduangongzi5",
+      "path": "game/assets/roles/moduangongzi5_p1.webp",
+      "before": [
+        380,
+        375
+      ],
+      "after": [
+        734,
+        725
+      ],
+      "match_error": 0.0054,
+      "sha256": "9fe30e93c8ad8fc9cdb8fc0ec67f3bdcfdf9646eda7ec20eb0a93888b51123be"
+    },
+    {
+      "role": "moduguchong5",
+      "path": "game/assets/roles/moduguchong5_p1.webp",
+      "before": [
+        380,
+        315
+      ],
+      "after": [
+        979,
+        813
+      ],
+      "match_error": 0.00597,
+      "sha256": "501f6b9177268e53b428d23f0f24094ec848ddbf6df547d45e3be212a3de4fdb"
+    },
+    {
+      "role": "moguojing5",
+      "path": "game/assets/roles/moguojing5_p1.webp",
+      "before": [
+        351,
+        380
+      ],
+      "after": [
+        836,
+        905
+      ],
+      "match_error": 0.00582,
+      "sha256": "c1044895cd4a6a993179ae993fd82afbeea859bd1ba35c557a9fdef1c3c7f7f5"
+    },
+    {
+      "role": "mohufei5",
+      "path": "game/assets/roles/mohufei5_p1.webp",
+      "before": [
+        378,
+        380
+      ],
+      "after": [
+        783,
+        786
+      ],
+      "match_error": 0.00658,
+      "sha256": "c985437b198faaa2c60a3ee953220126c31bc32363aa74c0acd67cbde2099a33"
+    },
+    {
+      "role": "molonglinglong5",
+      "path": "game/assets/roles/molonglinglong5_p1.webp",
+      "before": [
+        357,
+        380
+      ],
+      "after": [
+        978,
+        1041
+      ],
+      "match_error": 0.00616,
+      "sha256": "608ac77cf1d77a298f5f9101dd119f0b051ca7ca89c91804319bd4a9f0ae1011"
+    },
+    {
+      "role": "monandi5",
+      "path": "game/assets/roles/monandi5_p1.webp",
+      "before": [
+        195,
+        380
+      ],
+      "after": [
+        412,
+        800
+      ],
+      "match_error": 0.01036,
+      "sha256": "db16e08ab5697bfb58959e33207c3ec8df64a4a7ab9e52e679a7fdab28d59c14"
+    },
+    {
+      "role": "moqiaofeng5",
+      "path": "game/assets/roles/moqiaofeng5_p1.webp",
+      "before": [
+        380,
+        350
+      ],
+      "after": [
+        1135,
+        1048
+      ],
+      "match_error": 0.00659,
+      "sha256": "a934e5c15989bb0aba2d0563034d5e7548ed15e4c733937e79c6f817d64b6716"
+    },
+    {
+      "role": "mowangchongyang5",
+      "path": "game/assets/roles/mowangchongyang5_p1.webp",
+      "before": [
+        303,
+        380
+      ],
+      "after": [
+        763,
+        954
+      ],
+      "match_error": 0.00543,
+      "sha256": "d03b5bf078f2965e05b5b9bcaefd8500882737f837a17ddb6afb00834f80eb91"
+    },
+    {
+      "role": "mowuji5",
+      "path": "game/assets/roles/mowuji5_p1.webp",
+      "before": [
+        380,
+        364
+      ],
+      "after": [
+        738,
+        708
+      ],
+      "match_error": 0.00958,
+      "sha256": "e935127669e80fd59475256c692178d901c63c7851344709473a7d8a691729a2"
+    },
+    {
+      "role": "moxidu5",
+      "path": "game/assets/roles/moxidu5_p1.webp",
+      "before": [
+        380,
+        310
+      ],
+      "after": [
+        837,
+        684
+      ],
+      "match_error": 0.00802,
+      "sha256": "0e947fad8a03951337042110507ce84bf60a8b837a757155d91f02e956c1a7ab"
+    },
+    {
+      "role": "moyangdiao5",
+      "path": "game/assets/roles/moyangdiao5_p1.webp",
+      "before": [
+        355,
+        380
+      ],
+      "after": [
+        898,
+        960
+      ],
+      "match_error": 0.00821,
+      "sha256": "c224c3c971e7b6dac3afc09c23b9ee786717f1458b02b716a49d717f1d64920f"
+    },
+    {
+      "role": "moyegucheng5",
+      "path": "game/assets/roles/moyegucheng5_p1.webp",
+      "before": [
+        380,
+        291
+      ],
+      "after": [
+        757,
+        581
+      ],
+      "match_error": 0.00826,
+      "sha256": "b434de7a460a29d15b600585bdb91588516c22b9596bfcc2deb71115949a4d2a"
+    },
+    {
+      "role": "moyushugongzhu5",
+      "path": "game/assets/roles/moyushugongzhu5_p1.webp",
+      "before": [
+        380,
+        309
+      ],
+      "after": [
+        1021,
+        832
+      ],
+      "match_error": 0.00717,
+      "sha256": "738363699fbfd68a4c3831e9683e426e25686c4f5159f91f745b3e97a498ab3f"
+    },
+    {
+      "role": "muguiying5",
+      "path": "game/assets/roles/muguiying5_p1.webp",
+      "before": [
+        380,
+        273
+      ],
+      "after": [
+        853,
+        613
+      ],
+      "match_error": 0.00821,
+      "sha256": "a1db1e69bc303d0bec7794bb5232b7970ea0b6b7d0a8b7329075c7bfe4eac04a"
+    },
+    {
+      "role": "mujianping5",
+      "path": "game/assets/roles/mujianping5_p1.webp",
+      "before": [
+        380,
+        287
+      ],
+      "after": [
+        769,
+        582
+      ],
+      "match_error": 0.00661,
+      "sha256": "4e05378692bfb3e4a3d3528ef70a578d376eaa1f8eb5957b74353eeaa1e26d3d"
+    },
+    {
+      "role": "murongfu5",
+      "path": "game/assets/roles/murongfu5_p1.webp",
+      "before": [
+        355,
+        380
+      ],
+      "after": [
+        806,
+        861
+      ],
+      "match_error": 0.00887,
+      "sha256": "4a7fd982653c650b70799524e9356c17060103e40bdfbfbd4cfadc377f94c865"
+    },
+    {
+      "role": "nanhaieshen5",
+      "path": "game/assets/roles/nanhaieshen5_p1.webp",
+      "before": [
+        380,
+        370
+      ],
+      "after": [
+        916,
+        892
+      ],
+      "match_error": 0.00641,
+      "sha256": "2519b0fdc777d59589f54c11e06c4f7b877b9c69f5dd03d578fa4645357753e2"
+    },
+    {
+      "role": "ajiu2",
+      "path": "game/assets/roles/native_r10/ajiu2_p1.webp",
+      "before": [
+        345,
+        380
+      ],
+      "after": [
+        556,
+        611
+      ],
+      "match_error": 0.00355,
+      "sha256": "30cc56a64e284956b14e1b4aef52535594d7fe5e6523493ac55c4ba1761ebda6"
+    },
+    {
+      "role": "ajiu3",
+      "path": "game/assets/roles/native_r10/ajiu3_p1.webp",
+      "before": [
+        380,
+        351
+      ],
+      "after": [
+        669,
+        618
+      ],
+      "match_error": 0.00402,
+      "sha256": "0ca52e87a037f26e66f2691abbef9ed504f7273b406ccc147cab8b60e27d56ec"
+    },
+    {
+      "role": "azhu5",
+      "path": "game/assets/roles/native_r10/azhu5_p1.webp",
+      "before": [
+        341,
+        380
+      ],
+      "after": [
+        686,
+        763
+      ],
+      "match_error": 0.00771,
+      "sha256": "3e1b2bb1a5c3f4d729d5e5f03e0f561f6ecf3810ea421e3389e106e77706d8fe"
+    },
+    {
+      "role": "chengkun2",
+      "path": "game/assets/roles/native_r10/chengkun2_p1.webp",
+      "before": [
+        325,
+        380
+      ],
+      "after": [
+        485,
+        567
+      ],
+      "match_error": 0.00416,
+      "sha256": "ed713085f5ec2c4c501fdd8c95ee765487b4b49f3f96bd852063979a61fecd49"
+    },
+    {
+      "role": "chengkun3",
+      "path": "game/assets/roles/native_r10/chengkun3_p1.webp",
+      "before": [
+        327,
+        379
+      ],
+      "after": [
+        485,
+        563
+      ],
+      "match_error": 0.00651,
+      "sha256": "4a28bdbcdd399cebf6028c3be140ac68b19069495ad4a81c71f72d31763d828f"
+    },
+    {
+      "role": "daerba2",
+      "path": "game/assets/roles/native_r10/daerba2_p1.webp",
+      "before": [
+        380,
+        358
+      ],
+      "after": [
+        658,
+        621
+      ],
+      "match_error": 0.00424,
+      "sha256": "e55cca5aaabb3c8882ab3f508aa071f4413c673dddf52e2fdd922a9fd2fa3d85"
+    },
+    {
+      "role": "daerba3",
+      "path": "game/assets/roles/native_r10/daerba3_p1.webp",
+      "before": [
+        380,
+        296
+      ],
+      "after": [
+        879,
+        687
+      ],
+      "match_error": 0.00513,
+      "sha256": "62df781829de376ee54b60549de313311f670108cbb32c4931b24d29474cf840"
+    },
+    {
+      "role": "daoguer2",
+      "path": "game/assets/roles/native_r10/daoguer2_p1.webp",
+      "before": [
+        259,
+        380
+      ],
+      "after": [
+        407,
+        596
+      ],
+      "match_error": 0.00405,
+      "sha256": "c167c7a35b9a81ff4b9c8c420e5838ca5359ed02581fd2ffda3fa2befe6cf82a"
+    },
+    {
+      "role": "daoguer3",
+      "path": "game/assets/roles/native_r10/daoguer3_p1.webp",
+      "before": [
+        277,
+        380
+      ],
+      "after": [
+        436,
+        596
+      ],
+      "match_error": 0.0042,
+      "sha256": "d0a1cb27b0ec5de2c5ddc9af1d409c617c1dac1d5291ded9a41ab0f60a7932e6"
+    },
+    {
+      "role": "daoguyi2",
+      "path": "game/assets/roles/native_r10/daoguyi2_p1.webp",
+      "before": [
+        230,
+        379
+      ],
+      "after": [
+        358,
+        590
+      ],
+      "match_error": 0.00433,
+      "sha256": "8a444823344620be960b8c7b942e0a0cc719669df8dd6cc450bc0f3b729bcd66"
+    },
+    {
+      "role": "daoguyi3",
+      "path": "game/assets/roles/native_r10/daoguyi3_p1.webp",
+      "before": [
+        222,
+        380
+      ],
+      "after": [
+        379,
+        648
+      ],
+      "match_error": 0.00439,
+      "sha256": "c8dcf901c009424baa90a12b00029fcbfb3aa59a54263f02e7ac94ee813fcc1c"
+    },
+    {
+      "role": "daoshier3",
+      "path": "game/assets/roles/native_r10/daoshier3_p1.webp",
+      "before": [
+        380,
+        370
+      ],
+      "after": [
+        671,
+        654
+      ],
+      "match_error": 0.00377,
+      "sha256": "986db7c5451a8a3e14068c0d9d8bf720f5a01e7e986251337217fff31e971c6e"
+    },
+    {
+      "role": "daoshisan2",
+      "path": "game/assets/roles/native_r10/daoshisan2_p1.webp",
+      "before": [
+        298,
+        380
+      ],
+      "after": [
+        453,
+        577
+      ],
+      "match_error": 0.00415,
+      "sha256": "f9501370e3347fdc7f78d0dee7199b23cf74e33df4c449bda4ccdcb10635c217"
+    },
+    {
+      "role": "daoshisan3",
+      "path": "game/assets/roles/native_r10/daoshisan3_p1.webp",
+      "before": [
+        306,
+        380
+      ],
+      "after": [
+        465,
+        577
+      ],
+      "match_error": 0.00472,
+      "sha256": "40f7fb5a0f11c7f74a9f26fe99d4fc567895cbaf1d5c64b8f91eabdf48fa1d6d"
+    },
+    {
+      "role": "daoshiyi3",
+      "path": "game/assets/roles/native_r10/daoshiyi3_p1.webp",
+      "before": [
+        305,
+        380
+      ],
+      "after": [
+        537,
+        669
+      ],
+      "match_error": 0.00444,
+      "sha256": "44d2e6d977a6c988919d10b96711484f847f2e608614483b4b65b45a5d740af6"
+    },
+    {
+      "role": "dingxianshitai5",
+      "path": "game/assets/roles/native_r10/dingxianshitai5_p1.webp",
+      "before": [
+        357,
+        380
+      ],
+      "after": [
+        753,
+        801
+      ],
+      "match_error": 0.00567,
+      "sha256": "478695184970482507cc10c90b0f57ecb41d3b6c59c8dd6cea58c7f573435f2f"
+    },
+    {
+      "role": "duanyu3",
+      "path": "game/assets/roles/native_r10/duanyu3_p1.webp",
+      "before": [
+        285,
+        379
+      ],
+      "after": [
+        447,
+        595
+      ],
+      "match_error": 0.00593,
+      "sha256": "4db1eb45ab8f961f36ea4fa788a2125490322a16588bb93f2c75e6a2f7057e2e"
+    },
+    {
+      "role": "duanyu4",
+      "path": "game/assets/roles/native_r10/duanyu4_p1.webp",
+      "before": [
+        279,
+        380
+      ],
+      "after": [
+        459,
+        625
+      ],
+      "match_error": 0.00656,
+      "sha256": "4d73a6eb79422eaf59b1ec946899758525c2d423c359ed20b348618032efd0a4"
+    },
+    {
+      "role": "fanyao5",
+      "path": "game/assets/roles/native_r10/fanyao5_p1.webp",
+      "before": [
+        274,
+        380
+      ],
+      "after": [
+        764,
+        1056
+      ],
+      "match_error": 0.00485,
+      "sha256": "89a3e79882a07feac8983a61ef99e490cc1d44c1f9d635a434fad54369c3d698"
+    },
+    {
+      "role": "gaibangdizier2",
+      "path": "game/assets/roles/native_r10/gaibangdizier2_p1.webp",
+      "before": [
+        373,
+        380
+      ],
+      "after": [
+        540,
+        549
+      ],
+      "match_error": 0.00391,
+      "sha256": "5ebebaffb774928598c473897b77598b0c44e7170d39fda8cb3433b633f5fcbf"
+    },
+    {
+      "role": "gaibangdizier3",
+      "path": "game/assets/roles/native_r10/gaibangdizier3_p1.webp",
+      "before": [
+        380,
+        379
+      ],
+      "after": [
+        550,
+        549
+      ],
+      "match_error": 0.00479,
+      "sha256": "956707c26afd2f68f2e55ac7a03f264bca5b78c0b50940a32b1be568188cff64"
+    },
+    {
+      "role": "gaibangdizisan3",
+      "path": "game/assets/roles/native_r10/gaibangdizisan3_p1.webp",
+      "before": [
+        344,
+        380
+      ],
+      "after": [
+        580,
+        640
+      ],
+      "match_error": 0.00471,
+      "sha256": "cc3a5fc69b249118c9c50102667b79103528db5825cbc6d1e80d07f585004daf"
+    },
+    {
+      "role": "gaibangdiziyi2",
+      "path": "game/assets/roles/native_r10/gaibangdiziyi2_p1.webp",
+      "before": [
+        229,
+        380
+      ],
+      "after": [
+        364,
+        604
+      ],
+      "match_error": 0.00519,
+      "sha256": "e5b918d3362325f8e22021fabe29ab08c92902f0cf0446e572e84ef8e1d4fa5d"
+    },
+    {
+      "role": "gaibangdiziyi3",
+      "path": "game/assets/roles/native_r10/gaibangdiziyi3_p1.webp",
+      "before": [
+        233,
+        380
+      ],
+      "after": [
+        382,
+        622
+      ],
+      "match_error": 0.00576,
+      "sha256": "a0c5b885963d21ab87d280512598c2cab2f84dd32313e1e7a4b10a43360470cc"
+    },
+    {
+      "role": "guofu2",
+      "path": "game/assets/roles/native_r10/guofu2_p1.webp",
+      "before": [
+        322,
+        380
+      ],
+      "after": [
+        494,
+        582
+      ],
+      "match_error": 0.0045,
+      "sha256": "e8c11e4c88fbfa41cd3532c71dec3b546df5a18a3bfc3300b7fd382b654f829a"
+    },
+    {
+      "role": "guofu3",
+      "path": "game/assets/roles/native_r10/guofu3_p1.webp",
+      "before": [
+        343,
+        380
+      ],
+      "after": [
+        576,
+        637
+      ],
+      "match_error": 0.00499,
+      "sha256": "e5eef7f8144cacf5499a9b5be50e92447b01b911bd233590596a38a474c8bdd3"
+    },
+    {
+      "role": "guojing3",
+      "path": "game/assets/roles/native_r10/guojing3_p1.webp",
+      "before": [
+        240,
+        380
+      ],
+      "after": [
+        395,
+        625
+      ],
+      "match_error": 0.0044,
+      "sha256": "ad0c870ee8faa1052f589ae85efef70fee99f12dbd7f4a8bd580dfd3f6033bf9"
+    },
+    {
+      "role": "guojing4",
+      "path": "game/assets/roles/native_r10/guojing4_p1.webp",
+      "before": [
+        255,
+        380
+      ],
+      "after": [
+        421,
+        625
+      ],
+      "match_error": 0.00558,
+      "sha256": "c18de07d6e2690197aecb47ebba43f64f79a1e5102dde0796437e7fb3f5b1ebb"
+    },
+    {
+      "role": "guoxiang2",
+      "path": "game/assets/roles/native_r10/guoxiang2_p1.webp",
+      "before": [
+        273,
+        380
+      ],
+      "after": [
+        447,
+        620
+      ],
+      "match_error": 0.00696,
+      "sha256": "96a3ae32af98be409a5775713fea9593365bc3a5b5d37016a54698a3e783317a"
+    },
+    {
+      "role": "guoxiang3",
+      "path": "game/assets/roles/native_r10/guoxiang3_p1.webp",
+      "before": [
+        279,
+        380
+      ],
+      "after": [
+        462,
+        628
+      ],
+      "match_error": 0.00818,
+      "sha256": "8cb0f79484fb1a2a90c9a6b11676768e382774e044f3b2d9ff22c4c0aedacc4f"
+    },
+    {
+      "role": "heiyirener3",
+      "path": "game/assets/roles/native_r10/heiyirener3_p1.webp",
+      "before": [
+        311,
+        380
+      ],
+      "after": [
+        470,
+        573
+      ],
+      "match_error": 0.00355,
+      "sha256": "1290835b35ffed2d7be9d194854403cc216472c127857a655e27f394c0eaa6cd"
+    },
+    {
+      "role": "heiyirenyi3",
+      "path": "game/assets/roles/native_r10/heiyirenyi3_p1.webp",
+      "before": [
+        270,
+        380
+      ],
+      "after": [
+        405,
+        570
+      ],
+      "match_error": 0.00568,
+      "sha256": "53e28fd72d433ad41915633afc1ba48849feb60f93dc8512b706594e7b732534"
+    },
+    {
+      "role": "heshanger2",
+      "path": "game/assets/roles/native_r10/heshanger2_p1.webp",
+      "before": [
+        380,
+        337
+      ],
+      "after": [
+        620,
+        550
+      ],
+      "match_error": 0.0029,
+      "sha256": "e78d56bffc621e98607006e0a6d9e6419e7d650801465e71790c6ccbfd1391d0"
+    },
+    {
+      "role": "heshangsan2",
+      "path": "game/assets/roles/native_r10/heshangsan2_p1.webp",
+      "before": [
+        166,
+        380
+      ],
+      "after": [
+        218,
+        498
+      ],
+      "match_error": 0.00611,
+      "sha256": "46376677c4132266f89626d132076f057e143164fb0848c79803794d8521a306"
+    },
+    {
+      "role": "heshangsan3",
+      "path": "game/assets/roles/native_r10/heshangsan3_p1.webp",
+      "before": [
+        175,
+        380
+      ],
+      "after": [
+        230,
+        499
+      ],
+      "match_error": 0.00744,
+      "sha256": "657020ed84bb4ed5fa6719c86827d206435359faa354de6f517791bd5b76871f"
+    },
+    {
+      "role": "heshangyi2",
+      "path": "game/assets/roles/native_r10/heshangyi2_p1.webp",
+      "before": [
+        380,
+        365
+      ],
+      "after": [
+        544,
+        523
+      ],
+      "match_error": 0.00311,
+      "sha256": "eef648573737f4083cb1cff2ec003e35a973afe4f5a9944348b9cab83e3cf047"
+    },
+    {
+      "role": "heshangyi3",
+      "path": "game/assets/roles/native_r10/heshangyi3_p1.webp",
+      "before": [
+        380,
+        352
+      ],
+      "after": [
+        579,
+        537
+      ],
+      "match_error": 0.0037,
+      "sha256": "0ba6a8c8ab271c5789827ee27df10f2f52ca23ad01326ca30eadfeb563629ae0"
+    },
+    {
+      "role": "honglingbo2",
+      "path": "game/assets/roles/native_r10/honglingbo2_p1.webp",
+      "before": [
+        350,
+        379
+      ],
+      "after": [
+        610,
+        661
+      ],
+      "match_error": 0.00434,
+      "sha256": "01d706744f403885726a98a32544a11fb48c53f0119c012eb5c25e2738ee9753"
+    },
+    {
+      "role": "huangrong3",
+      "path": "game/assets/roles/native_r10/huangrong3_p1.webp",
+      "before": [
+        380,
+        361
+      ],
+      "after": [
+        615,
+        585
+      ],
+      "match_error": 0.00481,
+      "sha256": "8b8b6d26406d4df9d9dddf6a521acc5ca1f2c14d2a46ea049b97e3cc22a37eaf"
+    },
+    {
+      "role": "huangrong4",
+      "path": "game/assets/roles/native_r10/huangrong4_p1.webp",
+      "before": [
+        357,
+        379
+      ],
+      "after": [
+        587,
+        624
+      ],
+      "match_error": 0.00678,
+      "sha256": "ddcccb4c4e794a14cf8641576946c1ee4eef9c86c0b7f9c999ef8d7cea5914f2"
+    },
+    {
+      "role": "huangrong5",
+      "path": "game/assets/roles/native_r10/huangrong5_p1.webp",
+      "before": [
+        327,
+        380
+      ],
+      "after": [
+        776,
+        901
+      ],
+      "match_error": 0.00725,
+      "sha256": "845219bd0d7c7cb3ee7163a8268432172c457b9460cceb9d85eefed4f04a52a0"
+    },
+    {
+      "role": "jinguoxiaowangye2",
+      "path": "game/assets/roles/native_r10/jinguoxiaowangye2_p1.webp",
+      "before": [
+        299,
+        380
+      ],
+      "after": [
+        433,
+        549
+      ],
+      "match_error": 0.00573,
+      "sha256": "2609b296a1496893d83e3bdd299026ece2f7694516f4419ae8c7533b44c9ed52"
+    },
+    {
+      "role": "jinmaoshiwang3",
+      "path": "game/assets/roles/native_r10/jinmaoshiwang3_p1.webp",
+      "before": [
+        380,
+        329
+      ],
+      "after": [
+        712,
+        617
+      ],
+      "match_error": 0.00653,
+      "sha256": "186fab283d21bc8be33cd0a6f110625ba595cd0e8f9aecc9b71384b0f56c1225"
+    },
+    {
+      "role": "jiumozhi2",
+      "path": "game/assets/roles/native_r10/jiumozhi2_p1.webp",
+      "before": [
+        194,
+        379
+      ],
+      "after": [
+        300,
+        587
+      ],
+      "match_error": 0.00747,
+      "sha256": "f9af5650ccf8aee2dda952e05081c7e644a73bb2618571364a3d0eb1e3ee4b3d"
+    },
+    {
+      "role": "jiumozhi3",
+      "path": "game/assets/roles/native_r10/jiumozhi3_p1.webp",
+      "before": [
+        209,
+        380
+      ],
+      "after": [
+        364,
+        660
+      ],
+      "match_error": 0.00831,
+      "sha256": "d386492ff87c91b3db35f32899e9ae9000986bb19bf47888b90251ba3fcd1882"
+    },
+    {
+      "role": "laowantong3",
+      "path": "game/assets/roles/native_r10/laowantong3_p1.webp",
+      "before": [
+        347,
+        380
+      ],
+      "after": [
+        539,
+        589
+      ],
+      "match_error": 0.00551,
+      "sha256": "a57b9603c895931a9f384732071e8030eba8151ce7d21bf7f84031c0435ebc80"
+    },
+    {
+      "role": "laowantong4",
+      "path": "game/assets/roles/native_r10/laowantong4_p1.webp",
+      "before": [
+        340,
+        380
+      ],
+      "after": [
+        568,
+        634
+      ],
+      "match_error": 0.00703,
+      "sha256": "23aac8695de188803e7ddf06d022e7e7defede1a2185c949d224176ae9527ba2"
+    },
+    {
+      "role": "limochou3",
+      "path": "game/assets/roles/native_r10/limochou3_p1.webp",
+      "before": [
+        210,
+        380
+      ],
+      "after": [
+        381,
+        689
+      ],
+      "match_error": 0.00655,
+      "sha256": "66ef5ac64aab8b8e90efd4ab5979af33a3d1c2d96f4abe433a385041da0576c4"
+    },
+    {
+      "role": "linghuchong3",
+      "path": "game/assets/roles/native_r10/linghuchong3_p1.webp",
+      "before": [
+        380,
+        294
+      ],
+      "after": [
+        846,
+        655
+      ],
+      "match_error": 0.00484,
+      "sha256": "c6b327c16bc625fffb52b0a9ff2677bef93688f59f1473fe94e6a598a4950038"
+    },
+    {
+      "role": "liqiushui5",
+      "path": "game/assets/roles/native_r10/liqiushui5_p1.webp",
+      "before": [
+        376,
+        380
+      ],
+      "after": [
+        771,
+        779
+      ],
+      "match_error": 0.00494,
+      "sha256": "19e2e4873e46a518a54a5658bea175af7243303487475b12ca216024d83ee26d"
+    },
+    {
+      "role": "menggu2",
+      "path": "game/assets/roles/native_r10/menggu2_p1.webp",
+      "before": [
+        380,
+        331
+      ],
+      "after": [
+        556,
+        485
+      ],
+      "match_error": 0.00603,
+      "sha256": "6c11ec9d902f089649330de0965857409332787cf8b9418eb7a7dd0aa140dc3f"
+    },
+    {
+      "role": "menggu3",
+      "path": "game/assets/roles/native_r10/menggu3_p1.webp",
+      "before": [
+        380,
+        342
+      ],
+      "after": [
+        557,
+        502
+      ],
+      "match_error": 0.00632,
+      "sha256": "e877d5e90eb31ae51d12b20dbbed603567537c27b0073a107706e7ddf82c9c73"
+    },
+    {
+      "role": "miaorenfeng4",
+      "path": "game/assets/roles/native_r10/miaorenfeng4_p1.webp",
+      "before": [
+        380,
+        362
+      ],
+      "after": [
+        601,
+        573
+      ],
+      "match_error": 0.00489,
+      "sha256": "907a1d507df7aea52035204fd1fa8f3f22f9881da1b724098ee1a004bc1707e5"
+    },
+    {
+      "role": "miaoruolan5",
+      "path": "game/assets/roles/native_r10/miaoruolan5_p1.webp",
+      "before": [
+        235,
+        380
+      ],
+      "after": [
+        473,
+        763
+      ],
+      "match_error": 0.0102,
+      "sha256": "0b539557847158dd77655a4b05338da6ca5c52345483b4a9c5c8db84d8e49d3e"
+    },
+    {
+      "role": "miejueshitai3",
+      "path": "game/assets/roles/native_r10/miejueshitai3_p1.webp",
+      "before": [
+        193,
+        380
+      ],
+      "after": [
+        348,
+        685
+      ],
+      "match_error": 0.00435,
+      "sha256": "4893441703ed576fae55c33ec6336b2eb64a31e91c264ece76760a30235dd1a8"
+    },
+    {
+      "role": "miejueshitai5",
+      "path": "game/assets/roles/native_r10/miejueshitai5_p1.webp",
+      "before": [
+        313,
+        380
+      ],
+      "after": [
+        688,
+        833
+      ],
+      "match_error": 0.0062,
+      "sha256": "1acf125a5e05532b5ebe0b2970802dc51d74f933b7c79e87935a70051a49d231"
+    },
+    {
+      "role": "moda4",
+      "path": "game/assets/roles/native_r10/moda4_p1.webp",
+      "before": [
+        339,
+        380
+      ],
+      "after": [
+        658,
+        737
+      ],
+      "match_error": 0.00381,
+      "sha256": "7e5040a09831247d5293758745ac65ae904bf96825671c81f97e0e897c5b71d0"
+    },
+    {
+      "role": "murongfu2",
+      "path": "game/assets/roles/native_r10/murongfu2_p1.webp",
+      "before": [
+        321,
+        380
+      ],
+      "after": [
+        475,
+        562
+      ],
+      "match_error": 0.00532,
+      "sha256": "e7a71a680466fd5a95b2894fcd9f47d9405b6d67010ba02b43126388619709e9"
+    },
+    {
+      "role": "murongfu3",
+      "path": "game/assets/roles/native_r10/murongfu3_p1.webp",
+      "before": [
+        331,
+        380
+      ],
+      "after": [
+        578,
+        663
+      ],
+      "match_error": 0.00613,
+      "sha256": "2c23cab5a38bde274f130d56f3600e1c38af299cf162b821466a93b5c06452db"
+    },
+    {
+      "role": "muwanqing2",
+      "path": "game/assets/roles/native_r10/muwanqing2_p1.webp",
+      "before": [
+        251,
+        380
+      ],
+      "after": [
+        319,
+        482
+      ],
+      "match_error": 0.00508,
+      "sha256": "f0b095f41c18b76d5a4bcd0c466112f48d005bbf53ed36213fd8e308c198135d"
+    },
+    {
+      "role": "qiaofeng3",
+      "path": "game/assets/roles/native_r10/qiaofeng3_p1.webp",
+      "before": [
+        318,
+        380
+      ],
+      "after": [
+        571,
+        681
+      ],
+      "match_error": 0.0053,
+      "sha256": "a2c8f5a96328e09f3a8e8b2364b144833c6f7121073153bab9e72178339aa138"
+    },
+    {
+      "role": "qiaofeng4",
+      "path": "game/assets/roles/native_r10/qiaofeng4_p1.webp",
+      "before": [
+        375,
+        380
+      ],
+      "after": [
+        676,
+        684
+      ],
+      "match_error": 0.00592,
+      "sha256": "96ae4dfbc2eede6aad876324c92609e488a54a47cabfb6e1828bf7d91684b8b4"
+    },
+    {
+      "role": "renwoxing3",
+      "path": "game/assets/roles/native_r10/renwoxing3_p1.webp",
+      "before": [
+        330,
+        380
+      ],
+      "after": [
+        438,
+        504
+      ],
+      "match_error": 0.00528,
+      "sha256": "2bdaf99bd7a95ce1122931181eb3bfd99b26325709a8ea15968198570715e7d5"
+    },
+    {
+      "role": "renyingying3",
+      "path": "game/assets/roles/native_r10/renyingying3_p1.webp",
+      "before": [
+        340,
+        380
+      ],
+      "after": [
+        532,
+        593
+      ],
+      "match_error": 0.00454,
+      "sha256": "bc7c6903663ce581363f4e7efe37885f06d2e1e5925db8eb703d4e775dbefead"
+    },
+    {
+      "role": "renyingying5",
+      "path": "game/assets/roles/native_r10/renyingying5_p1.webp",
+      "before": [
+        361,
+        379
+      ],
+      "after": [
+        672,
+        706
+      ],
+      "match_error": 0.00704,
+      "sha256": "cdc9db66a5a90dcf0ee2a1ca85844f3987fa4171c12fb5c2ea5b208fd4075639"
+    },
+    {
+      "role": "suxinghe2",
+      "path": "game/assets/roles/native_r10/suxinghe2_p1.webp",
+      "before": [
+        266,
+        380
+      ],
+      "after": [
+        402,
+        573
+      ],
+      "match_error": 0.00531,
+      "sha256": "121ef9810334bf4a37348c19e1dafc734182639e364fc98423927b37b0c10f31"
+    },
+    {
+      "role": "suxinghe5",
+      "path": "game/assets/roles/native_r10/suxinghe5_p1.webp",
+      "before": [
+        318,
+        380
+      ],
+      "after": [
+        784,
+        934
+      ],
+      "match_error": 0.00408,
+      "sha256": "0a17ac22487cf39ba89c766d13e3896ec85b8e64a8f63443498f127d0aad30b5"
+    },
+    {
+      "role": "taoguliuxiangan2",
+      "path": "game/assets/roles/native_r10/taoguliuxiangan2_p1.webp",
+      "before": [
+        380,
+        365
+      ],
+      "after": [
+        605,
+        582
+      ],
+      "match_error": 0.00407,
+      "sha256": "1a0365dae5d9f9dceedd704abc6420b9b73f4c7e6e8a86a9630986a5b6ca60fd"
+    },
+    {
+      "role": "taoguliuxiangen2",
+      "path": "game/assets/roles/native_r10/taoguliuxiangen2_p1.webp",
+      "before": [
+        300,
+        380
+      ],
+      "after": [
+        452,
+        571
+      ],
+      "match_error": 0.00394,
+      "sha256": "f7cf7a3fb0df54b3316cc9575dbad54dda83b02a4cfb62eff1310e69a5812967"
+    },
+    {
+      "role": "taoguliuxianhua2",
+      "path": "game/assets/roles/native_r10/taoguliuxianhua2_p1.webp",
+      "before": [
+        330,
+        380
+      ],
+      "after": [
+        432,
+        497
+      ],
+      "match_error": 0.00609,
+      "sha256": "ea58d2567c830a2c4d2730e6e3fe280a089fcae67a53f376499cc9d60d768c73"
+    },
+    {
+      "role": "taoguliuxianshi2",
+      "path": "game/assets/roles/native_r10/taoguliuxianshi2_p1.webp",
+      "before": [
+        235,
+        380
+      ],
+      "after": [
+        373,
+        603
+      ],
+      "match_error": 0.00615,
+      "sha256": "1be2a9a3571706676543ce8f692cad8d8a760752baf7273fa16de2aaff0e3670"
+    },
+    {
+      "role": "taoguliuxianye2",
+      "path": "game/assets/roles/native_r10/taoguliuxianye2_p1.webp",
+      "before": [
+        296,
+        380
+      ],
+      "after": [
+        437,
+        561
+      ],
+      "match_error": 0.00547,
+      "sha256": "432697a503b02e527125804c8adaaf625a4751caed3c2c7cd8c348de5b1b3f0d"
+    },
+    {
+      "role": "taoguliuxianzhi2",
+      "path": "game/assets/roles/native_r10/taoguliuxianzhi2_p1.webp",
+      "before": [
+        239,
+        380
+      ],
+      "after": [
+        380,
+        602
+      ],
+      "match_error": 0.00529,
+      "sha256": "3c31f758c8111d729bad265ef4beb4b4e4e8bd682d215375c989cd950e5c0c29"
+    },
+    {
+      "role": "tianboguang2",
+      "path": "game/assets/roles/native_r10/tianboguang2_p1.webp",
+      "before": [
+        330,
+        380
+      ],
+      "after": [
+        525,
+        604
+      ],
+      "match_error": 0.00342,
+      "sha256": "572f28996070e3ef25d1a704e8e57f1a2ccf371d8650035d40cbe34a399a70c1"
+    },
+    {
+      "role": "tianboguang3",
+      "path": "game/assets/roles/native_r10/tianboguang3_p1.webp",
+      "before": [
+        337,
+        380
+      ],
+      "after": [
+        534,
+        602
+      ],
+      "match_error": 0.00401,
+      "sha256": "6dd1d8a69590c186e2e097ac9095ce986fcc7355e33851f734271153e4bea6e3"
+    },
+    {
+      "role": "tianmendaoren3",
+      "path": "game/assets/roles/native_r10/tianmendaoren3_p1.webp",
+      "before": [
+        219,
+        380
+      ],
+      "after": [
+        372,
+        645
+      ],
+      "match_error": 0.00523,
+      "sha256": "0fddf74df05f36584a1f376035145e0b09ca77deb27168d2dadc7c77155c45a2"
+    },
+    {
+      "role": "tianshanlaolao3",
+      "path": "game/assets/roles/native_r10/tianshanlaolao3_p1.webp",
+      "before": [
+        271,
+        380
+      ],
+      "after": [
+        468,
+        655
+      ],
+      "match_error": 0.00614,
+      "sha256": "3f90c3e0863fbb1c205cb811f02c9e4b536018924ab3b15ce83d96694ac2a987"
+    },
+    {
+      "role": "tianshanlaolao4",
+      "path": "game/assets/roles/native_r10/tianshanlaolao4_p1.webp",
+      "before": [
+        199,
+        380
+      ],
+      "after": [
+        469,
+        892
+      ],
+      "match_error": 0.00696,
+      "sha256": "7e3ad4d9ac9b4136b1818d9b3403dce8d27f73a2401efbe89d173b1e8739eb8b"
+    },
+    {
+      "role": "tianshanlaolao5",
+      "path": "game/assets/roles/native_r10/tianshanlaolao5_p1.webp",
+      "before": [
+        343,
+        380
+      ],
+      "after": [
+        882,
+        975
+      ],
+      "match_error": 0.00818,
+      "sha256": "05791bc5040425d65b3d6d0ecad031c492e5da126a7778d87fc48c2ce5cac27b"
+    },
+    {
+      "role": "wangchongyang3",
+      "path": "game/assets/roles/native_r10/wangchongyang3_p1.webp",
+      "before": [
+        311,
+        380
+      ],
+      "after": [
+        593,
+        724
+      ],
+      "match_error": 0.00296,
+      "sha256": "7883b148140a1f013aa95a847f78580f671b2167fd8ccb1bb9b5e649a5c9ba23"
+    },
+    {
+      "role": "wangyuyan4",
+      "path": "game/assets/roles/native_r10/wangyuyan4_p1.webp",
+      "before": [
+        245,
+        379
+      ],
+      "after": [
+        400,
+        619
+      ],
+      "match_error": 0.00862,
+      "sha256": "9a4777a23eee0668f4cb6ce6cefec67a89b1fbafc6af928e6298aa961511779f"
+    },
+    {
+      "role": "wangyuyan5",
+      "path": "game/assets/roles/native_r10/wangyuyan5_p1.webp",
+      "before": [
+        379,
+        380
+      ],
+      "after": [
+        863,
+        865
+      ],
+      "match_error": 0.00912,
+      "sha256": "e8515455dfdb3f8f781fa34e5243c10044bd880eba8d272c663d71edb9269967"
+    },
+    {
+      "role": "wanyanaguda2",
+      "path": "game/assets/roles/native_r10/wanyanaguda2_p1.webp",
+      "before": [
+        380,
+        303
+      ],
+      "after": [
+        729,
+        583
+      ],
+      "match_error": 0.004,
+      "sha256": "8ae65cd877716f7a74f419938c36f988e093b9af9923142755f941f4af75a60c"
+    },
+    {
+      "role": "wanyanaguda3",
+      "path": "game/assets/roles/native_r10/wanyanaguda3_p1.webp",
+      "before": [
+        380,
+        291
+      ],
+      "after": [
+        823,
+        631
+      ],
+      "match_error": 0.00572,
+      "sha256": "aa1839bf58722e69c9adcb1b9d558a6b37377288176e632d3fa9c0fc9aa96e95"
+    },
+    {
+      "role": "wudujiaozhu2",
+      "path": "game/assets/roles/native_r10/wudujiaozhu2_p1.webp",
+      "before": [
+        214,
+        380
+      ],
+      "after": [
+        328,
+        582
+      ],
+      "match_error": 0.00598,
+      "sha256": "9937334b486052fe136bb43c09f460c5e1dbadc92e1b7916c0983239f8fbd6bd"
+    },
+    {
+      "role": "wudujiaozhu3",
+      "path": "game/assets/roles/native_r10/wudujiaozhu3_p1.webp",
+      "before": [
+        212,
+        380
+      ],
+      "after": [
+        338,
+        604
+      ],
+      "match_error": 0.00662,
+      "sha256": "2484e28a03897fd2ff66f525ff05fc7c35ceb2f9f3d2f2f21f75b884c03e3c2e"
+    },
+    {
+      "role": "wudujiaozhu5",
+      "path": "game/assets/roles/native_r10/wudujiaozhu5_p1.webp",
+      "before": [
+        337,
+        380
+      ],
+      "after": [
+        573,
+        645
+      ],
+      "match_error": 0.00897,
+      "sha256": "64a6bd00e4f090e49bbb22fc998dfd8e03e8454f173f4240a7f760e655be836a"
+    },
+    {
+      "role": "xiangwentian3",
+      "path": "game/assets/roles/native_r10/xiangwentian3_p1.webp",
+      "before": [
+        282,
+        380
+      ],
+      "after": [
+        409,
+        550
+      ],
+      "match_error": 0.00559,
+      "sha256": "72cd1ec4c6c881891cff257f955dfa3cb4ff662e090b64889ca5793c58d9e0e2"
+    },
+    {
+      "role": "xiangwentian4",
+      "path": "game/assets/roles/native_r10/xiangwentian4_p1.webp",
+      "before": [
+        281,
+        380
+      ],
+      "after": [
+        442,
+        597
+      ],
+      "match_error": 0.0064,
+      "sha256": "70e1faf83133406b1a903618ca2a76c023710bb9f12c403c7a80a695f8c8953d"
+    },
+    {
+      "role": "xiangwentian5",
+      "path": "game/assets/roles/native_r10/xiangwentian5_p1.webp",
+      "before": [
+        353,
+        380
+      ],
+      "after": [
+        586,
+        630
+      ],
+      "match_error": 0.00736,
+      "sha256": "4b31244cb61ba3c399031058c20ed6c2ae97909d14775a6782de9977cf31fc09"
+    },
+    {
+      "role": "xiaobao2",
+      "path": "game/assets/roles/native_r10/xiaobao2_p1.webp",
+      "before": [
+        280,
+        380
+      ],
+      "after": [
+        392,
+        531
+      ],
+      "match_error": 0.00613,
+      "sha256": "fb173e748af3b7b9ceb73592c96d2037a6492355d3980b43e10d419ce8ba0e85"
+    },
+    {
+      "role": "xiaolongnv3",
+      "path": "game/assets/roles/native_r10/xiaolongnv3_p1.webp",
+      "before": [
+        380,
+        370
+      ],
+      "after": [
+        733,
+        714
+      ],
+      "match_error": 0.00377,
+      "sha256": "fc3612481701b02b7aa02d9151e7853defa6196e7400f68f837502855baa2f71"
+    },
+    {
+      "role": "xiaolongnv4",
+      "path": "game/assets/roles/native_r10/xiaolongnv4_p1.webp",
+      "before": [
+        380,
+        366
+      ],
+      "after": [
+        812,
+        784
+      ],
+      "match_error": 0.00511,
+      "sha256": "a2215bea21b8f1f2d79989f2ae3208fd46fe58365d320dcf1466f6d49cb0b33a"
+    },
+    {
+      "role": "xiaoyezhu3",
+      "path": "game/assets/roles/native_r10/xiaoyezhu3_p1.webp",
+      "before": [
+        364,
+        380
+      ],
+      "after": [
+        385,
+        401
+      ],
+      "match_error": 0.00435,
+      "sha256": "2204aca1874a1310f518962b040a572073b2257e34f7a19d6c0b12c2ba3b1b28"
+    },
+    {
+      "role": "xiaoyuer3",
+      "path": "game/assets/roles/native_r10/xiaoyuer3_p1.webp",
+      "before": [
+        302,
+        380
+      ],
+      "after": [
+        449,
+        564
+      ],
+      "match_error": 0.00312,
+      "sha256": "1c042277687d962a683395da5f9d2549f43bf1277a3b77c1163f351ba19a1eb3"
+    },
+    {
+      "role": "xiaqingqing2",
+      "path": "game/assets/roles/native_r10/xiaqingqing2_p1.webp",
+      "before": [
+        304,
+        380
+      ],
+      "after": [
+        447,
+        558
+      ],
+      "match_error": 0.00554,
+      "sha256": "b5076e3b98a6b4e16319d9c4ca923f8061835923f12cc6000240db22ede52039"
+    },
+    {
+      "role": "xiaqingqing3",
+      "path": "game/assets/roles/native_r10/xiaqingqing3_p1.webp",
+      "before": [
+        316,
+        380
+      ],
+      "after": [
+        466,
+        559
+      ],
+      "match_error": 0.00804,
+      "sha256": "e2f5a72c342f486f24ea8c0eb66190964cabdb4483f7c64271282b5b38dbb71c"
+    },
+    {
+      "role": "xinmuwanqing2",
+      "path": "game/assets/roles/native_r10/xinmuwanqing2_p1.webp",
+      "before": [
+        237,
+        380
+      ],
+      "after": [
+        427,
+        683
+      ],
+      "match_error": 0.00452,
+      "sha256": "36f349f5c5884c91edcf22bdb685100b66f0d7a3342d9482388cb0d6b0731040"
+    },
+    {
+      "role": "xinmuwanqing3",
+      "path": "game/assets/roles/native_r10/xinmuwanqing3_p1.webp",
+      "before": [
+        248,
+        379
+      ],
+      "after": [
+        465,
+        710
+      ],
+      "match_error": 0.00553,
+      "sha256": "17319ab0aec9e98c5c631d61cccaeb79a00a8606b972e35f458486f5e70d2ca8"
+    },
+    {
+      "role": "xinrenwoxing4",
+      "path": "game/assets/roles/native_r10/xinrenwoxing4_p1.webp",
+      "before": [
+        234,
+        380
+      ],
+      "after": [
+        389,
+        630
+      ],
+      "match_error": 0.00793,
+      "sha256": "813eaaacc960e774a861e0a023baa84e670efe1fd4f2a369566f910a3b15eafe"
+    },
+    {
+      "role": "xinrenyingying3",
+      "path": "game/assets/roles/native_r10/xinrenyingying3_p1.webp",
+      "before": [
+        264,
+        380
+      ],
+      "after": [
+        403,
+        579
+      ],
+      "match_error": 0.00574,
+      "sha256": "bef81f30474f32cb9c552bcbbf8d7c075349a27fcfd68fed9015fbd7d85860cf"
+    },
+    {
+      "role": "xintianboguang2",
+      "path": "game/assets/roles/native_r10/xintianboguang2_p1.webp",
+      "before": [
+        324,
+        380
+      ],
+      "after": [
+        521,
+        611
+      ],
+      "match_error": 0.00512,
+      "sha256": "f1738de137f9aebe0c98a55ee9bf3b5df1e41a17ab8cd5a01b1215a84e6dc21d"
+    },
+    {
+      "role": "xintianboguang3",
+      "path": "game/assets/roles/native_r10/xintianboguang3_p1.webp",
+      "before": [
+        350,
+        380
+      ],
+      "after": [
+        587,
+        637
+      ],
+      "match_error": 0.00539,
+      "sha256": "ec7c4ed8c0fe4ad88533dba9b635c2ceac8080e22441fce538a2e67e9ed94b47"
+    },
+    {
+      "role": "xinyuebuqun3",
+      "path": "game/assets/roles/native_r10/xinyuebuqun3_p1.webp",
+      "before": [
+        217,
+        380
+      ],
+      "after": [
+        422,
+        738
+      ],
+      "match_error": 0.00628,
+      "sha256": "b62cb80ad68ad8b35fe2ef1995e6eba5597679b5438fc9ccd619830221f724a2"
+    },
+    {
+      "role": "xuzhu3",
+      "path": "game/assets/roles/native_r10/xuzhu3_p1.webp",
+      "before": [
+        183,
+        380
+      ],
+      "after": [
+        275,
+        568
+      ],
+      "match_error": 0.00538,
+      "sha256": "f2c82174b361f411eb2388cbc39be4ec58a79d49771e44ca05ac135bd67a9321"
+    },
+    {
+      "role": "yangguo3",
+      "path": "game/assets/roles/native_r10/yangguo3_p1.webp",
+      "before": [
+        380,
+        309
+      ],
+      "after": [
+        755,
+        615
+      ],
+      "match_error": 0.00412,
+      "sha256": "eb014710c95f7234801cd68c26b7147c197d9e00bfdf2a07dbff3f61c4af5242"
+    },
+    {
+      "role": "yangguo4",
+      "path": "game/assets/roles/native_r10/yangguo4_p1.webp",
+      "before": [
+        380,
+        291
+      ],
+      "after": [
+        778,
+        597
+      ],
+      "match_error": 0.0055,
+      "sha256": "dfbee4b30d04e544ca285d0dfff9fd1514e4bb19b3cd76a2005d8c6754314b24"
+    },
+    {
+      "role": "yideng3",
+      "path": "game/assets/roles/native_r10/yideng3_p1.webp",
+      "before": [
+        223,
+        380
+      ],
+      "after": [
+        337,
+        572
+      ],
+      "match_error": 0.00895,
+      "sha256": "58e840ad4bb73284c283ad5b335c6b37442e20a646777013ba22f99038169638"
+    },
+    {
+      "role": "yideng4",
+      "path": "game/assets/roles/native_r10/yideng4_p1.webp",
+      "before": [
+        231,
+        379
+      ],
+      "after": [
+        359,
+        590
+      ],
+      "match_error": 0.01029,
+      "sha256": "88ff525ace5639f4d9886090c2e65f91a54c11e4788562136bd9bd7041217020"
+    },
+    {
+      "role": "yilin2",
+      "path": "game/assets/roles/native_r10/yilin2_p1.webp",
+      "before": [
+        332,
+        380
+      ],
+      "after": [
+        527,
+        602
+      ],
+      "match_error": 0.00474,
+      "sha256": "6497e8220778037609c8af8c61cefffca1331b56f8ad0e8a8e115300cbb5628d"
+    },
+    {
+      "role": "yinzhiping2",
+      "path": "game/assets/roles/native_r10/yinzhiping2_p1.webp",
+      "before": [
+        378,
+        380
+      ],
+      "after": [
+        634,
+        636
+      ],
+      "match_error": 0.00358,
+      "sha256": "d32ff1bd7512df8e4d63664cc0d3981108159dd350dbdcd307c515b8aec4d6f3"
+    },
+    {
+      "role": "yinzhiping3",
+      "path": "game/assets/roles/native_r10/yinzhiping3_p1.webp",
+      "before": [
+        380,
+        373
+      ],
+      "after": [
+        657,
+        645
+      ],
+      "match_error": 0.00392,
+      "sha256": "bd3a805e2e618a6379d6bdc33a55dda67967cc21b656539c7954c4bf25914a77"
+    },
+    {
+      "role": "yuanchengzhi2",
+      "path": "game/assets/roles/native_r10/yuanchengzhi2_p1.webp",
+      "before": [
+        324,
+        380
+      ],
+      "after": [
+        529,
+        620
+      ],
+      "match_error": 0.00476,
+      "sha256": "79b1f05bc4bdfae26f16f53e81bdcbc61d36045366e551c652bbd5092ac1edb8"
+    },
+    {
+      "role": "yuanchengzhi4",
+      "path": "game/assets/roles/native_r10/yuanchengzhi4_p1.webp",
+      "before": [
+        309,
+        380
+      ],
+      "after": [
+        576,
+        707
+      ],
+      "match_error": 0.00701,
+      "sha256": "17838e1eba8dd7147954108b9e164be3849649fe88753b40880407fc71a0e86b"
+    },
+    {
+      "role": "yuebuqun4",
+      "path": "game/assets/roles/native_r10/yuebuqun4_p1.webp",
+      "before": [
+        258,
+        380
+      ],
+      "after": [
+        385,
+        567
+      ],
+      "match_error": 0.00974,
+      "sha256": "49919e1edcb128f7cdd8033f0387acdf182d69e9f999d439dc908a64b03f4c73"
+    },
+    {
+      "role": "yuelingshan2",
+      "path": "game/assets/roles/native_r10/yuelingshan2_p1.webp",
+      "before": [
+        328,
+        380
+      ],
+      "after": [
+        503,
+        582
+      ],
+      "match_error": 0.00597,
+      "sha256": "0e299a38592d32f5b1dcc37a6593907ddea32da0674b7be3857fa83e5983dbab"
+    },
+    {
+      "role": "zhaomin3",
+      "path": "game/assets/roles/native_r10/zhaomin3_p1.webp",
+      "before": [
+        267,
+        380
+      ],
+      "after": [
+        411,
+        583
+      ],
+      "match_error": 0.00775,
+      "sha256": "33766be69fe18b1a4e080ecabfdea818f3e23ab39105fc31fcd1aa3ecba55e4e"
+    },
+    {
+      "role": "zhaomin5",
+      "path": "game/assets/roles/native_r10/zhaomin5_p1.webp",
+      "before": [
+        377,
+        380
+      ],
+      "after": [
+        660,
+        665
+      ],
+      "match_error": 0.00999,
+      "sha256": "cc26f2f5fca23645aeeb0f749e34aa6f39a47807906ca9f55f0cf0e234d7325f"
+    },
+    {
+      "role": "zhouzhiruo2",
+      "path": "game/assets/roles/native_r10/zhouzhiruo2_p1.webp",
+      "before": [
+        380,
+        311
+      ],
+      "after": [
+        561,
+        460
+      ],
+      "match_error": 0.0053,
+      "sha256": "a7edaf0a8ccbdda8b0311e6d1100f845c92223a5caf6649e9b3a39a6e134c4a5"
+    },
+    {
+      "role": "zhouzhiruo3",
+      "path": "game/assets/roles/native_r10/zhouzhiruo3_p1.webp",
+      "before": [
+        380,
+        310
+      ],
+      "after": [
+        562,
+        459
+      ],
+      "match_error": 0.00624,
+      "sha256": "d08decd34feae224d13bc6f16380ef1d2e7424f0ede8a9317da07b2971ecd6ea"
+    },
+    {
+      "role": "zishanlongwang5",
+      "path": "game/assets/roles/native_r10/zishanlongwang5_p1.webp",
+      "before": [
+        276,
+        380
+      ],
+      "after": [
+        574,
+        790
+      ],
+      "match_error": 0.00913,
+      "sha256": "666d20ed1fc88e4fb5edb888d95414d22b7bef4f6fa21fb98ac98ae5e9022797"
+    },
+    {
+      "role": "zuolengchan3",
+      "path": "game/assets/roles/native_r10/zuolengchan3_p1.webp",
+      "before": [
+        316,
+        380
+      ],
+      "after": [
+        503,
+        603
+      ],
+      "match_error": 0.00513,
+      "sha256": "2a4eb695cfdd4f0342eb7eaa119825fdda17cd3f0a3a828b8db265d8671fcfd7"
+    },
+    {
+      "role": "zuolengchan4",
+      "path": "game/assets/roles/native_r10/zuolengchan4_p1.webp",
+      "before": [
+        318,
+        380
+      ],
+      "after": [
+        506,
+        604
+      ],
+      "match_error": 0.00564,
+      "sha256": "40eae363674d77ce4ce33797041d3006092f60dbf543161629b02a7868c4450d"
+    },
+    {
+      "role": "zuolengchan5",
+      "path": "game/assets/roles/native_r10/zuolengchan5_p1.webp",
+      "before": [
+        313,
+        380
+      ],
+      "after": [
+        697,
+        845
+      ],
+      "match_error": 0.00623,
+      "sha256": "a3a7d052853227e94e466239dd1d90dd3b671d00eb5f953f55573eda73798436"
+    },
+    {
+      "role": "ouyangfeng5",
+      "path": "game/assets/roles/ouyangfeng5_p1.webp",
+      "before": [
+        380,
+        310
+      ],
+      "after": [
+        837,
+        684
+      ],
+      "match_error": 0.0072,
+      "sha256": "f183138acccec3c0515278420e05aa30dfdfc24cc490ac707add5ac2635353a5"
+    },
+    {
+      "role": "qiaofeng5",
+      "path": "game/assets/roles/qiaofeng5_p1.webp",
+      "before": [
+        326,
+        380
+      ],
+      "after": [
+        840,
+        978
+      ],
+      "match_error": 0.00684,
+      "sha256": "9e543142005dc334fbb076c3f79e7cfdd3cbe51d1f37d49f37efb4ac6c85445b"
+    },
+    {
+      "role": "qiuqianren5",
+      "path": "game/assets/roles/qiuqianren5_p1.webp",
+      "before": [
+        380,
+        283
+      ],
+      "after": [
+        844,
+        630
+      ],
+      "match_error": 0.00785,
+      "sha256": "999d7de6bc8c3c077953f954a2c83c453dbc6628d8173711f36f12bc4266661e"
+    },
+    {
+      "role": "saodishenseng5",
+      "path": "game/assets/roles/saodishenseng5_p1.webp",
+      "before": [
+        293,
+        380
+      ],
+      "after": [
+        919,
+        1191
+      ],
+      "match_error": 0.00553,
+      "sha256": "9fc1490087a1dec8ca2e279641cef5aca662044106b4e3fe4f535d803ce9c0c3"
+    },
+    {
+      "role": "shandenvwang5",
+      "path": "game/assets/roles/shandenvwang5_p1.webp",
+      "before": [
+        380,
+        284
+      ],
+      "after": [
+        1309,
+        979
+      ],
+      "match_error": 0.00427,
+      "sha256": "53d59eb38f0a3e75d3b4f197fde910fe0ef0d843d9ad8723bc846964e1276b31"
+    },
+    {
+      "role": "shanjing5",
+      "path": "game/assets/roles/shanjing5_p1.webp",
+      "before": [
+        380,
+        359
+      ],
+      "after": [
+        1523,
+        1442
+      ],
+      "match_error": 0.00968,
+      "sha256": "a92c6401e2c1748f64b9b40b74a76d4b2a1067f6de3a3b93eb2583aaa8bc9283"
+    },
+    {
+      "role": "shendiaodaxia5",
+      "path": "game/assets/roles/shendiaodaxia5_p1.webp",
+      "before": [
+        319,
+        380
+      ],
+      "after": [
+        751,
+        892
+      ],
+      "match_error": 0.00497,
+      "sha256": "f4b7929fa9cdd1a77acdf9052cc2fe82ffa1d770f19fb82c51d30ed6eb654e30"
+    },
+    {
+      "role": "shizongdawang5",
+      "path": "game/assets/roles/shizongdawang5_p1.webp",
+      "before": [
+        357,
+        380
+      ],
+      "after": [
+        746,
+        793
+      ],
+      "match_error": 0.00769,
+      "sha256": "ef0915124ac2e07ba3091230f7b30f2ba29193f9f635c57b6d20fa808b8b0b13"
+    },
+    {
+      "role": "shuanger5",
+      "path": "game/assets/roles/shuanger5_p1.webp",
+      "before": [
+        380,
+        278
+      ],
+      "after": [
+        929,
+        681
+      ],
+      "match_error": 0.00719,
+      "sha256": "9c8e8ca89706ae8156f65e25448fb4f6c3df59bf40aa2a77ba638f2e627854e9"
+    },
+    {
+      "role": "shuijing5",
+      "path": "game/assets/roles/shuijing5_p1.webp",
+      "before": [
+        380,
+        217
+      ],
+      "after": [
+        1975,
+        1130
+      ],
+      "match_error": 0.00682,
+      "sha256": "3fd5c61b873877caa34186000763bba782e875388da05f94a5b324a352fdb5fe"
+    },
+    {
+      "role": "suquan5",
+      "path": "game/assets/roles/suquan5_p1.webp",
+      "before": [
+        380,
+        286
+      ],
+      "after": [
+        786,
+        592
+      ],
+      "match_error": 0.00722,
+      "sha256": "4e99fbd118cd736f0ea158f6f0818a64f4351ee7cbb1289da1132da2b57949bb"
+    },
+    {
+      "role": "taijizongshi5",
+      "path": "game/assets/roles/taijizongshi5_p1.webp",
+      "before": [
+        293,
+        380
+      ],
+      "after": [
+        704,
+        912
+      ],
+      "match_error": 0.00537,
+      "sha256": "2a1f1ea34cfa85a4d4e366bdce122c81893932341a1cad254daf114edceab797"
+    },
+    {
+      "role": "wangchaomahan5",
+      "path": "game/assets/roles/wangchaomahan5_p1.webp",
+      "before": [
+        330,
+        380
+      ],
+      "after": [
+        548,
+        631
+      ],
+      "match_error": 0.00736,
+      "sha256": "160781c1934f377cd37d31c12621474924cbc971d24600fe290bce7e79f8964a"
+    },
+    {
+      "role": "wangchongyang5",
+      "path": "game/assets/roles/wangchongyang5_p1.webp",
+      "before": [
+        311,
+        380
+      ],
+      "after": [
+        802,
+        979
+      ],
+      "match_error": 0.00426,
+      "sha256": "7fce93dc175a0c587044f05fa9c854ed2d7798f519c2fb4c5010eaf0eca99ec3"
+    },
+    {
+      "role": "xiangyu5",
+      "path": "game/assets/roles/xiangyu5_p1.webp",
+      "before": [
+        367,
+        380
+      ],
+      "after": [
+        707,
+        732
+      ],
+      "match_error": 0.00688,
+      "sha256": "7d1fe2ac23f3dbebd24a0673dd7eef59de71fff0b9d3a2f381d2cf4c23b243f1"
+    },
+    {
+      "role": "xiaobao5",
+      "path": "game/assets/roles/xiaobao5_p1.webp",
+      "before": [
+        325,
+        380
+      ],
+      "after": [
+        670,
+        781
+      ],
+      "match_error": 0.00712,
+      "sha256": "f1588cf2aab0d3fff2466abd0ac9c86394cb15da98202effde84a08934152810"
+    },
+    {
+      "role": "xiaolongnv5",
+      "path": "game/assets/roles/xiaolongnv5_p1.webp",
+      "before": [
+        357,
+        380
+      ],
+      "after": [
+        978,
+        1041
+      ],
+      "match_error": 0.00647,
+      "sha256": "a3d034820706901e03441e0524f948161dd59621f4c40632370dd8687e1143ca"
+    },
+    {
+      "role": "xiaoshiyilang5",
+      "path": "game/assets/roles/xiaoshiyilang5_p1.webp",
+      "before": [
+        380,
+        340
+      ],
+      "after": [
+        868,
+        777
+      ],
+      "match_error": 0.00792,
+      "sha256": "53e97220def5c9126ec8e63eb5259d5ead0311d5d79f06cb53e8cb9f2bb1ffce"
+    },
+    {
+      "role": "xiaoyuer5",
+      "path": "game/assets/roles/xiaoyuer5_p1.webp",
+      "before": [
+        262,
+        380
+      ],
+      "after": [
+        560,
+        810
+      ],
+      "match_error": 0.00765,
+      "sha256": "12b11d16b143d047a1f0b35df891395e2953468a9a00fd2fd38e6468f26aa78e"
+    },
+    {
+      "role": "xiaozhao5",
+      "path": "game/assets/roles/xiaozhao5_p1.webp",
+      "before": [
+        380,
+        305
+      ],
+      "after": [
+        808,
+        649
+      ],
+      "match_error": 0.00784,
+      "sha256": "3a790be4bfad0377712cf60134b9bcfd9ad97a28694f096462fc4ece74ff84db"
+    },
+    {
+      "role": "xiepaiduguchong5",
+      "path": "game/assets/roles/xiepaiduguchong5_p1.webp",
+      "before": [
+        380,
+        243
+      ],
+      "after": [
+        1189,
+        761
+      ],
+      "match_error": 0.0063,
+      "sha256": "e9ad3af0665ec7762f684f57cdc7334ba116ba571547660333d95e5e184a4d1e"
+    },
+    {
+      "role": "xiepaidugujianshen5",
+      "path": "game/assets/roles/xiepaidugujianshen5_p1.webp",
+      "before": [
+        380,
+        341
+      ],
+      "after": [
+        1009,
+        908
+      ],
+      "match_error": 0.00567,
+      "sha256": "f665c29a712ab61a87fe7d35aeb24d12321b16e21a40e02b23fea1acdd85c51b"
+    },
+    {
+      "role": "xiepaifudongtianwan5",
+      "path": "game/assets/roles/xiepaifudongtianwan5_p1.webp",
+      "before": [
+        380,
+        298
+      ],
+      "after": [
+        920,
+        723
+      ],
+      "match_error": 0.00585,
+      "sha256": "e01dcd02fecedc511a2823648069c9c2c517c786cba7479f1f0ed1e59792c7c6"
+    },
+    {
+      "role": "xiepaiguojing5",
+      "path": "game/assets/roles/xiepaiguojing5_p1.webp",
+      "before": [
+        380,
+        365
+      ],
+      "after": [
+        840,
+        809
+      ],
+      "match_error": 0.00984,
+      "sha256": "9eb98dfbc618426d61e873ebf69db13276facf42aeebcb8f2c4dc25b9c75d80b"
+    },
+    {
+      "role": "xiepaihufei5",
+      "path": "game/assets/roles/xiepaihufei5_p1.webp",
+      "before": [
+        378,
+        380
+      ],
+      "after": [
+        783,
+        786
+      ],
+      "match_error": 0.00662,
+      "sha256": "69c6952dcd2c61bf2bc09a250c481b8f08140a7d3c87599efc90cdc7c8f07cea"
+    },
+    {
+      "role": "xiepailonglinglong5",
+      "path": "game/assets/roles/xiepailonglinglong5_p1.webp",
+      "before": [
+        357,
+        380
+      ],
+      "after": [
+        978,
+        1041
+      ],
+      "match_error": 0.00619,
+      "sha256": "16fcc521777e3acae6d4c4b5260b120493fd59b118042d9627ceee5704a2e2b8"
+    },
+    {
+      "role": "xiepailuolongjun5",
+      "path": "game/assets/roles/xiepailuolongjun5_p1.webp",
+      "before": [
+        380,
+        372
+      ],
+      "after": [
+        804,
+        788
+      ],
+      "match_error": 0.01141,
+      "sha256": "2e0e08a6662f7da8314f8466e51d82affa0976fd8e0227f8e341b35bfc5bb8b9"
+    },
+    {
+      "role": "xiepaiqiaofeng5",
+      "path": "game/assets/roles/xiepaiqiaofeng5_p1.webp",
+      "before": [
+        294,
+        380
+      ],
+      "after": [
+        743,
+        960
+      ],
+      "match_error": 0.00807,
+      "sha256": "e4939f76d288e7e748cb9c54ae699461e1028f834c9d31a2f061bbb599e42572"
+    },
+    {
+      "role": "xiepaisaodishenseng5",
+      "path": "game/assets/roles/xiepaisaodishenseng5_p1.webp",
+      "before": [
+        380,
+        375
+      ],
+      "after": [
+        1215,
+        1202
+      ],
+      "match_error": 0.01053,
+      "sha256": "4486bcf7c01ac613a01ffde56eb2439bd4cd0ff0daa04703f39b6c2d4076a4d2"
+    },
+    {
+      "role": "xiepaisuqier5",
+      "path": "game/assets/roles/xiepaisuqier5_p1.webp",
+      "before": [
+        380,
+        352
+      ],
+      "after": [
+        1010,
+        937
+      ],
+      "match_error": 0.00941,
+      "sha256": "bb8e40735cf91bec673e2ea63da558c7258a8fc59fe0b44e8f58df6f0dfe4878"
+    },
+    {
+      "role": "xiepaiwuji5",
+      "path": "game/assets/roles/xiepaiwuji5_p1.webp",
+      "before": [
+        380,
+        364
+      ],
+      "after": [
+        738,
+        708
+      ],
+      "match_error": 0.00947,
+      "sha256": "f1cbfa6ff95043af0e7b5d0bf55b888439f9a228f9d29c448b97cb37203b4354"
+    },
+    {
+      "role": "xiepaiyangguo5",
+      "path": "game/assets/roles/xiepaiyangguo5_p1.webp",
+      "before": [
+        355,
+        380
+      ],
+      "after": [
+        898,
+        960
+      ],
+      "match_error": 0.00824,
+      "sha256": "8fd91fea25a01015ab4308b06067136c76420926530fdcae7cc14d0911f276b9"
+    },
+    {
+      "role": "xiepaiyuefei5",
+      "path": "game/assets/roles/xiepaiyuefei5_p1.webp",
+      "before": [
+        334,
+        380
+      ],
+      "after": [
+        740,
+        840
+      ],
+      "match_error": 0.00903,
+      "sha256": "ec34f1c4e2bbbbfb3d3e796d2e5f65e258dc6997a77863dae0d01b08db660dfb"
+    },
+    {
+      "role": "xiepaiyuji5",
+      "path": "game/assets/roles/xiepaiyuji5_p1.webp",
+      "before": [
+        380,
+        324
+      ],
+      "after": [
+        811,
+        692
+      ],
+      "match_error": 0.00746,
+      "sha256": "bc051c6116311d6bb28671539f75c742dbabdfe905fb59083bcc36cd86b2c063"
+    },
+    {
+      "role": "xiepaiyushugongzhu5",
+      "path": "game/assets/roles/xiepaiyushugongzhu5_p1.webp",
+      "before": [
+        380,
+        309
+      ],
+      "after": [
+        1021,
+        832
+      ],
+      "match_error": 0.00717,
+      "sha256": "738363699fbfd68a4c3831e9683e426e25686c4f5159f91f745b3e97a498ab3f"
+    },
+    {
+      "role": "xiexiaofeng5",
+      "path": "game/assets/roles/xiexiaofeng5_p1.webp",
+      "before": [
+        380,
+        337
+      ],
+      "after": [
+        696,
+        619
+      ],
+      "match_error": 0.00613,
+      "sha256": "315c74cd2553e08622532e60299620fc29f1a7879621420edcda77e9ad3b11ef"
+    },
+    {
+      "role": "ximenchuixue5",
+      "path": "game/assets/roles/ximenchuixue5_p1.webp",
+      "before": [
+        380,
+        299
+      ],
+      "after": [
+        1025,
+        808
+      ],
+      "match_error": 0.00576,
+      "sha256": "210e2794334797b2a729f08665bf671d842051b43d6c0261cd5c96ba6e3cf7ee"
+    },
+    {
+      "role": "xinmoduguchong5",
+      "path": "game/assets/roles/xinmoduguchong5_p1.webp",
+      "before": [
+        380,
+        243
+      ],
+      "after": [
+        1189,
+        761
+      ],
+      "match_error": 0.00629,
+      "sha256": "54bac1226d7a93bf88dde893eeb50cc9152240da3dbdd38f61114c666508af15"
+    },
+    {
+      "role": "xinrenwoxing5",
+      "path": "game/assets/roles/xinrenwoxing5_p1.webp",
+      "before": [
+        322,
+        380
+      ],
+      "after": [
+        652,
+        768
+      ],
+      "match_error": 0.00778,
+      "sha256": "542e282f873146e46d20a21790dbe79ea751167ee7b95df30de6071059311353"
+    },
+    {
+      "role": "xinrenyingying5",
+      "path": "game/assets/roles/xinrenyingying5_p1.webp",
+      "before": [
+        363,
+        380
+      ],
+      "after": [
+        859,
+        897
+      ],
+      "match_error": 0.00648,
+      "sha256": "9f8294f2ca6cc5175b8512d8ec49859053c0674dc5b00c1076dcc74bbfd1aa0e"
+    },
+    {
+      "role": "xinzhouzhiruo5",
+      "path": "game/assets/roles/xinzhouzhiruo5_p1.webp",
+      "before": [
+        380,
+        380
+      ],
+      "after": [
+        786,
+        786
+      ],
+      "match_error": 0.00853,
+      "sha256": "031d717e2a41df633e25ad508c2229c70218fff293fcda397e37882e1b215585"
+    },
+    {
+      "role": "xuzhu5",
+      "path": "game/assets/roles/xuzhu5_p1.webp",
+      "before": [
+        354,
+        380
+      ],
+      "after": [
+        836,
+        897
+      ],
+      "match_error": 0.00788,
+      "sha256": "ba4c87ccd86ef5b59638c837aad48f4d44dc7ffaf9001354f63e11d1934a12c7"
+    },
+    {
+      "role": "yangguo5",
+      "path": "game/assets/roles/yangguo5_p1.webp",
+      "before": [
+        380,
+        286
+      ],
+      "after": [
+        898,
+        676
+      ],
+      "match_error": 0.00659,
+      "sha256": "ad2befcb17f25d1b3c6caca4dfb8dc970fd7922d7c46ac886c9e0ee553e6f8f0"
+    },
+    {
+      "role": "yangsunbao5",
+      "path": "game/assets/roles/yangsunbao5_p1.webp",
+      "before": [
+        380,
+        282
+      ],
+      "after": [
+        1049,
+        781
+      ],
+      "match_error": 0.0049,
+      "sha256": "aa9bedcad0a9a25746bda28b93d675a8b5ed172c85b81498bed6d2d57491e212"
+    },
+    {
+      "role": "yangtielin5",
+      "path": "game/assets/roles/yangtielin5_p1.webp",
+      "before": [
+        336,
+        380
+      ],
+      "after": [
+        669,
+        756
+      ],
+      "match_error": 0.00524,
+      "sha256": "707dcdeefbb2061d16548ffac8245938c8c27971b101608d79e2fd79dd39ee23"
+    },
+    {
+      "role": "yangxiao5",
+      "path": "game/assets/roles/yangxiao5_p1.webp",
+      "before": [
+        281,
+        380
+      ],
+      "after": [
+        715,
+        964
+      ],
+      "match_error": 0.00572,
+      "sha256": "6650a9b990075f6a70482ffecbf99523c1b6e65b14a0ee81a5b274eefb25203c"
+    },
+    {
+      "role": "yannantian5",
+      "path": "game/assets/roles/yannantian5_p1.webp",
+      "before": [
+        380,
+        355
+      ],
+      "after": [
+        797,
+        745
+      ],
+      "match_error": 0.00456,
+      "sha256": "2cae293d22a0ca6e864486e30ece2dca34d542197ab40bfffcbcdb5a69bacca1"
+    },
+    {
+      "role": "yanshisan5",
+      "path": "game/assets/roles/yanshisan5_p1.webp",
+      "before": [
+        380,
+        315
+      ],
+      "after": [
+        1308,
+        1087
+      ],
+      "match_error": 0.00723,
+      "sha256": "6e553cd4a4e49c62ccf55ad15135908879fe84e095c1b6836b2e248b56a6e86f"
+    },
+    {
+      "role": "yaoyuegongzhu5",
+      "path": "game/assets/roles/yaoyuegongzhu5_p1.webp",
+      "before": [
+        380,
+        268
+      ],
+      "after": [
+        917,
+        647
+      ],
+      "match_error": 0.01442,
+      "sha256": "ea25067b4790edb3c9b8c3fb167c3c9a40c1f05e88c538ca0a822cc41488d2df"
+    },
+    {
+      "role": "yeerniang5",
+      "path": "game/assets/roles/yeerniang5_p1.webp",
+      "before": [
+        380,
+        345
+      ],
+      "after": [
+        927,
+        842
+      ],
+      "match_error": 0.00565,
+      "sha256": "bbb9163a0bc6f89f62b72dc934c94f7667eb77cdb50653e018b5bbebe9ae3312"
+    },
+    {
+      "role": "yegucheng5",
+      "path": "game/assets/roles/yegucheng5_p1.webp",
+      "before": [
+        358,
+        380
+      ],
+      "after": [
+        769,
+        815
+      ],
+      "match_error": 0.0065,
+      "sha256": "4b848e596063dcb216d02d89bd72def1426d668dd35806ec10d8c6db2097ed1d"
+    },
+    {
+      "role": "yideng5",
+      "path": "game/assets/roles/yideng5_p1.webp",
+      "before": [
+        312,
+        380
+      ],
+      "after": [
+        602,
+        731
+      ],
+      "match_error": 0.00974,
+      "sha256": "4d5586f5cd14f1b773c5ad8d88ce15c39b8ab10e90a8868deaa4b7e2b1c8f727"
+    },
+    {
+      "role": "yizhiwende5",
+      "path": "game/assets/roles/yizhiwende5_p1.webp",
+      "before": [
+        346,
+        380
+      ],
+      "after": [
+        887,
+        973
+      ],
+      "match_error": 0.00679,
+      "sha256": "3d0d6c0a67d08912ffdf2f8ef705bcca4b90a5af290da65dfe613838a32124a4"
+    },
+    {
+      "role": "yuanchengzhi5",
+      "path": "game/assets/roles/yuanchengzhi5_p1.webp",
+      "before": [
+        380,
+        339
+      ],
+      "after": [
+        841,
+        751
+      ],
+      "match_error": 0.01225,
+      "sha256": "602c4568524a4118ca590dda2624313a33139dc1bbf2c11b8132a410df00ae80"
+    },
+    {
+      "role": "yuebuqun3",
+      "path": "game/assets/roles/yuebuqun3_p1.webp",
+      "before": [
+        224,
+        380
+      ],
+      "after": [
+        332,
+        561
+      ],
+      "match_error": 0.00803,
+      "sha256": "50a04791b550813e47b625bea9b91b47aabe69c39ec801666c6147c861976a67"
+    },
+    {
+      "role": "yuebuqun5",
+      "path": "game/assets/roles/yuebuqun5_p1.webp",
+      "before": [
+        380,
+        317
+      ],
+      "after": [
+        863,
+        721
+      ],
+      "match_error": 0.00929,
+      "sha256": "834bd660c5f0022725f14bad097e7d1e053d953e85d44fb6e3989c593f5429bf"
+    },
+    {
+      "role": "yuji5",
+      "path": "game/assets/roles/yuji5_p1.webp",
+      "before": [
+        366,
+        380
+      ],
+      "after": [
+        1022,
+        1061
+      ],
+      "match_error": 0.00604,
+      "sha256": "9e9045fa7f953d44033f49de63d4536999832fc4aa8f43add83ea67c2124beec"
+    },
+    {
+      "role": "yunzhonghe5",
+      "path": "game/assets/roles/yunzhonghe5_p1.webp",
+      "before": [
+        380,
+        335
+      ],
+      "after": [
+        911,
+        805
+      ],
+      "match_error": 0.00565,
+      "sha256": "80103b4cc4506f35d6cee95ce5008d7d6228d98f3d6eecd651611425fc7600e3"
+    },
+    {
+      "role": "zhangbaogao5",
+      "path": "game/assets/roles/zhangbaogao5_p1.webp",
+      "before": [
+        380,
+        329
+      ],
+      "after": [
+        833,
+        722
+      ],
+      "match_error": 0.00647,
+      "sha256": "a2e7b695245b2dcc0d23d8692b3b7dd7e0876d64fbedd70aea430c38647965dc"
+    },
+    {
+      "role": "zhanglongzhaohu5",
+      "path": "game/assets/roles/zhanglongzhaohu5_p1.webp",
+      "before": [
+        330,
+        380
+      ],
+      "after": [
+        548,
+        631
+      ],
+      "match_error": 0.00803,
+      "sha256": "825bffeb96b0db2835aab9f2c2a00623bf0636126c2ad2c7eb9a3728b1df17ae"
+    },
+    {
+      "role": "zhangwuji5",
+      "path": "game/assets/roles/zhangwuji5_p1.webp",
+      "before": [
+        380,
+        371
+      ],
+      "after": [
+        834,
+        816
+      ],
+      "match_error": 0.00563,
+      "sha256": "de5ed16624f8cbf8303b145249da11c277fcacf9797f554b1bd75713001e2c12"
+    },
+    {
+      "role": "zhanzhao5",
+      "path": "game/assets/roles/zhanzhao5_p1.webp",
+      "before": [
+        380,
+        335
+      ],
+      "after": [
+        867,
+        766
+      ],
+      "match_error": 0.00762,
+      "sha256": "58119be73f7da504063b7b448456179f0c905efaed37d92aaa6ee383b3f8a403"
+    },
+    {
+      "role": "zhengpaiduguchong5",
+      "path": "game/assets/roles/zhengpaiduguchong5_p1.webp",
+      "before": [
+        379,
+        242
+      ],
+      "after": [
+        1159,
+        741
+      ],
+      "match_error": 0.00981,
+      "sha256": "f46024d6c5a1f87a9e51c349d801721f27663dc09463751c218f79596176b572"
+    },
+    {
+      "role": "zhengpaidugujianshen5",
+      "path": "game/assets/roles/zhengpaidugujianshen5_p1.webp",
+      "before": [
+        380,
+        344
+      ],
+      "after": [
+        1039,
+        943
+      ],
+      "match_error": 0.00695,
+      "sha256": "5abe4aa8c942cac860c05ad884d61779a84aff9ee366219c2c4c36fecfeafeaa"
+    },
+    {
+      "role": "zhengpaifudongtianwan5",
+      "path": "game/assets/roles/zhengpaifudongtianwan5_p1.webp",
+      "before": [
+        380,
+        312
+      ],
+      "after": [
+        848,
+        697
+      ],
+      "match_error": 0.00852,
+      "sha256": "2dda3860f2037afd79654fb7d1cadde5889a47c1b652f3d60dfeb9a292e421aa"
+    },
+    {
+      "role": "zhengpaiguojing5",
+      "path": "game/assets/roles/zhengpaiguojing5_p1.webp",
+      "before": [
+        380,
+        228
+      ],
+      "after": [
+        1044,
+        627
+      ],
+      "match_error": 0.00558,
+      "sha256": "ab71f4e3f20ead697711efe527e75dd981eca5263935a2b1d8726f0e160b493a"
+    },
+    {
+      "role": "zhengpaihufei5",
+      "path": "game/assets/roles/zhengpaihufei5_p1.webp",
+      "before": [
+        380,
+        344
+      ],
+      "after": [
+        777,
+        705
+      ],
+      "match_error": 0.00745,
+      "sha256": "934cf0abc575803bdca986e77b9c65bae84321c484fbcef8eb5e058d8f0443d5"
+    },
+    {
+      "role": "zhengpailonglinglong5",
+      "path": "game/assets/roles/zhengpailonglinglong5_p1.webp",
+      "before": [
+        380,
+        208
+      ],
+      "after": [
+        1730,
+        949
+      ],
+      "match_error": 0.00678,
+      "sha256": "e79852618ce6fe4acbd17d3567f99e5532dce185d713b3332673cc1d63110f37"
+    },
+    {
+      "role": "zhengpailuolongjun5",
+      "path": "game/assets/roles/zhengpailuolongjun5_p1.webp",
+      "before": [
+        380,
+        345
+      ],
+      "after": [
+        804,
+        731
+      ],
+      "match_error": 0.01191,
+      "sha256": "28cfc2c4169f0cfcc8f229df4a6f18b99a61130ac8de44dbed0a9468c562ede4"
+    },
+    {
+      "role": "zhengpaiqiaofeng5",
+      "path": "game/assets/roles/zhengpaiqiaofeng5_p1.webp",
+      "before": [
+        284,
+        380
+      ],
+      "after": [
+        715,
+        956
+      ],
+      "match_error": 0.00935,
+      "sha256": "bc788c783b9656f03168843de9614f29e4d9b9a27445517a21794896bd665319"
+    },
+    {
+      "role": "zhengpaisaodishenseng5",
+      "path": "game/assets/roles/zhengpaisaodishenseng5_p1.webp",
+      "before": [
+        310,
+        380
+      ],
+      "after": [
+        945,
+        1158
+      ],
+      "match_error": 0.01266,
+      "sha256": "36d782845ea287db38d89c336104830b544d3eb3e0587d05fe31afa89d5d386b"
+    },
+    {
+      "role": "zhengpaisuqier5",
+      "path": "game/assets/roles/zhengpaisuqier5_p1.webp",
+      "before": [
+        371,
+        380
+      ],
+      "after": [
+        917,
+        937
+      ],
+      "match_error": 0.00997,
+      "sha256": "311f5aa213bf5860de8847f18325bee9c31e9a8b9a2af1a2fc5165e9bec80ce5"
+    },
+    {
+      "role": "zhengpaiwuji5",
+      "path": "game/assets/roles/zhengpaiwuji5_p1.webp",
+      "before": [
+        380,
+        293
+      ],
+      "after": [
+        671,
+        519
+      ],
+      "match_error": 0.00524,
+      "sha256": "594ad0865c7b72322218f69468ffbeebba4381f7e590718c65d3d59c6f85471b"
+    },
+    {
+      "role": "zhengpaiyangguo5",
+      "path": "game/assets/roles/zhengpaiyangguo5_p1.webp",
+      "before": [
+        380,
+        358
+      ],
+      "after": [
+        1054,
+        994
+      ],
+      "match_error": 0.0046,
+      "sha256": "992763f8f44db375a37fe488145f6000ab1afbada76c4bfa4eb2d63bdead3c6e"
+    },
+    {
+      "role": "zhengpaiyuefei5",
+      "path": "game/assets/roles/zhengpaiyuefei5_p1.webp",
+      "before": [
+        334,
+        380
+      ],
+      "after": [
+        740,
+        840
+      ],
+      "match_error": 0.00932,
+      "sha256": "dd02e4f85a983dd752b9ac221aa6620872785f838dfc44116bf06b42976c64e9"
+    },
+    {
+      "role": "zhengpaiyuji5",
+      "path": "game/assets/roles/zhengpaiyuji5_p1.webp",
+      "before": [
+        380,
+        370
+      ],
+      "after": [
+        936,
+        913
+      ],
+      "match_error": 0.00752,
+      "sha256": "6b9eeb6ddbc297ca24aa247220695be666414814a78e106c9e0fd108372a35f5"
+    },
+    {
+      "role": "zhengpaiyushugongzhu5",
+      "path": "game/assets/roles/zhengpaiyushugongzhu5_p1.webp",
+      "before": [
+        232,
+        380
+      ],
+      "after": [
+        549,
+        897
+      ],
+      "match_error": 0.012,
+      "sha256": "75400ee644869257b4f8e4df545ce3e0f2d927f0f075f4478c7c81a959367325"
+    },
+    {
+      "role": "zhumengwang5",
+      "path": "game/assets/roles/zhumengwang5_p1.webp",
+      "before": [
+        380,
+        316
+      ],
+      "after": [
+        1327,
+        1105
+      ],
+      "match_error": 0.00633,
+      "sha256": "909792b72f57c9517a228a0b635e5a2086426e11ffde2c046ab25f14b42183fe"
+    }
+  ],
+  "holds": [
+    {
+      "role": "bujingyun5",
+      "reason": "no exact P1"
+    },
+    {
+      "role": "niefeng5",
+      "reason": "no exact P1"
+    },
+    {
+      "role": "qinshihuang5",
+      "reason": "no exact P1"
+    },
+    {
+      "role": "wangjian5",
+      "reason": "no exact P1"
+    }
+  ]
+}
