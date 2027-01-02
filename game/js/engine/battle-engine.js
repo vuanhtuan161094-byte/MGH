@@ -189,6 +189,7 @@
     }
 
     _preloadUnits(units) {
+      global.MHGH_Sprites.preloadCutIn();
       const urls = ['assets/ui/skill_name_bg.webp'];
       units.forEach(u => {
         if (!u || !u.role) return;

@@ -1,4 +1,4 @@
-name: Native visual final refinement
+name: Native art detail polish
 on:
   push:
     branches: [development]
@@ -7,23 +7,101 @@ on:
 permissions:
   contents: read
 jobs:
+  transfer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    permissions:
+      contents: write
+    outputs:
+      imported: ${{ steps.import.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: development
+      - name: Restore only missing original-resolution P1 and ui-1 textures
+        id: import
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          curl -fL --http1.1 --retry 1 --retry-all-errors --connect-timeout 15 --max-time 180 -A 'APKPure/3.20.51 (Linux; Android 12)' 'https://d.apkpure.net/b/XAPK/mobi.mgh.mong.daihiep?version=latest' -o "$RUNNER_TEMP/mgh.xapk"
+          echo "8c4f7974a301fed31694fe891866686aa05dee7b9873472ac6d15961856f068d  $RUNNER_TEMP/mgh.xapk" | sha256sum -c -
+          python -m pip install pillow
+          # Targeted import only: reuse the locked R7 decoder. No atlas or gameplay data extraction.
+          PYTHONPATH=tools python - "$RUNNER_TEMP/mgh.xapk" <<'PY'
+          import io,sys,zipfile,json,hashlib
+          from pathlib import Path
+          from PIL import Image,ImageChops,ImageStat
+          from decode_native_r7 import decode
+          root=Path("game/assets")
+          x=zipfile.ZipFile(sys.argv[1])
+          apk=zipfile.ZipFile(io.BytesIO(x.read("mobi.mgh.mong.daihiep.apk")))
+          assert hashlib.sha256(apk.read("assets/data/particle1.fx")).hexdigest()=="089442d55ed452a4515bd9d033cc52ebc33928f9df318bcd67d84729080d7ce0"
+          obb=zipfile.ZipFile(io.BytesIO(x.read("Android/obb/mobi.mgh.mong.daihiep/main.83.mobi.mgh.mong.daihiep.obb")))
+          def image(name):
+              b=obb.read(name)
+              if b.startswith(b"CFFC#x$"):b=decode(b)
+              return Image.open(io.BytesIO(b)).convert("RGBA")
+          def premultiply(im):
+              r,g,b,a=im.split()
+              return Image.merge("RGBA",(ImageChops.multiply(r,a),ImageChops.multiply(g,a),ImageChops.multiply(b,a),a))
+          rows=[];holds=[]
+          for p in sorted((root/"roles").rglob("*_p1.webp")):
+              rid=p.name.removesuffix("_p1.webp")
+              old=Image.open(p).convert("RGBA")
+              source="png/role/"+rid+"/portrait/1.png"
+              try: im=image(source)
+              except KeyError:
+                  holds.append({"role":rid,"reason":"no exact P1"});continue
+              if max(im.size)<=max(old.size):continue
+              if abs(im.width/im.height-old.width/old.height)>.025:
+                  holds.append({"role":rid,"reason":"aspect mismatch"});continue
+              ref=im.resize(old.size,Image.Resampling.LANCZOS)
+              err=sum(ImageStat.Stat(ImageChops.difference(premultiply(ref),premultiply(old))).mean)/1020
+              if err>.05:
+                  holds.append({"role":rid,"reason":"source artwork mismatch","error":round(err,5)});continue
+              before=list(old.size)
+              im.save(p,"WEBP",lossless=True,method=4)
+              restored=Image.open(p).convert("RGBA")
+              assert restored.size==im.size and ImageChops.difference(premultiply(restored),premultiply(im)).getbbox() is None
+              rows.append({"role":rid,"path":str(p),"before":before,"after":list(im.size),"match_error":round(err,5),"sha256":hashlib.sha256(p.read_bytes()).hexdigest()})
+          target=root/"particles/native_ui_1";target.mkdir(exist_ok=True)
+          for name,sha in [("shexian1","907105369801708ca7ab5d5dd20777fbbbda084d98bb3f50968b71fc71d72cf6"),("shexian","5854f870890d3a4814d238d1e46dc36df979c5c911e5d446198aa938490ca283")]:
+              raw=obb.read("particles/"+name+".png");assert hashlib.sha256(raw).hexdigest()==sha
+              image("particles/"+name+".png").save(target/(name+".webp"),"WEBP",lossless=True)
+          assert any(r["role"]=="fengzushi5" and r["after"]==[1071,874] for r in rows)
+          receipt={"source_sha256":"8c4f7974a301fed31694fe891866686aa05dee7b9873472ac6d15961856f068d","restored":rows,"holds":holds}
+          Path("docs/NATIVE_ART_DETAIL_RECEIPT.json").write_text(json.dumps(receipt,ensure_ascii=False,indent=2))
+          print("NATIVE_P1_IMPORT",len(rows),"HOLD",len(holds))
+          PY
+          python game/tools/build_sw.py
+          git add game/assets/roles game/assets/particles/native_ui_1 game/sw.js docs/NATIVE_ART_DETAIL_RECEIPT.json
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Restore verified native P1 resolution and exact ui-1 textures'
+          git push origin HEAD:refs/heads/development
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
   capture:
+    needs: transfer
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: ${{ needs.transfer.outputs.imported }}
           fetch-depth: 0
           persist-credentials: false
       - run: |
-          git diff --exit-code 9c9f6ff2092d68b3ee4553089b4dd6120ed2fb38 HEAD -- game/assets game/js/core game/js/main.js game/js/ui/world-screens.js game/js/ui/gear-inventory.js game/js/ui/header-home.js
-          git worktree add --detach /tmp/mgh-native-before 8be11b8ca9ded386bc8f846514ff14b36d73faec
+          git diff --exit-code 9c9f6ff2092d68b3ee4553089b4dd6120ed2fb38 HEAD -- game/js/core game/js/main.js game/js/ui/world-screens.js game/js/ui/gear-inventory.js game/js/ui/header-home.js
+          git diff --exit-code 9c9f6ff2092d68b3ee4553089b4dd6120ed2fb38 HEAD -- game/assets ':(exclude,glob)game/assets/roles/**/*_p1.webp' ':(exclude,glob)game/assets/particles/native_ui_1/**'
+          git worktree add --detach /tmp/mgh-native-before 2953d338c9b90eff7c038f30a34469f3be8d4cbb
           python -m pip install playwright pillow imageio-ffmpeg
           python -m playwright install --with-deps chromium
       - run: python tools/r14_visual_review.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: MGH_NATIVE_FINAL_REFINEMENT_REVIEW
+          name: MGH_NATIVE_ART_DETAIL_REVIEW
           path: native-restoration-evidence/
           if-no-files-found: error
+  portable:
+    needs: transfer
+    uses: ./.github/workflows/portable-windows.yml
+    with:
+      source_ref: ${{ needs.transfer.outputs.imported }}

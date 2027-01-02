@@ -95,16 +95,16 @@
     return [k[1], k[2], k[3], k[4] || 1, k[5] || 1];
   }
 
-  function sampleSpacePos(spaces, genNormT) {
+  function sampleSpacePos(spaces, genNormT, random=Math.random) {
     if (!spaces || spaces.length === 0) return [0, 0, 0];
-    const sp = spaces[Math.floor(Math.random() * spaces.length)];
+    const sp = spaces[Math.floor(random() * spaces.length)];
     const px = sp.p ? sp.p[0] : 0;
     const py = sp.p ? sp.p[1] : 0;
     const pz = sp.p ? sp.p[2] : 0;
     if (sp.t === 0) {
       return [px, py, pz];
     } else if (sp.t === 1 && sp.p1) {
-      const f = Math.random();
+      const f = random();
       return [
         px + (sp.p1[0] - px) * f,
         py + (sp.p1[1] - py) * f,
@@ -112,13 +112,13 @@
       ];
     } else if (sp.t === 2 && sp.wh) {
       return [
-        px + (Math.random() - 0.5) * sp.wh[0],
-        py + (Math.random() - 0.5) * sp.wh[1],
+        px + (random() - 0.5) * sp.wh[0],
+        py + (random() - 0.5) * sp.wh[1],
         pz,
       ];
     } else if (sp.t === 3 && sp.rxy) {
-      const ang = Math.random() * Math.PI * 2;
-      const rad = sp.mt === 1 ? 1.0 : Math.sqrt(Math.random());
+      const ang = random() * Math.PI * 2;
+      const rad = sp.mt === 1 ? 1.0 : Math.sqrt(random());
       return [
         px + Math.cos(ang) * sp.rxy[0] * rad,
         py + Math.sin(ang) * sp.rxy[1] * rad,
@@ -126,7 +126,7 @@
       ];
     } else if (sp.t === 4 && sp.path && sp.path.length > 0) {
       const pts = sp.path;
-      const idx = Math.min(pts.length - 1, Math.floor(Math.random() * pts.length));
+      const idx = Math.min(pts.length - 1, Math.floor(random() * pts.length));
       return [px + pts[idx][0], py + pts[idx][1], pz + pts[idx][2]];
     }
     return [px, py, pz];
@@ -159,7 +159,9 @@
   }
 
   class EazyParticleEngine {
-    constructor(canvas, logicalW, logicalH) {
+    constructor(canvas, logicalW, logicalH, options={}) {
+      this.random=options.random||(()=>Math.random());
+      this.force2d=!!options.force2d;
       this.canvas = canvas;
       this.logicalW = logicalW || 640;
       this.logicalH = logicalH || 960;
@@ -177,6 +179,7 @@
     }
 
     _initRenderer() {
+      if(this.force2d){this.ctx2d=this.canvas.getContext('2d');return;}
       try {
         const gl = this.canvas.getContext('webgl', {
           alpha: true,
@@ -402,7 +405,7 @@
             const canEmit = (activeTime <= genLife) || gb.rep || inst.loop;
             if (canEmit && g.particles.length < g.maxNum) {
               const gt = gb.rep || inst.loop ? (activeTime % genLife) : Math.min(activeTime, genLife);
-              const rateVal = evalFloatList(gb.L.rate, gt, Math.random());
+              const rateVal = evalFloatList(gb.L.rate, gt, this.random());
               if (rateVal != null && rateVal > 0) {
                 g.emitAccum += rateVal * dt;
                 const toSpawn = Math.min(g.maxNum - g.particles.length, Math.floor(g.emitAccum));
@@ -501,10 +504,10 @@
       const gd = g.def;
       const gb = gd.gb;
       const pb = gd.pb;
-      const r1 = Math.random(), r2 = Math.random(), r3 = Math.random();
+      const r1 = this.random(), r2 = this.random(), r3 = this.random();
 
       const kf = sampleKeyframe(gd.kf, gt);
-      const sp = sampleSpacePos(gd.sp, gt);
+      const sp = sampleSpacePos(gd.sp, gt, this.random);
       const life = Math.max(0.05, evalFloatList(gb.L.life, gt, r1) ?? pb.ml ?? 0.6);
 
       const bAlpha = evalFloatList(gb.L.alpha, gt, r2) ?? 1.0;

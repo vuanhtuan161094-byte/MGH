@@ -68,6 +68,7 @@ with sync_playwright() as p:
             assert page.locator('[data-stat]').count()==14
             assert page.locator('[data-jump-equip]').count()==5
             if version=="refined":
+                page.wait_for_function("()=>{const e=document.querySelector('.hero-det-portrait');return e?.complete&&e.naturalWidth===1071&&e.naturalHeight===874}")
                 page.locator('#btn-native-skill-inspect').click()
                 assert page.locator('#modal-backdrop .native-skill-panel').is_visible()
                 page.screenshot(path=str(OUT/(label+"_skill_modal.png")))
@@ -95,7 +96,8 @@ with sync_playwright() as p:
             page.evaluate("""()=>{const S=MHGH_Sprites,orig=S.drawCutIn;window.nrCutIn=null;
               S.drawCutIn=function(ctx,cut,...rest){const v=orig.call(this,ctx,cut,...rest);
                 if(!window.nrCutIn&&cut.age/cut.dur>=.55&&cut.age/cut.dur<=.8){
-                  window.nrCutIn={image:ctx.canvas.toDataURL('image/png').split(',')[1],name:cut.skillName,side:cut.side};
+                  let fx=null;if(S.preloadCutIn){const l=S.preloadCutIn(),a=l.ctx2d.getImageData(0,0,640,600).data;let visible=0;for(let i=3;i<a.length;i+=4)if(a[i]>0)visible++;fx={visible,systems:l.instances.map(x=>x.name),textures:[...l.images].map(([k,v])=>[k,v.loaded])};}
+                  window.nrCutIn={image:ctx.canvas.toDataURL('image/png').split(',')[1],name:cut.skillName,side:cut.side,fx};
                 }return v;};}""")
             page.evaluate("id=>MHGH_WorldUI.launchNativeMission(id)",mid)
             page.wait_for_function("()=>MHGH_App.battle.running",timeout=30000)
@@ -130,7 +132,9 @@ with sync_playwright() as p:
             cut=page.evaluate("()=>window.nrCutIn")
             if cut:
                 (OUT/(label+"_cutin.png")).write_bytes(base64.b64decode(cut["image"]))
-            if version=="refined":assert cut,("no actual cut-in captured",label)
+            if version=="refined":
+                assert cut and cut["fx"] and cut["fx"]["visible"]>0 and "ui-1" in cut["fx"]["systems"] and all(x[1] for x in cut["fx"]["textures"]),("native particle not rendered",label,cut and cut["fx"])
+                print("NATIVE_UI1 "+json.dumps(cut["fx"]),flush=True)
             end=time.monotonic()-opened
             # actual pause/resume, only if live; no gameplay changes.
             paused=False
@@ -164,14 +168,14 @@ for state in ["fresh","advanced"]:
         for j,(m,img) in enumerate(zip(["Before","Refined"],pics)):
             sheet.paste(img,(0,j*564+24));d.text((8,j*564+5),m,fill="white")
         path=OUT/("compare_"+state+"_"+screen+".jpg");sheet.save(path,quality=85);emit(path)
-receipt={"baseline":"8be11b8ca9ded386bc8f846514ff14b36d73faec","cases":results,"page_errors":errors,"blocked":blocked,"scope":"actual browser video, fresh mission 1001 and isolated advanced native mission 2669. Same source stats; refined source coordinates checked against Lua. Cut-in captures are actual canvas frames."}
+receipt={"baseline":"2953d338c9b90eff7c038f30a34469f3be8d4cbb","cases":results,"page_errors":errors,"blocked":blocked,"scope":"actual browser video, fresh mission 1001 and isolated advanced native mission 2669. Same source stats; refined source coordinates checked against Lua. Cut-in captures are actual canvas frames."}
 (OUT/"receipt.json").write_text(json.dumps(receipt,ensure_ascii=False,indent=2),encoding="utf8")
 assert len(results)==4 and not errors and not blocked,(errors,blocked)
 assert all(x["manualAccepted"] and x["targetInput"] for x in results),[(x["name"],x["manualAccepted"],x["targetInput"]) for x in results]
 for state in ["fresh","advanced"]:
     old,new=[next(x for x in results if x["name"]==m+"_"+state) for m in ["before","refined"]]
-    assert [{k:v for k,v in u.items() if k not in ("home","scale")} for u in old["initial"]["units"]]==[{k:v for k,v in u.items() if k not in ("home","scale")} for u in new["initial"]["units"]]
-    assert [{k:v for k,v in u.items() if k!="home"} for u in old["initial"]["enemies"]]==[{k:v for k,v in u.items() if k!="home"} for u in new["initial"]["enemies"]]
+    assert old["initial"]["units"]==new["initial"]["units"]
+    assert old["initial"]["enemies"]==new["initial"]["enemies"]
     assert [u["home"] for u in new["initial"]["units"]]==[[502,436],[411,376],[424,495],[551,337],[574,543]]
     assert [u["home"] for u in new["initial"]["enemies"]]==[[131,438],[78,337],[64,543],[226,378],[215,496]][:len(new["initial"]["enemies"])]
     for m in ["before","refined"]:
