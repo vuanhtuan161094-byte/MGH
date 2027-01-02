@@ -17,6 +17,141 @@ class Handler(SimpleHTTPRequestHandler):
 def emit(path):
     b64=base64.b64encode(path.read_bytes()).decode()
     for i in range(0,len(b64),3000):print("NATIVE_IMAGE "+path.name+" "+str(i//3000)+" "+b64[i:i+3000],flush=True)
+# Full-screen inventory: same existing Playwright harness, no gameplay changes.
+# Each PNG is the unscaled viewport. Contact sheets are only review aids.
+def screen_inventory():
+    import sys
+    review=OUT/"screen-inventory";review.mkdir(exist_ok=True)
+    rows=[];issues=[]
+    screens=["home","campaign","heroes","hero-detail","formation","equip","train","break","skillup","trumps","pets","gacha","kyngo","shop","bag","book","pve","tower","arena","guild","settings"]
+    def snap(page,label,name,group="primary"):
+        page.evaluate("""async()=>{await document.fonts.ready;await Promise.race([Promise.all([...document.images].filter(i=>i.getBoundingClientRect().width>0).map(i=>i.decode().catch(()=>{}))),new Promise(r=>setTimeout(r,1000))])}""")
+        page.wait_for_timeout(80)
+        path=review/(label+"__"+name+".png");page.screenshot(path=str(path),animations="disabled")
+        metrics=page.evaluate("""()=>{const s=document.querySelector('#screen-container > .screen.active'),a=document.querySelector('#app-shell'),b=a.getBoundingClientRect(),m=document.querySelector('#modal-backdrop:not(.hidden)');return {screen:s?.id,shell:[b.x,b.y,b.width,b.height],viewport:[innerWidth,innerHeight],modal:!!m,scroll:[...(s?.querySelectorAll('.screen-scroll')||[])].map(x=>({height:x.clientHeight,content:x.scrollHeight,width:x.clientWidth,contentWidth:x.scrollWidth})),missingImages:[...document.images].filter(i=>i.getBoundingClientRect().width>0&&i.complete&&!i.naturalWidth).map(i=>i.getAttribute('src')).slice(0,12)}}""")
+        rows.append({"label":label,"name":name,"group":group,"path":path.name,**metrics})
+    def open_if(page,sel,label,name):
+        q=page.locator(sel).first
+        if q.count() and q.is_visible() and q.is_enabled():
+            try:
+                q.click(timeout=2500)
+                snap(page,label,name,"subview")
+                page.evaluate("()=>MHGH_UI.closeModal()")
+            except Exception as e:issues.append({"label":label,"name":name,"error":str(e)[:400]});page.evaluate("()=>MHGH_UI.closeModal()")
+    root=ROOT
+    server=ThreadingHTTPServer(("127.0.0.1",8765),partial(Handler,directory=str(root)))
+    threading.Thread(target=server.serve_forever,daemon=True).start()
+    try:
+        with sync_playwright() as p:
+            browser=p.chromium.launch(args=["--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader","--disable-background-networking"])
+            for size in [(1280,720),(430,900)]:
+                for advanced in [False,True]:
+                    label=("desktop" if size[0]>430 else "mobile")+("_advanced" if advanced else "_fresh")
+                    ctx=browser.new_context(viewport={"width":size[0],"height":size[1]},service_workers="block",device_scale_factor=1)
+                    def route(r):
+                        if r.request.url.startswith(URL):r.continue_()
+                        else:blocked.append(r.request.url);r.abort()
+                    ctx.route("**/*",route)
+                    page=ctx.new_page();page.on("pageerror",lambda e:errors.append(str(e)))
+                    page.goto(URL,wait_until="domcontentloaded")
+                    page.locator("#btn-enter-game").wait_for(state="visible",timeout=60000)
+                    snap(page,label,"login")
+                    page.locator("#btn-enter-game").click()
+                    page.wait_for_function("()=>MHGH_State.campaignNativeMode()")
+                    if advanced:
+                        fixture=page.evaluate("""()=>{const S=MHGH_State,d=S.data,N=S.gameData.nativeItemsR81,H=S.gameData.nativeHeroesR82;
+                          d.playerLv=120;d.playerExp=S.xpThreshold(120);d.gold=9876543210;d.knb=123456789;d.heroRice=987654321;d.food=987;d.essence=12345678;d.breakStone=9876543;
+                          d.ownedEquip=N.equipment.map(e=>e.id);d.ownedTrumps=N.trumps.map(e=>e.id);d.ownedLingshou=N.lingshou.map(e=>e.id);d.nativeMagic={};d.nativeCollectibleProgress={};
+                          const ids=d.squad.slice(),slots=S.equipmentSlots(),used=new Set();
+                          for(const [j,id] of ids.entries()){const p=S.getHeroProg(id),chain=S.heroChain(id);p.stars=Math.max(...Object.keys(chain.cards).map(Number));p.nativeCardId=chain.cards[p.stars].id;p.lv=120;p.nativeXP=H.card_level[120].xp;p.breakLv=60;p.skillLv=3;p.nativeAwake={stage:9,xp:500000,fail:0,completed:9};
+                            p.equip={};p.eqLv={};p.eqGems={};for(const slot of slots){const e=N.equipment.filter(x=>x.slot===slot&&!used.has(x.id)).sort((a,b)=>b.effectValue-a.effectValue)[0];if(!e)continue;used.add(e.id);p.equip[slot]=e.id;p.eqLv[slot]=100;d.nativeGearLevels[e.id]=100;
+                            const gem=N.gems.filter(x=>x.raw.effectType===e.effectType).sort((a,b)=>b.raw.effectValue-a.raw.effectValue)[0]||N.gems[j];p.eqGems[slot]=gem.id;d.nativeGemCounts[gem.id]=10000;if(!d.gemBag.includes(gem.id))d.gemBag.push(gem.id);
+                            const magic=N.magic.find(x=>x.raw['magicEffect'+(slots.indexOf(slot)+1)]?.length);if(magic)d.nativeMagic[e.id]=magic.id;
+                            }
+                            p.trump=N.trumps[20+j].id;p.lingshou=N.lingshou[20+j].id;
+                            d.nativeCollectibleProgress[p.trump]={xp:N.equipment2_level[20]['xp'+N.trumps[20+j].color],star:3,breakLv:0,fail:0};
+                            d.nativeCollectibleProgress[p.lingshou]={xp:N.lingshou_level[10]['xp'+N.lingshou[20+j].color],breakLv:1,fail:0};
+                            const card=S.heroCard(id);if(card?.breakPieceId)d.heroMaterials[card.breakPieceId]=123456;
+                          }
+                          for(const k of Object.keys(N.materials).slice(0,40))d.nativeMaterials[k]=1234567;
+                          for(const k of ['99011','99012','99013','3301','3302','3303','4299','4300','7002'])d.nativeCampaign.loot[k]=123456;
+                          d.nativePetMode='native';d.nativePetProgress={star:10,xp:H.card_level[100].xp,active:40006,passives:[1004,1005]};
+                          const a=S.activityState();a.essence81=123456789;a.beast101=87654321;a.reputation=12345678;
+                          MHGH_App.refreshHeader();return {profile:S.campaignNativeMode(),player:d.playerLv,heroes:ids.map(id=>({id,lv:S.getHeroProg(id).lv,stars:S.getHeroProg(id).stars,breakLv:S.getHeroProg(id).breakLv,awake:S.awakeningState(id).completed,equip:S.getHeroProg(id).equip,stats:S.computeHeroStats(id,true)})),pet:S.r121PetState(),gold:d.gold,knb:d.knb};}""")
+                    for screen in screens:
+                        allowed=page.evaluate("s=>MHGH_State.data.playerLv>=MHGH_State.gate(s)",screen)
+                        if not allowed:
+                            rows.append({"label":label,"name":screen,"group":"locked","level":page.evaluate("s=>MHGH_State.gate(s)",screen)})
+                            continue
+                        if screen=="hero-detail":page.evaluate("()=>MHGH_App.openHeroDetail(MHGH_State.data.squad[0])")
+                        else:page.evaluate("s=>MHGH_App.navigate(s)",screen)
+                        page.locator("#scr-"+screen+".active").wait_for(state="visible",timeout=10000)
+                        snap(page,label,screen)
+                        scroll=page.locator("#scr-"+screen+" .screen-scroll").first
+                        if scroll.count() and scroll.evaluate("e=>e.scrollHeight>e.clientHeight+20"):
+                            scroll.evaluate("e=>e.scrollTop=e.scrollHeight")
+                            snap(page,label,screen+"-bottom","subview")
+                            scroll.evaluate("e=>e.scrollTop=0")
+                        if screen=="hero-detail":
+                            open_if(page,"#btn-native-skill-inspect",label,"hero-skill")
+                            open_if(page,"#btn-toggle-live",label,"hero-preview")
+                            if page.locator("#hero-det-canvas").is_visible():open_if(page,"#hero-det-canvas",label,"hero-preview-attack")
+                            open_if(page,"#btn-native-awake",label,"hero-awaken")
+                            open_if(page,"#btn-hero-lvup",label,"hero-level")
+                        if screen=="equip":open_if(page,"#btn-eq-swap",label,"equipment-select")
+                        if screen=="formation":open_if(page,'[data-fslot="0"]',label,"formation-selection")
+                        if screen=="kyngo":
+                            tabs=page.locator("[data-kn-tab]")
+                            ids=tabs.evaluate_all("xs=>xs.map(x=>x.dataset.knTab)")
+                            for k in ids:
+                                open_if(page,'[data-kn-tab="'+k+'"]',label,"kyngo-"+k)
+                    page.evaluate("()=>MHGH_App.navigate('campaign')")
+                    if advanced:
+                        page.evaluate("()=>{const S=MHGH_State,m=S.gameData.nativeCampaignR10.missions[2669];S.data.nativeCampaign.stars[m.preMission]=3;S.data.settings.speed=3;S.data.settings.autoBattle=false;}")
+                        mid=2669
+                    else:
+                        page.evaluate("()=>{MHGH_State.data.settings.speed=1;MHGH_State.data.settings.autoBattle=false;}")
+                        mid=1001
+                    page.evaluate("id=>MHGH_WorldUI.launchNativeMission(id)",mid)
+                    page.wait_for_function("()=>MHGH_App.battle.running",timeout=30000)
+                    page.wait_for_timeout(500);snap(page,label,"battle")
+                    page.locator("#btn-battle-pause").click();snap(page,label,"battle-pause","subview")
+                    page.locator("#btn-bp-resume").click()
+                    try:
+                        page.wait_for_function("()=>MHGH_App.battle.getHudSnapshot().ourUnits.some(u=>u.ready)||MHGH_App.battle.finished",timeout=25000)
+                        ready=page.locator("[data-ult-slot].ready").first
+                        if ready.count() and ready.is_visible():
+                            ready.click(timeout=3000)
+                            page.wait_for_function("()=>!!MHGH_App.battle.cutIn||MHGH_App.battle.finished",timeout=15000)
+                            snap(page,label,"battle-ultimate","subview")
+                        page.locator("#btn-battle-auto").click()
+                        page.locator("#btn-end-done").wait_for(state="visible",timeout=60000)
+                        snap(page,label,"battle-result","subview")
+                    except Exception as ex:issues.append({"label":label,"name":"battle-extra","error":str(ex)[:400]})
+                    ctx.close()
+            browser.close()
+    finally:server.shutdown();server.server_close()
+    (review/"inventory.json").write_text(json.dumps({"rows":rows,"issues":issues,"page_errors":errors,"blocked":blocked},ensure_ascii=False,indent=2))
+    # Emit primary advanced views in reviewable groups; retain original full screenshots for both profiles.
+    for label in ["desktop_advanced","mobile_advanced","desktop_fresh","mobile_fresh"]:
+        rr=[x for x in rows if x["label"]==label and x["group"]=="primary"]
+        for k in range(0,len(rr),4):
+            batch=rr[k:k+4];height=720 if label.startswith("desktop") else 900
+            sheet=Image.new("RGB",(430*len(batch),height+28),(25,20,16));draw=ImageDraw.Draw(sheet)
+            for j,x in enumerate(batch):
+                im=Image.open(review/x["path"]).convert("RGB");sx,sy,sw,sh=x["shell"]
+                im=im.crop((round(sx),0,round(sx+sw),height))
+                sheet.paste(im,(j*430+(430-im.width)//2,28));draw.text((j*430+8,6),x["name"],fill="white")
+            out=review/(label+"__sheet"+str(k//4)+".jpg");sheet.save(out,quality=82);emit(out)
+    print("SCREEN_INVENTORY "+json.dumps({"counts":{label:len([x for x in rows if x["label"]==label and x["group"]=="primary"]) for label in ["desktop_advanced","mobile_advanced","desktop_fresh","mobile_fresh"]},"screenshots":sum("path" in x for x in rows),"issues":issues,"page_errors":errors,"blocked":blocked},ensure_ascii=False),flush=True)
+    assert not errors and not blocked,(errors,blocked)
+    for label in ["desktop_advanced","mobile_advanced"]:
+        assert set(screens+["login","battle"])=={x["name"] for x in rows if x["label"]==label and x["group"]=="primary"},label
+
+if os.environ.get("MGH_SCREEN_REVIEW")=="inventory":
+    screen_inventory()
+    raise SystemExit(0)
+
 with sync_playwright() as p:
     browser=p.chromium.launch(args=["--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader","--disable-background-networking"])
     for version,root in [("before",BASE),("refined",ROOT)]:

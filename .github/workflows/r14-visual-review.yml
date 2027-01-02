@@ -1,4 +1,4 @@
-name: Native visual final acceptance
+name: Screen-by-screen visual baseline
 on:
   push:
     branches: [development]
@@ -9,7 +9,7 @@ permissions:
 jobs:
   capture:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 16
     steps:
       - uses: actions/checkout@v4
         with:
@@ -19,17 +19,12 @@ jobs:
           git diff --exit-code 9c9f6ff2092d68b3ee4553089b4dd6120ed2fb38 HEAD -- game/js/core game/js/main.js game/js/ui/world-screens.js game/js/ui/gear-inventory.js game/js/ui/header-home.js
           git diff --exit-code ca63bb4dee49f47f193bf6c97e642c7c556fb192 HEAD -- game/assets game/css game/js/engine/battle-engine.js
           find game/js -name '*.js' -print0 | xargs -0 -r -n1 node --check
-          git worktree add --detach /tmp/mgh-native-before ca63bb4dee49f47f193bf6c97e642c7c556fb192
           python -m pip install playwright pillow imageio-ffmpeg
           python -m playwright install --with-deps chromium
-      - run: python tools/r14_visual_review.py
+      - run: MGH_SCREEN_REVIEW=inventory python tools/r14_visual_review.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: MGH_NATIVE_FINAL_ACCEPTANCE_REVIEW
+          name: MGH_SCREEN_BY_SCREEN_BEFORE
           path: native-restoration-evidence/
           if-no-files-found: error
-  portable:
-    uses: ./.github/workflows/portable-windows.yml
-    with:
-      source_ref: ${{ github.sha }}
