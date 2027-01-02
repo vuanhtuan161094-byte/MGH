@@ -996,3 +996,18 @@
 #guild-body>small{display:block;color:var(--text-muted);line-height:1.4;margin-top:6px}
 #scr-settings input[type="range"]{accent-color:var(--gold-main)}
 #scr-settings .info-panel{line-height:1.45}
+
+
+/* Visual review pass 2: native recruitment illustration is a composite.
+   The individual door assets are empty frame masks, not standalone paintings. */
+#scr-gacha{background:var(--panel-bg)}
+.r151-recruit-hall{background:url('../assets/orig_ui/gacha_bg.webp') center top/100% 100% no-repeat}
+.r151-recruit-hall .gacha-door-card{background:transparent;border:0;min-width:0;padding:8px 5px;gap:6px}
+.r151-recruit-hall .gd-door{visibility:hidden;width:100%;height:164px;max-height:none;aspect-ratio:auto}
+.r151-recruit-hall .gacha-door-card>div{background:var(--panel-bg);padding:4px;max-width:100%;overflow-wrap:anywhere}
+.r151-recruit-hall .gd-btn{margin-top:auto}
+/* Do not display the full arena source atlas as a tiny standalone logo. */
+#arena-body>.info-panel:first-child::before{content:none;display:none}
+/* Native navigation plaques contain old labels; retain the original pictogram
+   and the actual destination's live text rather than displaying two labels. */
+.mgmt-btn img{width:40px;height:40px;object-fit:cover;object-position:left center}

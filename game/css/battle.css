@@ -405,3 +405,11 @@
 #btn-battle-auto[aria-pressed="true"]::after{content:"Tự động"}
 .end-modal-card{max-height:90%;overflow-y:auto}
 .end-dmg-row{grid-template-columns:minmax(82px,1fr) minmax(34px,1fr) minmax(50px,auto);font-variant-numeric:tabular-nums}
+
+
+/* Pass 2: preserve six actual portraits, with enough independent space
+   for a three-line Vietnamese name and status. */
+#scr-battle .b-card{min-height:106px}
+#scr-battle .b-card .bc-p3{height:43px}
+#scr-battle .b-card .bc-bars{width:100%;box-sizing:border-box}
+#scr-battle .r16-card-name{display:block;height:36px;min-height:36px;line-height:12px;font-size:10.5px;white-space:normal;overflow-wrap:anywhere}
