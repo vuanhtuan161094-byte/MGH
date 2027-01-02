@@ -162,6 +162,8 @@
     constructor(canvas, logicalW, logicalH, options={}) {
       this.random=options.random||(()=>Math.random());
       this.force2d=!!options.force2d;
+      this.softAdditive2d=!!options.softAdditive2d;
+      this.softAdditiveTextures=new WeakMap();
       this.canvas = canvas;
       this.logicalW = logicalW || 640;
       this.logicalH = logicalH || 960;
@@ -666,6 +668,24 @@
       }
     }
 
+    // Match existing WebGL soft-alpha convention in the isolated UI layer.
+    // Black RGB contributes no light. Normal source-over artwork is unchanged.
+    _softAdditiveImage(img){
+      if(this.softAdditiveTextures.has(img))return this.softAdditiveTextures.get(img);
+      const c=document.createElement('canvas');c.width=img.width;c.height=img.height;
+      const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(img,0,0);
+      const data=x.getImageData(0,0,c.width,c.height),a=data.data;
+      for(let i=0;i<a.length;i+=4){
+        const coverage=Math.min(1,Math.max(a[i],a[i+1],a[i+2])/255*1.15);
+        if(coverage===0){a[i]=a[i+1]=a[i+2]=a[i+3]=0;continue;}
+        a[i]=Math.min(255,Math.round(a[i]/coverage));
+        a[i+1]=Math.min(255,Math.round(a[i+1]/coverage));
+        a[i+2]=Math.min(255,Math.round(a[i+2]/coverage));
+        a[i+3]=Math.round(a[i+3]*coverage);
+      }
+      x.putImageData(data,0,0);this.softAdditiveTextures.set(img,c);return c;
+    }
+
     _render2D() {
       const ctx = this.ctx2d;
       const sx = this.canvas.width / this.logicalW;
@@ -683,6 +703,7 @@
           const rec = this._ensureImage(rend.tex);
           if (!rec || !rec.loaded) continue;
           const isAdditive = (rend.db === 772 || rend.db === 1);
+          const tex=this.softAdditive2d&&isAdditive?this._softAdditiveImage(rec.img):rec.img;
           ctx.globalCompositeOperation = isAdditive ? 'lighter' : 'source-over';
           const cw = Math.max(1, rend.cw || 1);
           const ch = Math.max(1, rend.ch || 1);
@@ -702,7 +723,7 @@
             ctx.translate(p.x, p.y);
             ctx.rotate(p.angle);
             ctx.scale(inst.flipX * Math.cos(p.angH || 0), Math.cos(p.angV || 0));
-            ctx.drawImage(rec.img, col * cellW, row * cellH, cellW, cellH, -w * 0.5, -h * 0.5, w, h);
+            ctx.drawImage(tex, col * cellW, row * cellH, cellW, cellH, -w * 0.5, -h * 0.5, w, h);
             ctx.restore();
           }
         }

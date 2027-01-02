@@ -334,7 +334,7 @@
     if(!ui1Layer){
       const surface=document.createElement('canvas');surface.width=640;surface.height=600;
       // Stable local RNG: UI particles do not consume combat random values.
-      let seed=173;ui1Layer=new global.MHGH_EazyParticles(surface,640,600,{force2d:true,random:()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;}});
+      let seed=173;ui1Layer=new global.MHGH_EazyParticles(surface,640,600,{force2d:true,softAdditive2d:true,random:()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;}});
       ui1Layer.setDefinitions({'ui-1':ui1Definition});
       ui1Layer.preloadSystem('ui-1');
     }
@@ -404,7 +404,10 @@
     ctx.font='bold 26px sans-serif';ctx.textAlign=enemy?'right':'left';ctx.textBaseline='alphabetic';
     ctx.lineWidth=3;ctx.strokeStyle='#160908';ctx.fillStyle='#fff6e0';
     const label=cutIn.skillName||'',tx=enemy?570:70,ty=name?.loaded?529:470;
-    ctx.strokeText(label,tx,ty,500);ctx.fillText(label,tx,ty,500);
+    const lines=[];let line='';
+    for(const word of label.split(/\s+/)){const next=line?line+' '+word:word;if(line&&ctx.measureText(next).width>500){lines.push(line);line=word;}else line=next;}
+    if(line)lines.push(line);
+    for(let j=0;j<lines.length;j++){const y=ty+j*28;ctx.strokeText(lines[j],tx,y,500);ctx.fillText(lines[j],tx,y,500);}
     ctx.restore();
   }
 
