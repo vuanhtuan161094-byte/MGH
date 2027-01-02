@@ -69,7 +69,7 @@ with sync_playwright() as p:
             assert page.locator('[data-jump-equip]').count()==5
             if version=="refined":
                 page.locator('#btn-native-skill-inspect').click()
-                assert page.locator('#modal-body .native-skill-panel').is_visible()
+                assert page.locator('#modal-backdrop .native-skill-panel').is_visible()
                 page.screenshot(path=str(OUT/(label+"_skill_modal.png")))
                 page.evaluate("()=>MHGH_UI.closeModal()")
             page.screenshot(path=str(OUT/(label+"_hero.png")))

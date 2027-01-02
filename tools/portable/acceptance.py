@@ -173,7 +173,7 @@ try:
         page.locator(".native-skill-panel").wait_for()
         assert page.evaluate("()=>{const b=document.querySelector('#hero-detail-body');return b.querySelectorAll('[data-stat]').length===14&&b.querySelectorAll('[data-jump-equip]').length===5}")
         page.locator('#btn-native-skill-inspect').click()
-        assert page.locator('#modal-body .native-skill-panel').is_visible()
+        assert page.locator('#modal-backdrop .native-skill-panel').is_visible()
         page.screenshot(path="portable-native-skill.png")
         page.evaluate("()=>MHGH_UI.closeModal()")
         page.locator(".native-inspect summary").first.click()
